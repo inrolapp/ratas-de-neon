@@ -11,8 +11,12 @@
   /* página pública: cada manga terminada se apunta, sin nombres, en la dirección RN_APUNTA */
   var APUNTA = window.RN_APUNTA || null;
   /* la versión y lo que ha cambiado en cada una, lo último arriba: se enseña desde la pantalla de inicio */
-  var VERSION = '0.11';
+  var VERSION = '0.12';
   var NOVEDADES = [
+    { v: '0.12', cuando: '26 de diciembre · 22:10', que: [
+      ['Cartas más fáciles de leer', 'Lo que hace cada carta va en una frase más corta, y en la jugada lo importante sale en color: rojo lo que se pierde, verde lo que se gana, azul los Voltios.'],
+      ['Las muertes, más claras', 'Ahora dice quién le quita cuánto a quién, y la carta que palma enseña lo que le han quitado.']
+    ] },
     { v: '0.11', cuando: '26 de diciembre · 22:00', que: [
       ['La jugada, paso a paso y con la mesa entera', 'Ya no hay zoom: ves siempre los tres sitios. En cada paso tiembla la carta que actúa y debajo pone qué hace, a quién y dónde.'],
       ['Siguiente y Saltar, grandes', 'Saltar la explicación te lleva a «Así queda el turno»: la mesa con todo lo que ha cambiado marcado.']
@@ -214,12 +218,14 @@
     });
     return out;
   }
+  /* lo que le quitaron a una carta que ha muerto en este turno, para enseñarlo encima aunque ya no esté */
+  function danoDe(uid) { var pl = st.play, d = 0; if (pl) pl.evs.forEach(function (e, n) { if (n <= pl.i && e.kind === 'muerte' && e.muerto === uid && e.dano) d = e.dano; }); return d; }
   function fila(cards, who, hl, pend, antes, vivas, fuerzaAntes, tapadas) {
     var h = '<div class="fila ' + (who === 1 ? 'suya' : 'mia') + '">', puestas = {}, n = 0;
     function una(c) { var d = fuerzaAntes && fuerzaAntes[c.uid] !== undefined ? c.p - fuerzaAntes[c.uid] : 0; h += mini(c, { hl: hl.indexOf(c.uid) >= 0, delta: d }); puestas[c.uid] = 1; n++; }
     (antes || []).forEach(function (a) {
       var sigue = null; cards.forEach(function (c) { if (c.uid === a.uid) sigue = c; });
-      if (sigue) una(sigue); else { h += mini(a, { ido: vivas && vivas[a.uid] ? 'mudado' : 'ido' }); n++; }
+      if (sigue) una(sigue); else { var seva = vivas && vivas[a.uid]; h += mini(a, { ido: seva ? 'mudado' : 'ido', delta: seva ? 0 : -danoDe(a.uid) }); n++; }
     });
     cards.forEach(function (c) { if (!puestas[c.uid]) una(c); });
     (pend || []).forEach(function (p) { var c = handCard(p.uid); if (!c) return; h += mini({ uid: c.uid, key: c.key, o: 0, p: C[c.key].pow, mote: '' }, { pend: true }); n++; });
@@ -243,14 +249,24 @@
     mira(e.snap); mira(prev);
     return ks.slice(0, 4);
   }
+  /* lo importante de cada frase, en color: rojo lo que se pierde o muere, verde lo que se gana, azul los Voltios */
+  function resalta(t) {
+    return esc(t)
+      .replace(/((?:quitan?|pierden?)\s)(\d+ de fuerza)/g, '$1<em class="neg">$2</em>')
+      .replace(/(\d+ menos de fuerza)/g, '<em class="neg">$1</em>')
+      .replace(/((?:ganan?|dan?)\s)(\d+ de fuerza)/g, '$1<em class="pos">$2</em>')
+      .replace(/(\d+ más de fuerza|\+\d+ de fuerza)/g, '<em class="pos">$1</em>')
+      .replace(/(\d+ Voltios? (?:extra|más)|\d+ Voltios?)/g, '<em class="volt">$1</em>')
+      .replace(/(^|[\s(])(palman?|mueren?|matan?|revientan?)(?![\wáéíóúñ])/g, '$1<em class="neg">$2</em>');
+  }
   function relatoCorto(e) {
     var d = e.key ? C[e.key] : null, t = '', tono = '', c = String(e.corto || primera(e.text)).split('\n'), largo = !!st.play.largo, cuerpo;
     if (e.kind === 'muerte' && d) { t = d.name + ' palma'; tono = e.who === 0 ? 'malo' : 'bueno'; }
-    else if (e.kind === 'baja' && d) { t = d.name + ' baja'; c = [d.corta || '', 'Coste ' + d.cost + ' · fuerza ' + d.pow];
+    else if (e.kind === 'baja' && d) { t = d.name + ' baja'; c = [d.corta || ''];
       if (tutoOn() && e.snap && e.site >= 0) { var ms = mandos(e.snap)[e.site], lin = 'Fuerza ' + d.pow + '. ' + (e.who === 0 ? 'Tu número en este sitio pasa a ' + ms.a + '.' : 'El número del rival en este sitio pasa a ' + ms.b + '.'); c = turnoVisto() >= 3 ? [d.corta || '', lin] : [lin]; } }
     else if (e.kind === 'veto' && d) { t = d.name + ' no baja'; tono = e.who === 0 ? 'malo' : 'bueno'; }
     if (largo) cuerpo = '<p class="largo">' + esc(e.text) + '</p>' + implicadas(e).map(function (k) { return '<p class="mas"><b class="cn">' + esc(C[k].name) + ':</b> ' + esc(C[k].corta || C[k].rule) + '</p>'; }).join('');
-    else cuerpo = '<p>' + esc(c[0]) + '</p>' + c.slice(1).map(function (x) { return '<p class="mas">' + esc(x) + '</p>'; }).join('');
+    else cuerpo = '<p>' + resalta(c[0]) + '</p>' + c.slice(1).map(function (x) { return '<p class="mas">' + resalta(x) + '</p>'; }).join('');
     return '<div class="relato ' + (e.who === 0 ? 'mio' : e.who === 1 ? 'suyo' : 'torre') + (tono ? ' ' + tono : '') + (largo ? ' abierto' : '') + '"><span class="rq">' + (e.who === 0 ? 'Tú' : e.who === 1 ? 'Rival' : 'La torre') + (e.site >= 0 && st.G.sites[e.site] ? ' · ' + esc(SI[st.G.sites[e.site].key].name) : '') + '</span>' +
       (t ? '<b>' + esc(t) + '</b>' : '') + cuerpo + '<div class="rpie">' + lupa() + '</div></div>';
   }

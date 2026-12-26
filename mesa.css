@@ -566,3 +566,9 @@ details.rg { border: 1px solid var(--linea); background: var(--chapa); margin: 6
 @keyframes tiembla { 0%, 100% { transform: translateX(0) rotate(0); } 12% { transform: translateX(-5px) rotate(-5deg); } 26% { transform: translateX(5px) rotate(5deg); } 40% { transform: translateX(-4px) rotate(-4deg); } 54% { transform: translateX(4px) rotate(4deg); } 68% { transform: translateX(-2px) rotate(-2deg); } 84% { transform: translateX(2px) rotate(1deg); } }
 .mini.actua { animation: tiembla .5s ease-in-out 2; z-index: 3; box-shadow: 0 0 0 3px #fff, 0 0 16px rgba(255,255,255,.85); }
 @media (prefers-reduced-motion: reduce) { .mini.actua { animation: none; } }
+
+/* lo importante de la frase, en color */
+.relato em { font-style: normal; font-weight: 800; white-space: nowrap; } .relato em.neg { color: #a3271c; } .relato em.pos { color: #1c6b2c; } .relato em.volt { color: #0f6f96; }
+
+/* la carta que palma: en gris solo el dibujo, para que su «−2» y su sello sigan en rojo */
+.mini.ido { filter: none; background-color: #55505f; background-blend-mode: luminosity; }

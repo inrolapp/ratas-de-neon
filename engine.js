@@ -96,17 +96,22 @@
   function damage(S, c, n, src, why) {
     if (c.site < 0) return false;
     if (shielded(S, c, src)) { ev(S, c.o, c.site, ESCUDO(S, c), [c.uid], '', '', (CARDS[c.key].name.indexOf('Nicanor') === 0 ? 'A Nicanor el Nadie no se le puede tocar.' : 'Nicanor el Nadie protege a ' + nm(c) + ': no se le puede tocar.')); return false; }
-    c.pow -= n; c.why = why || '';
+    c.pow -= n; c.why = why || ''; c.golpe = n;
     if (S.sites[c.site].key === 'zoco') while (eff(S, c) < 1) c.pow++;
     return true;
   }
   /* el porqué de cada muerte, en corto, para la crónica enfocada del teléfono */
   var CAUSA = {
-    rodillos: 'Los rodillos de la Picadora: era la carta más floja.', revienta: 'Ha reventado.', apoderado: 'Tony el Rata hace la venta.',
-    acido: 'Ácido: se queda a 0.', frio: 'El frío del termostato: se queda a 0.', caza: 'El Deportista sale de caza.', subasta: 'El Tasador abre la subasta.',
-    dientes: 'El Saltadientes: se queda a 0.', bloque: 'El Bloque: entró con fuerza 2 o menos.', risa: 'Se rio del Carnes: se queda a 0.',
-    esporas: 'Las esporas del Sumidero: se queda a 0.', salpica: 'Le pilló el reventón de al lado.', quema: 'El bidón de la esquina: se queda a 0.'
+    rodillos: 'Los rodillos de la Picadora: era la carta más floja.', revienta: 'Ha reventado.', apoderado: 'Tony el Rata le vende.',
+    acido: 'El ácido le quita {n} de fuerza y le deja a 0.', frio: 'El Termostato le quita {n} de fuerza y le deja a 0.', caza: 'El Deportista le da caza.', subasta: 'El Tasador le remata.',
+    dientes: 'El Saltadientes le quita {n} de fuerza y le deja a 0.', bloque: 'El Bloque: entró con fuerza 2 o menos.', risa: 'Entra después del Carnes, pierde {n} de fuerza y se queda a 0.',
+    esporas: 'Las esporas del Sumidero le quitan {n} de fuerza y le dejan a 0.', salpica: 'Le pilla el reventón de al lado: pierde {n} de fuerza y se queda a 0.', quema: 'El Bidón le quita {n} de fuerza y le deja a 0.'
   };
+  /* la causa con su número, si la muerte vino de un golpe; si no se sabe cuánto fue, sin número */
+  function causa(why, n) {
+    var t = CAUSA[why] || 'Se queda sin fuerza.';
+    return n ? t.replace('{n}', n) : t.replace(/le quitan? \{n\} de fuerza y /, '').replace(/pierde \{n\} de fuerza y /, '');
+  }
   var DEATH = {
     rodillos: ' se va por los rodillos. El público, de pie.',
     revienta: ' revienta. Hay trozos hasta en la grada.',
@@ -145,7 +150,8 @@
         hl.push(b.uid); extra += ' La del velatorio se pone a ello: cada Orco suyo de la mesa gana 1 de fuerza.'; mas.push('Los Orcos de su bando ganan 1 de fuerza: Chelo, la del velatorio, se lo da cuando muere uno de los suyos.');
       }
     }
-    ev(S, c.o, i, nm(c) + (DEATH[why] || ' palma.') + tail + extra, hl, 'muerte', c.key, (CAUSA[why] || 'Se queda a 0.') + (mas.length ? '\n' + mas.join('\n') : ''));
+    ev(S, c.o, i, nm(c) + (DEATH[why] || ' palma.') + tail + extra, hl, 'muerte', c.key, causa(why, c.porDano ? c.golpe : 0) + (mas.length ? '\n' + mas.join('\n') : ''));
+    if (!S.quiet && S.log.length) { var ult = S.log[S.log.length - 1]; ult.muerto = c.uid; ult.dano = c.porDano ? (c.golpe || 0) : 0; }
   }
   function kill(S, c, src, why) {
     if (c.site < 0) return false;
@@ -164,7 +170,7 @@
         }
       }
       if (!found) return;
-      die(S, found, found.why);
+      found.porDano = true; die(S, found, found.why);
     }
   }
   function revienta(S, c) {
