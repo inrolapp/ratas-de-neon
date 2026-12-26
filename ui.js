@@ -11,9 +11,14 @@
   /* página pública: cada manga terminada se apunta, sin nombres, en la dirección RN_APUNTA */
   var APUNTA = window.RN_APUNTA || null;
   /* la versión y lo que ha cambiado en cada una, lo último arriba: se enseña desde la pantalla de inicio */
-  var VERSION = '0.14';
+  var VERSION = '0.15';
   var NOVEDADES = [
-    { v: '0.14', cuando: '26 de diciembre · 22:45', que: [
+    { v: '0.15', cuando: '26 de diciembre · 22:35', que: [
+      ['Quién es quién', 'Cuando baja una carta, el juego dice quién la baja: «Bajas a Todo el Nido», «El rival baja al Mueve-vigas». Y en los textos, lo tuyo va marcado en azul y lo del rival en naranja, como en la mesa.'],
+      ['La lupa explica la regla', '«Más detalles» ya no repite la frase con otras palabras: explica la regla que ha actuado (el sobrevoltaje, la dosis, la norma del sitio…).'],
+      ['Sobrevoltaje en el último turno', 'Antes de usarlo, el juego avisa: en el último turno no se devuelve, lo paga tu carta más fuerte de las que bajes, que pierde 3 de fuerza.']
+    ] },
+    { v: '0.14', cuando: '26 de diciembre · 22:15', que: [
       ['Las cartas te hablan a ti', 'Lo que hace cada carta sale dicho según de quién es: «las tuyas» si es tuya, «tus cartas» y «las suyas» si es del rival.'],
       ['Repaso de textos', 'Cartas, sitios y reglas revisados uno a uno contra lo que pasa de verdad en la mesa.']
     ] },
@@ -261,6 +266,32 @@
     return ks.slice(0, 4);
   }
   /* lo importante de cada frase, en color: rojo lo que se pierde o muere, verde lo que se gana, azul los Voltios */
+  /* lo tuyo, subrayado en azul; lo del rival, en naranja: los mismos colores que las barras de las cartas en la mesa */
+  function lados(h) {
+    return h
+      .replace(/\b((?:[Ll]as |[Tt]odas |[Uu]na |[Oo]tra |[Cc]ada )?(?:cartas? )?tuyas?|[Tt]us? (?:otras? |última )?cartas?|[Tt]ú|a ti)(?![\wáéíóúñ])/g, '<span class="lado yo">$1</span>')
+      .replace(/\b((?:[Ll]as cartas del |[Cc]artas? del |[Dd]el |[Aa]l |[Ee]l |[Cc]arta )?rival)(?![\wáéíóúñ])/g, '<span class="lado el">$1</span>')
+      .replace(/\b((?:[Ll]as |[Uu]na de las |[Uu]na )?(?:cartas? )?suyas?|[Ss]us? (?:otras? |última )?cartas?)(?![\wáéíóúñ])/g, '<span class="lado el">$1</span>');
+  }
+  /* las reglas, dichas una sola vez: valen para la ventana de reglas y para la lupa de «Más detalles» */
+  var REGLA = {
+    sobre: ['El sobrevoltaje', 'Una vez por manga puedes pedir 2 Voltios de más para ese turno. Luego se devuelven: el turno siguiente tienes 2 menos. En el último turno no hay siguiente, así que lo paga la carta más fuerte que bajes ese turno: pierde 3 de fuerza.'],
+    dosis: ['La dosis', 'El Tabique y El Mueve-vigas cuestan 1 Voltio cada turno a quien los ha bajado. Se cobra sola al empezar el turno. Si ese turno no le queda Voltio, revientan: mueren y quitan 2 de fuerza a todas las cartas de su sitio.'],
+    cepa: ['Morir y cobrar', 'La carta que se queda con fuerza 0, muere. Por cada carta tuya que muera, La Cepa te paga el muerto: 1 Voltio extra el turno siguiente. Por las cartas de los Orcos no paga, y en el último turno tampoco.'],
+    chute: ['El chute', 'Una vez por turno: con ' + D.TUNE.chute + ' Voltios, 1 más de fuerza a una carta tuya que ya esté en la mesa. Se aplica antes de que entren las cartas del turno.'],
+    orden: ['Quién juega primero', 'Primero actúan las cartas del que va ganando y luego las del otro. Si vais empatados, se echa a suertes.']
+  };
+  function reglasDe(e) {
+    var t = (e.text || '') + ' ' + (e.corto || ''), r = [], s = e.site >= 0 && st.G.sites[e.site] ? SI[st.G.sites[e.site].key] : null;
+    if (/sobrevoltaje/i.test(t)) r.push(REGLA.sobre);
+    if (/dosis/i.test(t)) r.push(REGLA.dosis);
+    if (e.kind === 'chute') r.push(REGLA.chute);
+    if (e.kind === 'orden') r.push(REGLA.orden);
+    if (s && ((e.who !== 0 && e.who !== 1) || t.toLowerCase().indexOf(s.name.replace(/^(El|La|Los|Las|Un|Una) /, '').toLowerCase()) >= 0)) r.push(['La norma ' + (/^El /.test(s.name) ? 'del ' + s.name.slice(3) : 'de ' + s.name), s.rule]);
+    if (!r.length && (e.kind === 'muerte' || /paga el muerto/i.test(t))) r.push(REGLA.cepa);
+    return r.slice(0, 2);
+  }
+  function aNom(n) { return /^El /.test(n) ? 'al ' + n.slice(3) : 'a ' + n; }
   function resalta(t) {
     return esc(t)
       .replace(/((?:quitan?|pierden?)\s)(\d+ de fuerza)/g, '$1<em class="neg">$2</em>')
@@ -273,11 +304,16 @@
   function relatoCorto(e) {
     var d = e.key ? C[e.key] : null, t = '', tono = '', c = String(e.corto || primera(e.text)).split('\n'), largo = detalle(), cuerpo;
     if (e.kind === 'muerte' && d) { t = d.name + ' palma'; tono = e.who === 0 ? 'malo' : 'bueno'; }
-    else if (e.kind === 'baja' && d) { t = d.name + ' baja'; c = [D.hace(e.key, e.who)];
+    else if (e.kind === 'baja' && d) { t = (e.who === 0 ? 'Bajas ' : 'El rival baja ') + aNom(d.name); c = [D.hace(e.key, e.who)];
       if (tutoOn() && e.snap && e.site >= 0) { var ms = mandos(e.snap)[e.site], lin = 'Fuerza ' + d.pow + '. ' + (e.who === 0 ? 'Tu número en este sitio pasa a ' + ms.a + '.' : 'El número del rival en este sitio pasa a ' + ms.b + '.'); c = turnoVisto() >= 3 ? [D.hace(e.key, e.who), lin] : [lin]; } }
     else if (e.kind === 'veto' && d) { t = d.name + ' no baja'; tono = e.who === 0 ? 'malo' : 'bueno'; }
-    if (largo) cuerpo = '<p class="largo">' + esc(e.text) + '</p>' + implicadas(e).map(function (x) { return '<p class="mas"><b class="cn">' + esc(C[x.k].name) + (x.o === 1 ? ' (del rival)' : ' (tuya)') + ':</b> ' + esc(D.hace(x.k, x.o)) + '</p>'; }).join('');
-    else cuerpo = '<p>' + resalta(c[0]) + '</p>' + c.slice(1).map(function (x) { return '<p class="mas">' + resalta(x) + '</p>'; }).join('');
+    if (largo) {
+      var rs = reglasDe(e), sob = /sobrevoltaje/i.test(e.text || '');
+      cuerpo = rs.map(function (r) { return '<p class="mas regla"><b class="cn">La regla · ' + esc(r[0]) + ':</b> ' + lados(resalta(r[1])) + '</p>'; }).join('') +
+        (sob ? '' : implicadas(e).map(function (x) { return '<p class="mas"><b class="cn">' + esc(C[x.k].name) + (x.o === 1 ? ' (del rival)' : ' (tuya)') + ':</b> ' + lados(esc(D.hace(x.k, x.o))) + (x.k === e.key && C[x.k].nota ? ' ' + esc(C[x.k].nota) : '') + '</p>'; }).join('')) +
+        '<p class="largo' + (rs.length || !sob ? ' cola' : '') + '">' + esc(e.text) + '</p>';
+    }
+    else cuerpo = '<p>' + lados(resalta(c[0])) + '</p>' + c.slice(1).map(function (x) { return '<p class="mas">' + lados(resalta(x)) + '</p>'; }).join('');
     return '<div class="relato ' + (e.who === 0 ? 'mio' : e.who === 1 ? 'suyo' : 'torre') + (tono ? ' ' + tono : '') + (largo ? ' abierto' : '') + '"><span class="rq">' + (e.who === 0 ? 'Tú' : e.who === 1 ? 'Rival' : 'La torre') + (e.site >= 0 && st.G.sites[e.site] ? ' · ' + esc(SI[st.G.sites[e.site].key].name) : '') + '</span>' +
       (t ? '<b>' + esc(t) + '</b>' : '') + cuerpo + '<div class="rpie">' + lupa() + '</div></div>';
   }
@@ -536,7 +572,7 @@
   function vBarra() {
     var P = me(), busy = !!st.play;
     return '<div class="barra"><div class="voltios" title="Voltios que te quedan este turno"><b>' + left() + '</b><span>Voltios<br>para gastar</span></div>' +
-      '<button class="sobre" data-a="sobre" aria-pressed="' + st.sobre + '"' + (P.sobreUsed || busy ? ' disabled' : '') + '>' + (P.sobreUsed ? 'Sobrevoltaje<br>gastado' : 'Sobrevoltaje<br>+2, una vez') + '</button>' +
+      '<button class="sobre" data-a="sobre" aria-pressed="' + st.sobre + '"' + (P.sobreUsed || busy ? ' disabled' : '') + '>' + (P.sobreUsed ? 'Sobrevoltaje<br>gastado' : st.G.turn >= NT ? 'Sobrevoltaje<br>+2 V, tu carta −3' : 'Sobrevoltaje<br>+2, una vez') + '</button>' +
       '<button class="sobre chute" data-a="chute" aria-pressed="' + !!(st.chute || st.chuteando) + '"' + (busy || !RN.snapshot(st.G).sites.some(function (s) { return s.rows[0].length; }) ? ' disabled' : '') + '>' + (st.chute ? 'Chute puesto<br>tócalo y lo quitas' : 'Chute, ' + D.TUNE.chute + ' V<br>+1 a una carta') + '</button>' +
       '<span class="primero">' + (st.G.first === 0 ? 'Juegas tú primero' : 'Juega primero el rival') + '<br><small>' + (st.G.tie ? '(vais empatados: a suertes)' : '(el que va ganando)') + '</small></span>' +
       '<button class="gordo" data-a="destapar"' + (busy ? ' disabled' : '') + '>' + (st.pend.length || st.chute || tutoOn() ? 'Jugar' : 'Pasar turno') + '</button></div>';
@@ -562,7 +598,7 @@
       s('Tu turno', 'Toca una carta de tu mano y luego un sitio. Las cartas se pagan en Voltios: cada turno tienes tantos como el número del turno, hasta 6, y lo que no gastes se pierde. Empiezas con 3 cartas y robas una por turno. En cada sitio caben cuatro cartas tuyas y cuatro del rival.') +
       s('Jugar el turno', 'Los dos bajáis cartas boca abajo y, al pulsar Jugar, se dan la vuelta a la vez. Primero actúan las cartas del que va ganando y luego las del otro: por eso a veces tu carta llega tarde. Si vais empatados, se echa a suertes.') +
       s('Morir y cobrar', 'La carta que se queda con fuerza 0, muere. Por cada carta tuya que palme, La Cepa te paga el muerto: 1 Voltio extra el turno siguiente. Las cartas de los Orcos no cobran: ellos no entregan a sus muertos. En el último turno ya no se cobra.') +
-      s('Sobrevoltaje', 'Una vez por manga: 2 Voltios más ahora y 2 menos el turno siguiente. En el último turno lo paga la carta más fuerte que bajes ese turno, que pierde 3 de fuerza.') +
+      s('Sobrevoltaje', REGLA.sobre[1]) +
       s('El chute', 'Una vez por turno: con ' + D.TUNE.chute + ' Voltios, 1 más de fuerza a una carta tuya que ya esté en la mesa. Se aplica al jugar el turno, antes de que entren tus cartas. Para cuando te sobra Voltio.') +
       s('La dosis', 'El Tabique y El Mueve-vigas cuestan 1 Voltio cada turno mientras vivan: se cobra solo al empezar el turno. Si no hay Voltio, revientan: mueren y quitan 2 de fuerza a todas las cartas de su sitio. Si bajan en el último turno, entran con 4 menos de fuerza.') +
       s('Cartas que apuntan solas', 'Van a por la más fuerte o la más floja, según diga cada una. Si hay empate, eliges tú al bajarla.') +
@@ -620,12 +656,12 @@
   function reglaHtml(t) {
     var m = /^([^:.,]{3,22}):\s*(.*)$/.exec(t), chip = '', resto = t;
     if (m) { chip = '<i class="cuando">' + esc(m[1]) + '</i> '; resto = m[2].charAt(0).toUpperCase() + m[2].slice(1); }
-    return chip + esc(resto).replace(/(\d+)/g, '<b class="n">$1</b>');
+    return chip + lados(esc(resto).replace(/(\d+)/g, '<b class="n">$1</b>'));
   }
   function cartaGrande(key, corta, o) {
     var d = C[key];
     return '<div class="grande f-' + d.fac + (corta ? ' corta' : '') + '"><div class="gfoto" ' + art(key) + '><span class="pila">' + d.cost + '</span><span class="fuerza">' + d.pow + '</span></div>' +
-      '<div class="gtxt"><h2>' + esc(d.full || d.name) + '</h2><p class="quien-es">' + (o === 1 ? 'Carta del rival · ' : o === 0 ? 'Carta tuya · ' : '') + esc(d.who) + ' · cuesta ' + d.cost + (d.cost === 1 ? ' Voltio' : ' Voltios') + ' · fuerza ' + d.pow + '</p><p class="regla">' + reglaHtml(D.hace(key, o === 1 ? 1 : 0)) + '</p>' +
+      '<div class="gtxt"><h2>' + esc(d.full || d.name) + '</h2><p class="quien-es">' + (o === 1 ? '<span class="lado el">Carta del rival</span> · ' : o === 0 ? '<span class="lado yo">Carta tuya</span> · ' : '') + esc(d.who) + ' · cuesta ' + d.cost + (d.cost === 1 ? ' Voltio' : ' Voltios') + ' · fuerza ' + d.pow + '</p><p class="regla">' + reglaHtml(D.hace(key, o === 1 ? 1 : 0)) + '</p>' +
       (d.nota ? '<p class="nota-c">' + esc(d.nota) + '</p>' : '') + (corta ? '' : '<p class="voz">' + esc(d.flavor) + '</p>') + '</div></div>';
   }
   function vZoom() { return cartaGrande(st.zoom, false, st.zoomO); }
@@ -636,7 +672,7 @@
     var P = me(), busy = !!st.play, hay = RN.snapshot(st.G).sites.some(function (s) { return s.rows[0].length; });
     return '<div class="barra tbarra"><span class="primero ' + (st.G.first === 0 ? 'p1' : 'p2') + '"><b>' + (st.G.first === 0 ? '1º' : '2º') + '</b>' + (st.G.first === 0 ? 'Juegas tú primero' : 'Juega primero el rival: sus cartas actúan antes') + '</span>' +
       '<div class="voltios" title="Voltios que te quedan este turno"><b>' + left() + '</b><span>Voltios</span></div>' +
-      '<button class="sobre" data-a="sobre" aria-pressed="' + st.sobre + '"' + (P.sobreUsed || busy ? ' disabled' : '') + '>' + (P.sobreUsed ? 'Sobrevoltaje<br>gastado' : 'Sobrevoltaje<br>+2 Voltios') + '</button>' +
+      '<button class="sobre" data-a="sobre" aria-pressed="' + st.sobre + '"' + (P.sobreUsed || busy ? ' disabled' : '') + '>' + (P.sobreUsed ? 'Sobrevoltaje<br>gastado' : st.G.turn >= NT ? 'Sobrevoltaje<br>+2 V, tu carta −3' : 'Sobrevoltaje<br>+2 Voltios') + '</button>' +
       '<button class="sobre chute" data-a="chute" aria-pressed="' + !!(st.chute || st.chuteando) + '"' + (busy || !hay ? ' disabled' : '') + '>' + (st.chute ? 'Chute puesto<br>toca y lo quitas' : 'Chute<br>' + D.TUNE.chute + ' V: +1 fuerza') + '</button>' +
       '<button class="gordo" data-a="destapar"' + (busy ? ' disabled' : '') + '>' + (st.pend.length || st.chute || tutoOn() ? 'Jugar' : 'Pasar') + '</button></div>';
   }
@@ -940,7 +976,7 @@
       else if (left() < D.TUNE.chute) st.msg = 'No te llega: el chute son ' + D.TUNE.chute + ' Voltios y te quedan ' + left() + '.';
       else { st.chuteando = true; st.msg = 'Toca una carta tuya de la mesa: ' + D.TUNE.chute + ' Voltios y 1 más de fuerza. Uno por turno.'; }
     }
-    else if (a === 'sobre') { st.sobre = !st.sobre; if (left() < 0 && st.chute) st.chute = null; while (left() < 0 && st.pend.length) st.pend.pop(); st.msg = st.sobre ? 'Sobrevoltaje puesto: 2 Voltios más ahora. Mañana lo pagas.' : ''; st.ficha = null; }
+    else if (a === 'sobre') { st.sobre = !st.sobre; if (left() < 0 && st.chute) st.chute = null; while (left() < 0 && st.pend.length) st.pend.pop(); st.msg = !st.sobre ? '' : st.G.turn >= NT ? 'Sobrevoltaje puesto: 2 Voltios más ahora. Ojo, es el último turno: lo paga tu carta más fuerte de las que bajes, que pierde 3 de fuerza.' : 'Sobrevoltaje puesto: 2 Voltios más ahora. El turno siguiente tendrás 2 menos.'; st.ficha = null; }
     else if (a === 'destapar') {
       if (!st.pend.length && !st.chute) { st.sel = null; st.ficha = null; st.chuteando = false; st.modal = 'pasar'; }
       else { destapar(); return; }

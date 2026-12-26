@@ -350,7 +350,7 @@
       var P = S.P[p];
       if (plans[p].sobre && !P.sobreUsed) {
         P.sobreUsed = true; P.sobreNow = true; P.voltio += 2;
-        ev(S, p, -1, 'SOBREVOLTAJE. Dos Voltios de más por la vena. Los ojos, rojos. La boca, a pila.', [], '', '', (p === 0 ? 'Sobrevoltaje: tienes 2 Voltios más este turno. ' : 'Sobrevoltaje: el rival tiene 2 Voltios más este turno. ') + (S.turn < S.maxTurn ? 'El turno siguiente, 2 menos.' : 'Es el último turno: lo paga con 3 de fuerza la carta más fuerte que baje.'));
+        ev(S, p, -1, 'SOBREVOLTAJE. Dos Voltios de más por la vena. Los ojos, rojos. La boca, a pila.', [], '', '', (p === 0 ? 'Sobrevoltaje: tienes 2 Voltios más este turno. ' + (S.turn < S.maxTurn ? 'El turno siguiente tendrás 2 menos.' : 'Es el último turno y no hay otro para devolverlos: lo pagará tu carta más fuerte de las que bajes ahora, que pierde 3 de fuerza.') : 'Sobrevoltaje: el rival tiene 2 Voltios más este turno. ' + (S.turn < S.maxTurn ? 'El turno siguiente tendrá 2 menos.' : 'Es el último turno y no hay otro para devolverlos: lo pagará su carta más fuerte de las que baje ahora, que pierde 3 de fuerza.')));
       }
     }
     for (var o = 0; o < 2; o++) {
@@ -400,7 +400,7 @@
       else {
         var mine = ownBoard(S, p).filter(function (x) { return x.turn === S.turn; });
         var t = strongest(S, mine);
-        if (t && damage(S, t, 3, null, 'acido')) { ev(S, p, t.site, 'No hay mañana para pagar el sobrevoltaje. Lo paga ' + nm(t) + ': escupe ácido y pierde 3 de fuerza.', [t.uid], '', '', nm(t) + ' pierde 3 de fuerza: paga el sobrevoltaje del último turno.'); reap(S); }
+        if (t && damage(S, t, 3, null, 'acido')) { ev(S, p, t.site, 'No hay mañana para pagar el sobrevoltaje. Lo paga ' + nm(t) + ': escupe ácido y pierde 3 de fuerza.', [t.uid], '', '', nm(t) + ' pierde 3 de fuerza: ' + (p === 0 ? 'así pagas el sobrevoltaje, porque es el último turno. Le toca a tu carta más fuerte de las que has bajado ahora.' : 'así paga el rival su sobrevoltaje, porque es el último turno. Le toca a su carta más fuerte de las que ha bajado ahora.')); reap(S); }
       }
       Q.sobreNow = false;
     }

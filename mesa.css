@@ -590,3 +590,13 @@ details.rg { border: 1px solid var(--linea); background: var(--chapa); margin: 6
 .tel.viendo.ap1 .placa { padding-top: 4px; padding-bottom: 4px; gap: 2px; } .tel.viendo.ap1 .placa h3 { font-size: 13px; line-height: 1.02; } .tel.viendo.ap1 .tanteo b { font-size: 26px; } .tel.viendo.ap1 .tanteo span { font-size: 9px; }
 .tel.viendo.ap2 .mini span { display: block; } .tel.viendo.ap2 .mini { aspect-ratio: 1 / .88; } .tel.viendo.ap2 .placa h3 { display: none; }
 .tpaso .relato p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; } .tpaso .relato.abierto p { display: block; -webkit-line-clamp: none; overflow: visible; }
+
+/* quién es quién en los textos: lo tuyo en azul y lo del rival en naranja, como las barras de las cartas */
+.lado, .tsel .hace .lado, .tst .lado, .regla .lado { display: inline; font-weight: 800; padding: 0 2px; border-radius: 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.lado.yo { background: rgba(69, 210, 255, .2); box-shadow: inset 0 -2.5px 0 #45d2ff; } .lado.el { background: rgba(217, 96, 63, .22); box-shadow: inset 0 -2.5px 0 #d9603f; }
+.relato .lado.yo, .tres .lado.yo { background: rgba(27, 143, 192, .16); box-shadow: inset 0 -2.5px 0 #1b8fc0; } .relato .lado.el, .tres .lado.el { background: rgba(192, 80, 47, .17); box-shadow: inset 0 -2.5px 0 #c0502f; }
+.quien-es .lado { font-weight: inherit; }
+/* la lupa: primero la regla, luego la frase de la crónica, más pequeña */
+.tel .placa .relato p.mas:first-of-type, .tpaso .relato p.mas:first-of-type { border-top: 0; padding-top: 0; margin-top: 2px; }
+.tel .placa .relato p.mas.regla, .tpaso .relato p.mas.regla { color: var(--tinta); font-weight: 500; }
+.tel .placa .relato p.largo.cola, .tpaso .relato p.largo.cola { font-size: 12.5px; color: #6a6276; margin-top: 6px; padding-top: 5px; border-top: 1px dashed #b9ae93; }
