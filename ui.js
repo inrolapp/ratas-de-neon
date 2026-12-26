@@ -11,8 +11,12 @@
   /* página pública: cada manga terminada se apunta, sin nombres, en la dirección RN_APUNTA */
   var APUNTA = window.RN_APUNTA || null;
   /* la versión y lo que ha cambiado en cada una, lo último arriba: se enseña desde la pantalla de inicio */
-  var VERSION = '0.12';
+  var VERSION = '0.13';
   var NOVEDADES = [
+    { v: '0.13', cuando: '26 de diciembre · 22:20', que: [
+      ['Se pasa tocando la pantalla', 'Fuera el botón de siguiente: en la jugada, un toque en cualquier parte pasa a lo siguiente. «Saltar explicación» sigue abajo.'],
+      ['La lupa, para el detalle', 'Con «Más detalles» la pantalla se acerca al sitio y lo cuenta todo con calma. Se queda puesta hasta que la quitas.']
+    ] },
     { v: '0.12', cuando: '26 de diciembre · 22:10', que: [
       ['Cartas más fáciles de leer', 'Lo que hace cada carta va en una frase más corta, y en la jugada lo importante sale en color: rojo lo que se pierde, verde lo que se gana, azul los Voltios.'],
       ['Las muertes, más claras', 'Ahora dice quién le quita cuánto a quién, y la carta que palma enseña lo que le han quitado.']
@@ -235,12 +239,14 @@
   }
   /* crónica enfocada (teléfono): qué pasa y por qué, en dos líneas, dentro del sitio donde pasa */
   function primera(t) { var m = String(t || '').match(/^.*?[.!?](?=\s|$)/); return m ? m[0] : String(t || ''); }
-  function enfocado() { return false; }   /* ya no se hace zoom al sitio: la mesa se ve siempre entera */
+  function detalle() { return !!st.detalle && !tutoOn(); }
+  /* el zoom al sitio solo con la lupa puesta: lo normal es ver la mesa entera */
+  function enfocado() { var pl = st.play; return !!(pl && tel() && detalle() && pl.evs[pl.i] && pl.evs[pl.i].site >= 0); }
   /* los pasos que se enseñan: en teléfono, fuera «quién juega primero» y el resumen viejo cuando hay vista final; en ordenador, fuera la vista final */
   function pasosVis(pl) { var hay = pl.evs.some(function (e) { return e.kind === 'golpe'; }), a = []; pl.evs.forEach(function (e, n) { if (tel() ? !(hay && (e.kind === 'orden' || e.kind === 'resumen')) : e.kind !== 'golpe') a.push(n); }); return a; }
   function esResumen() { var pl = st.play; return !!(pl && tel() && pl.evs[pl.i] && pl.evs[pl.i].kind === 'resumen' && pl.evs[pl.i].res); }
   var LUPA = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15 15l6.5 6.5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
-  function lupa() { var on = !!(st.play && st.play.largo); return '<button class="lupa' + (on ? ' on' : '') + '" data-a="largo" aria-pressed="' + on + '">' + LUPA + '<span>' + (on ? 'Menos' : 'Más detalles') + '</span></button>'; }
+  function lupa() { var on = detalle(); return '<button class="lupa' + (on ? ' on' : '') + '" data-a="largo" aria-pressed="' + on + '">' + LUPA + '<span>' + (on ? 'Menos' : 'Más detalles') + '</span></button>'; }
   /* las cartas que intervienen en un paso (la que actúa y las resaltadas), para explicar el porqué en «Más detalles» */
   function implicadas(e) {
     var pl = st.play, ks = [], prev = pl.i > 0 ? pl.evs[pl.i - 1].snap : null;
@@ -260,7 +266,7 @@
       .replace(/(^|[\s(])(palman?|mueren?|matan?|revientan?)(?![\wáéíóúñ])/g, '$1<em class="neg">$2</em>');
   }
   function relatoCorto(e) {
-    var d = e.key ? C[e.key] : null, t = '', tono = '', c = String(e.corto || primera(e.text)).split('\n'), largo = !!st.play.largo, cuerpo;
+    var d = e.key ? C[e.key] : null, t = '', tono = '', c = String(e.corto || primera(e.text)).split('\n'), largo = detalle(), cuerpo;
     if (e.kind === 'muerte' && d) { t = d.name + ' palma'; tono = e.who === 0 ? 'malo' : 'bueno'; }
     else if (e.kind === 'baja' && d) { t = d.name + ' baja'; c = [d.corta || ''];
       if (tutoOn() && e.snap && e.site >= 0) { var ms = mandos(e.snap)[e.site], lin = 'Fuerza ' + d.pow + '. ' + (e.who === 0 ? 'Tu número en este sitio pasa a ' + ms.a + '.' : 'El número del rival en este sitio pasa a ' + ms.b + '.'); c = turnoVisto() >= 3 ? [d.corta || '', lin] : [lin]; } }
@@ -272,7 +278,7 @@
   }
   /* el resumen de Tony al acabar el turno, en corto: quién manda, una pulla y los Voltios que vienen */
   function vResumenTel() {
-    var pl = st.play, e = pl.evs[pl.i], r = e.res, nn = r.nn, mm = r.mm, largo = !!pl.largo, lista = '';
+    var pl = st.play, e = pl.evs[pl.i], r = e.res, nn = r.nn, mm = r.mm, largo = detalle(), lista = '';
     if (largo && e.lineas) { e.lineas.forEach(function (l) { lista += '<li class="q' + (l.q === 0 ? 0 : l.q === 1 ? 1 : 2) + ' ' + l.t + '"><span>' + (l.t === 'baja' ? '<b>' + (l.q === 0 ? 'Tú bajas' : 'El rival baja') + '</b> ' : '') + esc(l.txt) + '</span></li>'; }); lista = '<ul class="tg-l">' + lista + '</ul>'; }
     var tit = nn > mm ? 'Mandas tú' : mm > nn ? 'Tú no mandas, pringao' : nn ? 'Mandáis los dos' : 'Aquí no manda nadie';
     var P = nn > mm ? ['No te confíes.', 'Aprovecha, que dura poco.', 'Que no se te suba.']
@@ -308,11 +314,11 @@
   }
   function vPasoTel() {
     var pl = st.play, e = pl.evs[pl.i], vis = pasosVis(pl), k = Math.max(0, vis.indexOf(pl.i)), fin = k === vis.length - 1, tuto = tutoOn();
-    var caja = (e.kind === 'golpe' || e.kind === 'resumen') && e.res ? vResumenTel() : relatoCorto(e);
+    var caja = enfocado() ? '' : (e.kind === 'golpe' || e.kind === 'resumen') && e.res ? vResumenTel() : relatoCorto(e);
     var Tv = tuto ? TUTO[turnoVisto()] : null, hint = Tv && k === 0 && Tv.viendo ? '<p class="tp-tony">' + esc(Tv.viendo) + '</p>' : '';
-    var bot = tuto || fin ? '<button class="gordo' + (tuto ? ' tsigue' : '') + '" data-a="sigue">Seguir</button>'
-      : '<button class="gordo" data-a="sigue">Siguiente</button><button class="gordo salta" data-a="salta">Saltar explicación</button>';
-    return '<div class="tpaso">' + hint + caja + '<div class="tp-bot">' + bot + '</div><span class="tpie-n">' + (fin ? 'Así queda el turno' : 'Paso ' + (k + 1) + ' de ' + (vis.length - 1)) + (tuto ? '' : ' · toca una carta para verla') + '</span></div>';
+    var bot = tuto ? '<button class="gordo tsigue" data-a="sigue">Seguir</button>'
+      : '<div class="tp-toca" data-a="sigue" role="button" tabindex="0"><i></i><span>' + (fin ? 'Toca para seguir jugando' : 'Toca para seguir') + '</span></div>' + (fin ? '' : '<button class="gordo salta" data-a="salta">Saltar explicación</button>');
+    return '<div class="tpaso">' + hint + caja + '<div class="tp-bot">' + bot + '</div><span class="tpie-n">' + (fin ? 'Así queda el turno' : 'Paso ' + (k + 1) + ' de ' + (vis.length - 1)) + (tuto ? '' : ' · toca una carta para verla en grande') + '</span></div>';
   }
   function vPieCronica() {
     var pl = st.play;
@@ -665,7 +671,7 @@
     var G = st.G, M = mandos(snapNow()), a = 0, b = 0, mt = st.match, tn = Math.min(G.turn, NT) - (st.play && !G.over && G.turn > 1 ? 1 : 0), tira = '';
     M.forEach(function (m) { if (m.w > 0) a++; else if (m.w < 0) b++; });
     for (var q = 1; q <= NT; q++) tira += '<i class="' + (q < tn ? 'hecho' : q === tn ? 'ahora' : '') + '"></i>';
-    return '<div class="partida tel' + (st.chuteando && !st.play ? ' chuteando' : '') + (st.play ? ' viendo' + (st.play.evs[st.play.i].site >= 0 ? ' consitio' : '') : '') + claseTuto() + '"><header class="tcab">' +
+    return '<div class="partida tel' + (st.chuteando && !st.play ? ' chuteando' : '') + (st.play ? ' viendo' + (st.play.evs[st.play.i].site >= 0 ? ' consitio' : '') : '') + (enfocado() ? ' zoom' : '') + claseTuto() + '"><header class="tcab">' +
       '<button class="tony-b" data-a="tony" aria-label="Qué dice Tony el Rata" style="background-image:url(img/tonycara.jpg)"></button>' +
       (tutoOn() ? '<div class="tmarc ttit"><b>Tutorial</b><small>Tony te enseña a jugar</small></div>' :
       '<div class="tmarc" role="img" aria-label="Mangas ganadas: tú ' + mt.yo + ', rival ' + mt.el + '. Gana quien llegue a 2."><span class="tl yo">Tú</span><b class="yo">' + mt.yo + '</b><i>·</i><b class="el">' + mt.el + '</b><span class="tl el">Rival</span>' +
@@ -876,7 +882,7 @@
       if (ps && tel() && gi >= 0 && ps.i !== gi) { ps.i = gi; ps.largo = false; render(); } else finPlay();
       return; }
     if (a === 'sigue') { paso(); return; }
-    if (a === 'largo') { ev.stopPropagation(); if (st.play) st.play.largo = !st.play.largo; render(); return; }
+    if (a === 'largo') { ev.stopPropagation(); st.detalle = !st.detalle; render(); return; }
     if (a === 'fac') { st.fac = el.dataset.f; st.riv = st.fac === 'C' ? 'O' : 'C'; }
     else if (a === 'dif') st.dif = el.dataset.d;
     else if (a === 'riv') st.riv = el.dataset.f;
