@@ -1,0 +1,613 @@
+/* Ratas de Neón, el juego de cartas. Pantalla: tú abajo (jugador 0), la máquina arriba (jugador 1). */
+(function () {
+  'use strict';
+  var D = RN_DATA, C = D.CARDS, SI = D.SITES, F = D.FACTIONS, NT = D.TUNE.turnos;
+  var app = document.getElementById('app');
+  var st = { screen: 'inicio', fac: 'C', riv: 'O', dif: 'normal', G: null, pend: [], chute: null, chuteando: false, sobre: false, sel: null, ficha: null, msg: '', play: null, modal: null, zoom: null, match: { yo: 0, el: 0, n: 1, fin: false } };
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  /* versión para invitados: sin diario ni guardado en la base de datos; y si las imágenes vienen dentro del archivo, se usan esas */
+  var INV = !!window.RN_INVITADO, IMG = window.RN_IMG || null;
+  function fix(h) { return IMG ? h.replace(/img\/([a-z0-9_]+\.jpg)/g, function (m, n) { return IMG[n] || m; }) : h; }
+  function art(k) { return 'style="background-image:url(img/c_' + k + '.jpg)"'; }
+  function me() { return st.G.P[0]; }
+  function handCard(uid) { var h = me().hand; for (var i = 0; i < h.length; i++) if (h[i].uid === uid) return h[i]; return null; }
+  function pendIn(i) { return st.pend.filter(function (p) { return p.site === i; }).length; }
+  function spent() { var t = st.chute ? D.TUNE.chute : 0; st.pend.forEach(function (p) { t += p.cost; }); return t; }
+  function left() { return me().voltio + (st.sobre ? 2 : 0) - spent(); }
+  /* Tony el Rata: a quién vende */
+  function tonyPend() { for (var k = 0; k < st.pend.length; k++) { var c = handCard(st.pend[k].uid); if (c && c.key === 'apoderado') return st.pend[k]; } return null; }
+  function candVenta(tp) {
+    var out = [];
+    RN.snapshot(st.G).sites.forEach(function (s, i) { s.rows[0].forEach(function (c) { out.push({ uid: c.uid, key: c.key, p: c.p, site: i }); }); });
+    for (var k = 0; k < st.pend.length && st.pend[k] !== tp; k++) { var c = handCard(st.pend[k].uid); if (c) out.push({ uid: c.uid, key: c.key, p: C[c.key].pow, site: st.pend[k].site }); }
+    return out;
+  }
+  function ventaDe(tp) {
+    var cs = candVenta(tp), k, b = null;
+    for (k = 0; k < cs.length; k++) if (cs[k].uid === tp.target) return cs[k];
+    for (k = 0; k < cs.length; k++) if (cs[k].site === tp.site && (!b || cs[k].p < b.p)) b = cs[k];
+    if (!b) for (k = 0; k < cs.length; k++) if (!b || cs[k].p < b.p) b = cs[k];
+    return b;
+  }
+  function ventaUid() { if (st.play) return null; var tp = tonyPend(); if (!tp) return null; var v = ventaDe(tp); return v ? v.uid : null; }
+  /* cartas que, si hay empate entre sus objetivos, dejan elegir al jugador */
+  var ELIGE = {
+    sacudidas: { titulo: '¿A quién sacude Toñi?', texto: 'Hay empate entre las más fuertes del rival en ese sitio.' },
+    saltadientes: { titulo: '¿A quién le salta los dientes?', texto: 'Hay empate entre las más flojas del rival en ese sitio.' },
+    subastador: { titulo: '¿A quién remata el Tasador?', texto: 'Hay empate entre las más flojas del rival en ese sitio.' },
+    cazador: { titulo: '¿A quién caza el Deportista?', texto: 'Hay empate entre las más flojas del rival en toda la mesa.' },
+    veterana: { titulo: '¿A quién echa Loli?', texto: 'Hay empate entre las más fuertes del rival en ese sitio.' },
+    fiador: { titulo: '¿A quién le fía Arturo?', texto: 'Hay empate entre tus más fuertes de ese sitio.' },
+    jeta: { titulo: '¿A quién se trae el Salpicaduras?', texto: 'Hay empate entre tus más fuertes de los otros sitios.' }
+  };
+  function eligePend() { for (var k = st.pend.length - 1; k >= 0; k--) { var c = handCard(st.pend[k].uid); if (c && ELIGE[c.key] && st.ficha && st.ficha.t === 'elige' && st.ficha.uid === c.uid) return st.pend[k]; } return null; }
+  function candElige(key, site, hasta) {
+    var extra = [];
+    for (var k = 0; k < st.pend.length && st.pend[k] !== hasta; k++) { var c = handCard(st.pend[k].uid); if (c && c.uid !== (hasta && hasta.uid)) extra.push({ uid: c.uid, key: c.key, o: 0, pow: C[c.key].pow, site: st.pend[k].site, mote: '', turn: st.G.turn, seq: 0, why: '' }); }
+    return RN.dudas(st.G, 0, key, site, extra);
+  }
+  function apuntadas() { var out = []; if (st.play) return out; st.pend.forEach(function (p) { if (p.apunta !== undefined) out.push(p.apunta); }); return out; }
+  function handCardKeyDe(uid) { var k = ''; RN.snapshot(st.G).sites.forEach(function (s) { s.rows.forEach(function (r) { r.forEach(function (c) { if (c.uid === uid) k = c.key; }); }); }); return k; }
+  function snapNow() { var pl = st.play; return pl ? pl.evs[pl.i].snap : RN.snapshot(st.G); }
+  /* quién manda en cada sitio de una foto de la mesa: 1 tú, -1 rival, 0 nadie */
+  function mandos(snap) {
+    return snap.sites.map(function (s, i) {
+      var a = 0, b = 0; s.rows[0].forEach(function (c) { a += c.p; }); s.rows[1].forEach(function (c) { b += c.p; });
+      var lead = a - b;
+      if (st.G.sites[i].key === 'pozo') { var na = s.rows[0].length, nb = s.rows[1].length; lead = (!na && !nb) ? 0 : !na ? -1 : !nb ? 1 : (b - a); }
+      return { a: a, b: b, w: lead > 0 ? 1 : lead < 0 ? -1 : 0 };
+    });
+  }
+
+  /* ---------- inicio ---------- */
+  function vInicio() {
+    var h = '<div class="inicio"><div class="portada"><div class="portada-txt">' +
+      '<p class="ceja">El juego de cartas · prototipo 0.5</p>' +
+      '<h1 class="neon">Ratas de Neón</h1>' +
+      '<p class="entrada">Dos facciones, tres sitios de la torre y ocho turnos para tener al otro cogido por las pelotas. Al mejor de tres mangas.</p></div>' +
+      '<img class="tony" src="img/tony.jpg" alt="Tony el Rata señalándote desde la barra"></div>' +
+      '<section class="deque"><h2>De qué va</h2><ol>' +
+      '<li><b>Hay tres sitios de la torre en la mesa.</b> Tú y la máquina bajáis cartas a ellos, a escondidas y a la vez.</li>' +
+      '<li><b>En cada sitio manda quien sume más fuerza.</b> La fuerza es el número amarillo de cada carta.</li>' +
+      '<li><b>Al acabar el turno 8, quien mande en dos sitios, gana.</b> No hace falta ganar los tres.</li>' +
+      '<li><b>Las cartas se pagan en Voltios,</b> el número azul. Cada turno tienes uno más que el anterior, hasta 6.</li>' +
+      '<li><b>La partida es al mejor de tres mangas.</b> En cada manga cambian los tres sitios y te tocan 12 cartas al azar de las 18 de tu facción.</li></ol>' +
+      '<p class="aviso">Lo demás te lo va contando Tony el Rata mientras juegas. Es una prueba: dos facciones de cinco y números por afinar.</p></section>' +
+      '<p class="pregunta">¿Con quién vas?</p><div class="bandos">';
+    ['C', 'O'].forEach(function (f) {
+      h += '<button class="bando f-' + f + '" data-a="fac" data-f="' + f + '" aria-pressed="' + (st.fac === f) + '"><span class="retrato" ' + art(F[f].art) + '></span><span class="bt"><i>' + esc(F[f].lema) + '</i><b>' + esc(F[f].name) + '</b><span>' + esc(F[f].blurb) + '</span></span></button>';
+    });
+    h += '</div><div class="rival-pick"><span>La máquina lleva:</span>';
+    ['C', 'O'].forEach(function (f) { h += '<button class="chip" data-a="riv" data-f="' + f + '" aria-pressed="' + (st.riv === f) + '">' + esc(F[f].name) + '</button>'; });
+    h += '</div>' + (st.buscando ? '<p class="buscando">Mirando si dejaste una partida a medias…</p>' : '') + '<div class="rival-pick"><span>Dificultad:</span>';
+    ['facil', 'normal', 'dificil', 'cabron'].forEach(function (k) { h += '<button class="chip" data-a="dif" data-d="' + k + '" aria-pressed="' + (st.dif === k) + '">' + DIF[k].n + '</button>'; });
+    h += '<span class="dif-txt">' + DIF[st.dif].t + '</span>';
+    h += '</div><div class="fila-botones"><button class="gordo" data-a="empezar">Bajar a la mesa</button>' +
+      '<button class="flaco" data-a="reglas">Todas las reglas</button><button class="flaco" data-a="cartas">Ver las cartas</button></div></div>';
+    return h;
+  }
+
+  var DIF = {
+    facil: { n: 'Fácil', t: 'La máquina va medio dormida, no se chuta ni se sobrevolta, y tú empiezas cada manga con una carta de más.' },
+    normal: { n: 'Normal', t: 'La máquina hace bien las cuentas, pero no se huele lo que vas a bajar.' },
+    dificil: { n: 'Difícil', t: 'La máquina se imagina lo que puedes llevar en la mano (no te la mira) y juega contando con ello.' },
+    cabron: { n: 'Cabrón', t: 'Como en Difícil, y encima la máquina empieza cada manga con una carta de más.' }
+  };
+  /* ---------- diario: cada manga jugada se guarda para poder repasarla ---------- */
+  var dbP = null, diario = null;
+  function base() {
+    if (!dbP) { try { dbP = (!INV && window.claude && window.claude.use) ? Promise.resolve(window.claude.use('db')).catch(function () { return null; }) : Promise.resolve(null); } catch (e) { dbP = Promise.resolve(null); } }
+    return dbP;
+  }
+  function claves(a) { return a.map(function (c) { return c.key; }); }
+  function fuerzas(snap) { return snap.sites.map(function (s) { var a = 0, b = 0; s.rows[0].forEach(function (c) { a += c.p; }); s.rows[1].forEach(function (c) { b += c.p; }); return 'yo ' + a + ' · rival ' + b; }); }
+  function abreDiario() {
+    var G = st.G;
+    diario = { id: 'm' + Date.now(), cuando: new Date().toISOString(), version: '0.5', manga: st.match.n, tanteoAntes: 'tú ' + st.match.yo + ' · rival ' + st.match.el, completa: true, dif: st.dif,
+      yo: st.fac, rival: st.riv, sitios: G.sites.map(function (s) { return s.key; }),
+      miMazo: claves(G.P[0].hand.concat(G.P[0].deck)), suMazo: claves(G.P[1].hand.concat(G.P[1].deck)), turnos: [] };
+  }
+  function apunta(G, mine, suya, sobraba) {
+    if (!diario) return;
+    function jug(P, pl) { return (pl.cards || []).map(function (c) { var h = null; P.hand.forEach(function (x) { if (x.uid === c.uid) h = x; }); return h ? h.key + '>' + c.site + (c.target !== undefined ? '(elige)' : '') : '?'; }); }
+    function chu(p, pl) { var out = []; (pl.chutes || []).forEach(function (u) { G.sites.forEach(function (s) { s.rows[p].forEach(function (c) { if (c.uid === u) out.push(c.key); }); }); }); return out; }
+    diario.turnos.push({ t: G.turn, primero: G.first === 0 ? 'yo' : 'rival', voltio: G.P[0].voltio, suVoltio: G.P[1].voltio, sobraba: sobraba, mano: claves(G.P[0].hand), suMano: G.P[1].hand.length,
+      yo: jug(G.P[0], mine), rival: jug(G.P[1], suya), sobre: !!mine.sobre, suSobre: !!suya.sobre, chute: chu(0, mine), suChute: chu(1, suya) });
+  }
+  function cierraDiario() {
+    var G = st.G, d = diario; if (!d || !G.over) return; diario = null;
+    d.turnos.forEach(function (t, i) { if (t.despues === undefined) t.despues = null; });
+    d.gana = G.result.winner === 0 ? 'yo' : G.result.winner === 1 ? 'rival' : 'empate';
+    d.cronica = G.log.map(function (e) { return 'T' + e.turn + ' ' + (e.who === 0 ? 'yo' : e.who === 1 ? 'rival' : 'torre') + ': ' + e.text.slice(0, 220); }).join('\n'); d.final = fuerzas(RN.snapshot(G)); d.muertes = G.deaths;
+    st.guardado = 'guardando';
+    base().then(function (db) { if (!db) throw new Error('sin base de datos'); return db.doc('partidas/' + d.id).set(d).catch(function (e) { var corto = JSON.parse(JSON.stringify(d)); corto.cronica = ''; corto.aviso = 'sin crónica: ' + String((e && e.message) || e).slice(0, 80); return db.doc('partidas/' + d.id).set(corto); }); })
+      .then(function () { st.guardado = 'ok'; if (st.modal === 'final') render(); })
+      .catch(function (e) { st.guardado = 'fallo: ' + String((e && e.message) || e).slice(0, 90); if (st.modal === 'final') render(); });
+  }
+
+  /* ---------- mesa ---------- */
+  function mini(c, o) {
+    var d = C[c.key], cls = 'mini f-' + d.fac + (o.pend ? ' pend' : '') + (o.hl ? ' hl' : '') + (o.ido ? ' ' + o.ido : '') + (c.uid === ventaUid() ? ' venta' : '') + (apuntadas().indexOf(c.uid) >= 0 ? ' apuntada' : '') + (!st.play && !o.pend && c.uid === st.chute ? ' chutada' : '') + (c.key === 'estiron' && !o.pend && c.p + (!st.play && c.uid === st.chute ? 1 : 0) >= D.TUNE.burst - 1 ? ' apunto' : '');
+    return '<button class="' + cls + '" ' + art(c.key) + ' data-a="mini" data-uid="' + c.uid + '" data-key="' + c.key + '"' + (o.pend ? ' data-pend="1"' : '') + ' aria-label="' + esc(d.name) + ', fuerza ' + c.p + '">' +
+      '<b>' + c.p + '</b>' + (o.delta ? '<i class="delta ' + (o.delta > 0 ? 'mas' : 'menos') + '">' + (o.delta > 0 ? '+' : '−') + Math.abs(o.delta) + '</i>' : '') + '<span>' + esc(c.mote ? c.mote.charAt(0).toUpperCase() + c.mote.slice(1) : d.short) + '</span></button>';
+  }
+  /* durante la crónica se compara con el paso anterior: la carta que se va se queda marcada en su sitio
+     y la que cambia de fuerza enseña cuánto */
+  function fila(cards, who, hl, pend, antes, vivas, fuerzaAntes) {
+    var h = '<div class="fila ' + (who === 1 ? 'suya' : 'mia') + '">', puestas = {}, n = 0;
+    function una(c) { var d = fuerzaAntes && fuerzaAntes[c.uid] !== undefined ? c.p - fuerzaAntes[c.uid] : 0; h += mini(c, { hl: hl.indexOf(c.uid) >= 0, delta: d }); puestas[c.uid] = 1; n++; }
+    (antes || []).forEach(function (a) {
+      var sigue = null; cards.forEach(function (c) { if (c.uid === a.uid) sigue = c; });
+      if (sigue) una(sigue); else { h += mini(a, { ido: vivas && vivas[a.uid] ? 'mudado' : 'ido' }); n++; }
+    });
+    cards.forEach(function (c) { if (!puestas[c.uid]) una(c); });
+    (pend || []).forEach(function (p) { var c = handCard(p.uid); if (!c) return; h += mini({ uid: c.uid, key: c.key, o: 0, p: C[c.key].pow, mote: '' }, { pend: true }); n++; });
+    if (!n) h += '<span class="nadie">' + (who === 1 ? 'El rival no tiene a nadie aquí' : 'No tienes a nadie aquí') + '</span>';
+    return h + '</div>';
+  }
+  function vMesa() {
+    var G = st.G, pl = st.play, snap = snapNow(), hl = pl ? pl.evs[pl.i].hl : [], foco = pl ? pl.evs[pl.i].site : -1, M = mandos(snap);
+    var sel = !pl && st.sel ? handCard(st.sel) : null, h = '<main class="mesa">';
+    var previo = pl && pl.i > 0 && pl.evs[pl.i - 1].snap ? pl.evs[pl.i - 1].snap : null, vivas = {}, fAntes = {};
+    if (previo) { snap.sites.forEach(function (s) { s.rows.forEach(function (r) { r.forEach(function (c) { vivas[c.uid] = 1; }); }); }); previo.sites.forEach(function (s) { s.rows.forEach(function (r) { r.forEach(function (c) { fAntes[c.uid] = c.p; }); }); }); }
+    snap.sites.forEach(function (s, i) {
+      var key = G.sites[i].key, d = SI[key], m = M[i];
+      var cls = 'sitio ' + (m.w > 0 ? 'gano' : m.w < 0 ? 'pierdo' : 'tablas') + (foco === i ? ' foco' : '') + (!pl && !sel && st.ficha && st.ficha.t === 'site' && st.ficha.i === i ? ' elegido' : '');
+      var veto = '';
+      if (sel) {
+        var w0 = RN.whyNot(G, 0, sel.key, i, pendIn(i)), c0 = RN.costOf(G, 0, sel.key, i);
+        veto = w0 ? (/compuerta/.test(w0) ? 'Cerrado' : /cabe/.test(w0) ? 'Lleno: ya tienes 4' : /muelles/.test(w0) ? 'Solo coste 3 o más' : 'Vetado por las zapatillas') : (c0 > left() ? 'Aquí cuesta ' + c0 + ' y tienes ' + left() : '');
+        cls += veto ? ' vetado' : ' diana';
+        if (!veto) veto = tel() ? '+Aquí: ' + c0 + ' V' : '+Aquí te cuesta ' + c0;
+      }
+      h += '<section class="' + cls + '" data-a="site" data-i="' + i + '">' + fila(s.rows[1], 1, hl, null, previo && previo.sites[i].rows[1], vivas, previo && fAntes) +
+        '<div class="placa" data-a="placa" data-i="' + i + '" style="background-image:linear-gradient(rgba(17,15,28,.55),rgba(17,15,28,.9)),url(img/s_' + key + '.jpg)"><h3>' + esc(d.name) + '</h3>' +
+        '<div class="tanteo"><span class="el">Rival <b>' + m.b + '</b></span><span class="yo">Tú <b>' + m.a + '</b></span></div>' +
+        '<div class="manda">' + (m.w > 0 ? 'Mandas tú' : m.w < 0 ? 'Manda el rival' : 'No manda nadie') + '</div>' +
+        (s.closed ? '<span class="cerrada">Compuerta echada</span>' : '') +
+        '<p>' + esc(d.brief) + '</p>' + (veto ? (veto.charAt(0) === '+' ? '<span class="precio">' + esc(veto.slice(1)) + '</span>' : '<span class="veto">' + esc(veto) + '</span>') : '') + '</div>' +
+        fila(s.rows[0], 0, hl, pl ? [] : st.pend.filter(function (p) { return p.site === i; }), previo && previo.sites[i].rows[0], vivas, previo && fAntes) + '</section>';
+    });
+    return h + '</main>';
+  }
+  var LECCION = [
+    '', 'Siéntate, pringao. Toca una carta de tu mano y luego el sitio donde la quieres. Cuando acabes, dale a Destapar.',
+    'El número azul es lo que cuesta la carta en Voltios. Lo que no gastes este turno, se pierde. Si te sobran 2, métele un chute a alguien de la mesa: 1 más de fuerza.',
+    'Lee el letrero de cada sitio antes de bajar a nadie, que cada uno tiene su norma y alguna te mata.',
+    'Carta que se queda a cero, palma. Si era tuya, La Cepa te paga la ración: 1 Voltio más el turno que viene. A veces sale a cuenta que se te muera alguien.',
+    '¿Vas justo? Sobrevoltaje: 2 Voltios más ahora y 2 menos mañana. Una vez por partida.',
+    'No hace falta ganar los tres sitios. Suelta el que tengas perdido y mete la carne en los otros dos.',
+    'Ojo a quién destapa primero, lo pone abajo: el que va ganando. Si es el rival, sus cartas actúan antes que las tuyas y te pueden pisar la jugada.',
+    'Último turno. Ya no hay mañana, así que gástalo todo.'
+  ];
+  function turnoTexto() {
+    var P = me(), G = st.G, t = 'Tienes ' + P.voltio + (P.voltio === 1 ? ' Voltio' : ' Voltios'), x = [];
+    var cuenta = '';
+    if (P.got || P.owed || P.dosis) cuenta = ': ' + Math.min(G.turn, D.TUNE.vmax) + ' del turno' + (P.got ? ' + ' + P.got + ' de ración' : '') + (P.owed ? ' − ' + P.owed + ' que debías' : '') + (P.dosis ? ' − ' + P.dosis + ' de dosis' : '');
+    var ojo = '';
+    RN.snapshot(G).sites.forEach(function (s) { s.rows.forEach(function (r, quien) { r.forEach(function (c) { if (c.key === 'estiron' && c.p >= D.TUNE.burst - 1) ojo = quien === 0 ? ' Ojo: tu Estirón revienta al acabar este turno.' : ' Ojo: el Estirón del rival revienta al acabar este turno.'; }); }); });
+    return t + cuenta + '.' + ojo;
+  }
+  function vGuia() {
+    var pl = st.play, f = st.ficha, d, G = st.G;
+    if (pl) return '<div class="guia"><span class="thumb cara" style="background-image:url(img/tonycara.jpg)"></span><div class="gt"><h4>Destapando</h4><p class="voz habla">Toca la pantalla para ir viendo lo que pasa, paso a paso.</p></div></div>';
+    if (f && f.t === 'elige' && eligePend()) {
+      var ep = eligePend(), ek = handCard(ep.uid).key, ee = ELIGE[ek], lot = '';
+      candElige(ek, ep.site, ep).forEach(function (x, n) { var si = ep.apunta === x.uid || (ep.apunta === undefined && n === 0); lot += '<button class="mini f-' + C[x.key].fac + (si ? ' apuntada' : '') + '" ' + art(x.key) + ' data-a="apunta" data-uid="' + x.uid + '" aria-pressed="' + si + '" aria-label="' + esc(C[x.key].name) + ', fuerza ' + x.p + '"><b>' + x.p + '</b><span>' + esc(C[x.key].short) + '</span></button>'; });
+      return '<div class="guia elegida vende"><span class="thumb" ' + art(ek) + '></span><div class="gt"><h4>' + ee.titulo + '</h4><p>' + ee.texto + ' Toca a la que quieras.</p><div class="lote">' + lot + '</div>' +
+        '<p class="voz">Si al destapar ya no hay empate, va a por la que toque.</p></div></div>';
+    }
+    if (f && f.t === 'venta' && tonyPend()) {
+      var tp = tonyPend(), cs = candVenta(tp), v = ventaDe(tp), lote = '';
+      for (var si = 0; si < 3; si++) cs.filter(function (x) { return x.site === si; }).forEach(function (x, n) { if (!n) lote += '<span class="donde">' + esc(SI[st.G.sites[si].key].name) + '</span>'; lote += '<button class="mini f-' + C[x.key].fac + (v && v.uid === x.uid ? ' venta' : '') + '" ' + art(x.key) + ' data-a="vende" data-uid="' + x.uid + '" aria-pressed="' + !!(v && v.uid === x.uid) + '" aria-label="Vender a ' + esc(C[x.key].name) + ', fuerza ' + x.p + '"><b>' + x.p + '</b><span>' + esc(C[x.key].short) + '</span></button>'; });
+      return '<div class="guia elegida vende"><span class="thumb" ' + art('apoderado') + '></span><div class="gt"><h4>¿A quién vende Tony?</h4><p>Toca a la que quieras. Tony gana el doble de su fuerza' + (v ? ': ahora, ' + (2 * v.p) + ' más' : '') + '.</p><div class="lote">' + lote + '</div>' +
+        '<p class="voz">Vale cualquier carta tuya de la mesa, esté donde esté, y las que hayas bajado antes que él. Si al destapar ya no está, vende a la más floja.</p></div></div>';
+    }
+    if (f && f.t === 'card') {
+      d = C[f.key];
+      return '<div class="guia' + (st.sel ? ' elegida' : '') + '"><span class="thumb" ' + art(f.key) + '></span><div class="gt"><h4>' + esc(d.name) + '</h4><div class="datos">' + esc(d.who) + ' · cuesta <em>' + d.cost + '</em> · fuerza <strong>' + d.pow + '</strong></div><p class="hace">' + reglaHtml(d.rule) + '</p><p class="voz">' + esc(d.flavor) + '</p>' +
+        (st.sel ? '<p class="ahora">Ahora toca el sitio donde la quieres.</p>' : '') + '</div><button class="flaco lupa" data-a="zoom" data-key="' + f.key + '">Ampliar</button></div>';
+    }
+    if (f && f.t === 'site') { d = SI[f.key]; return '<div class="guia"><span class="thumb ancho" style="background-image:url(img/s_' + f.key + '.jpg)"></span><div class="gt"><h4>' + esc(d.name) + '</h4><p>' + esc(d.rule) + '</p><p class="voz">Caben cuatro cartas por bando.</p><p class="ahora">En tu mano quedan encendidas las cartas que puedes bajar aquí ahora mismo.</p></div></div>'; }
+    var n = mandos(snapNow()).filter(function (m) { return m.w > 0; }).length;
+    return '<div class="guia"><span class="thumb cara" style="background-image:url(img/tonycara.jpg)"></span><div class="gt"><h4>' + esc(st.msg || turnoTexto()) + '</h4>' +
+      (st.chuteando ? '' : '<p class="voz habla">' + esc(LECCION[Math.min(G.turn, NT)] || '') + '</p>') +
+      '<p class="estado">Ahora mismo mandas en ' + n + ' de 3. Necesitas 2.</p></div></div>';
+  }
+  function vMano() {
+    var G = st.G, h = '<div class="mano" id="mano">', n = 0;
+    var si = (!st.play && !st.sel && st.ficha && st.ficha.t === 'site') ? st.ficha.i : -1;
+    me().hand.forEach(function (c) {
+      if (st.pend.some(function (p) { return p.uid === c.uid; })) return;
+      var d = C[c.key], ok = false, marca = '', aqui = '';
+      if (si >= 0) {
+        var ca = RN.costOf(G, 0, c.key, si), va = !RN.whyNot(G, 0, c.key, si, pendIn(si)) && ca <= left();
+        marca = va ? ' vale' : ' novale'; if (va) aqui = '<span class="aqui">Ahí cuesta ' + ca + '</span>';
+      }
+      for (var i = 0; i < 3; i++) if (!RN.whyNot(G, 0, c.key, i, pendIn(i)) && RN.costOf(G, 0, c.key, i) <= left()) ok = true;
+      h += '<button class="carta f-' + d.fac + (st.sel === c.uid ? ' sel' : '') + (si >= 0 ? marca : (ok ? '' : ' cara')) + '" data-a="hand" data-uid="' + c.uid + '" aria-pressed="' + (st.sel === c.uid) + '">' +
+        '<span class="foto" ' + art(c.key) + '><span class="pila" title="Coste en Voltios">' + d.cost + '</span><span class="fuerza" title="Fuerza">' + d.pow + '</span></span>' +
+        '<span class="nombre">' + esc(d.name) + '</span><span class="pista">' + esc(d.tag) + '</span>' + aqui + '</button>'; n++;
+    });
+    if (!n) h += '<span class="vacia">' + (st.pend.length ? 'Todo lo demás, en la mesa.' : 'No te queda nada en la mano.') + '</span>';
+    return h + '</div>';
+  }
+  function vBarra() {
+    var P = me(), busy = !!st.play;
+    return '<div class="barra"><div class="voltios" title="Voltios que te quedan este turno"><b>' + left() + '</b><span>Voltios<br>para gastar</span></div>' +
+      '<button class="sobre" data-a="sobre" aria-pressed="' + st.sobre + '"' + (P.sobreUsed || busy ? ' disabled' : '') + '>' + (P.sobreUsed ? 'Sobrevoltaje<br>gastado' : 'Sobrevoltaje<br>+2, una vez') + '</button>' +
+      '<button class="sobre chute" data-a="chute" aria-pressed="' + !!(st.chute || st.chuteando) + '"' + (busy || !RN.snapshot(st.G).sites.some(function (s) { return s.rows[0].length; }) ? ' disabled' : '') + '>' + (st.chute ? 'Chute puesto<br>tócalo y lo quitas' : 'Chute, ' + D.TUNE.chute + ' V<br>+1 a una carta') + '</button>' +
+      '<span class="primero">' + (st.G.first === 0 ? 'Destapas tú primero' : 'Destapa primero el rival') + '<br><small>' + (st.G.tie ? '(vais empatados: a suertes)' : '(el que va ganando)') + '</small></span>' +
+      '<button class="gordo" data-a="destapar"' + (busy ? ' disabled' : '') + '>' + (st.pend.length || st.chute ? 'Destapar' : 'Pasar turno') + '</button></div>';
+  }
+  function vPartida() {
+    if (tel()) return vPartidaTel();
+    var G = st.G, R = G.P[1], M = mandos(snapNow()), a = 0, b = 0;
+    M.forEach(function (m) { if (m.w > 0) a++; else if (m.w < 0) b++; });
+    var tira = '', mt = st.match, tn = Math.min(G.turn, NT) - (st.play && !G.over && G.turn > 1 ? 1 : 0);
+    for (var q = 1; q <= NT; q++) tira += '<i class="' + (q < tn ? 'hecho' : q === tn ? 'ahora' : '') + '">' + q + '</i>';
+    return '<div class="partida' + (st.chuteando && !st.play ? ' chuteando' : '') + '"><header class="cabecera"><span class="turno">Manga ' + mt.n + ' de 3 <small>(tú ' + mt.yo + ' · rival ' + mt.el + ' · ' + DIF[st.dif].n.toLowerCase() + ')</small></span>' +
+      '<button class="flaco" data-a="cronica">Crónica</button><button class="flaco" data-a="reglas">Reglas</button><button class="flaco" data-a="salir">Salir</button></header>' +
+      '<div class="tira" aria-label="Turno ' + tn + ' de ' + NT + '"><b>Turno ' + tn + ' de ' + NT + '</b>' + tira + '</div>' +
+      '<div class="marcador-g"><span class="el' + (b >= 2 ? ' va' : '') + '">' + esc(F[R.fac].name) + ' <b>' + b + '</b></span><span class="obj">Sitios que manda cada uno.<br>Con 2 al acabar el turno ' + NT + ', te llevas la manga.</span><span class="yo' + (a >= 2 ? ' va' : '') + '"><b>' + a + '</b> Tú</span></div>' +
+      vMesa() + vGuia() + vMano() + vBarra() + '</div>';
+  }
+
+  /* ---------- ventanas ---------- */
+  function vReglas() {
+    return '<h2>Todas las reglas</h2><ol>' +
+      '<li>La partida es al mejor de tres mangas. En cada manga salen tres sitios nuevos y a cada uno le tocan 12 cartas al azar de las 18 de su facción.</li>' +
+      '<li>Se lleva la manga quien mande en dos de los tres sitios al acabar el turno ' + NT + '. Mandas en un sitio si tus cartas suman más fuerza que las del rival. Aquí no se extermina a nadie: se le tiene cogido.</li>' +
+      '<li>Cada turno tienes tantos Voltios como el número del turno, hasta 6. Lo que no gastes, se pierde. Robas una carta por turno.</li>' +
+      '<li>Toca una carta de tu mano y luego un sitio. Los dos bajáis a escondidas. Al destapar, primero actúan las cartas del que va ganando y luego las del otro. En cada sitio caben cuatro cartas por bando.</li>' +
+      '<li>La carta que se queda con fuerza 0, muere. Los muertos van a La Cepa, que aquí no se tira nada: por cada carta tuya que palme cobras la ración, 1 Voltio más el turno que viene. Los Orcos no entregan a sus muertos, así que por ellos no se cobra.</li>' +
+      '<li>Sobrevoltaje, una vez por partida: 2 Voltios más ahora y 2 menos el turno que viene. En el último turno no hay mañana: lo paga tu carta más fuerte de ese turno, que escupe ácido y pierde 3.</li>' +
+      '<li>Las cartas que apuntan solas van a por la más fuerte o la más floja, según diga cada una. Si hay empate, eliges tú al bajarla. Si al destapar el empate ya no existe, va a por la que toque.</li>' +
+      '<li>El chute, una vez por turno: con ' + D.TUNE.chute + ' Voltios le das 1 más de fuerza a una carta tuya que ya esté en la mesa. Se lo mete al destapar, antes de que bajen tus cartas. Para cuando te sobra el Voltio y no hay a quién bajar.</li>' +
+      '<li>La dosis: los Orcos gordos le cuestan a su dueño 1 Voltio cada turno mientras vivan. Si no hay para la dosis, revientan y salpican. Y como en el último turno ya no hay mañana, el que baje entonces entra con 4 menos de fuerza.</li>' +
+      '<li>Cada sitio tiene su norma, escrita en su letrero. Tócalo para leerla entera.</li></ol>' +
+      '<p class="nota">Si empatáis a sitios, gana quien sume más ventaja entre los tres.</p>';
+  }
+  function vCartas() {
+    var h = '<h2>Las cartas</h2>';
+    ['C', 'O'].forEach(function (f) {
+      h += '<h3>' + esc(F[f].name) + '</h3><div class="listado">';
+      D.DECKS[f].forEach(function (k) { var d = C[k]; h += '<article class="f-' + f + '" data-a="vercarta" data-key="' + k + '"><span class="thumb" ' + art(k) + '></span><div><h4><span class="pila">' + d.cost + '</span>' + esc(d.name) + '<span class="fuerza">' + d.pow + '</span></h4><p class="quien-es">' + esc(d.who) + '</p><p>' + esc(d.rule) + '</p><p class="voz">' + esc(d.flavor) + '</p></div></article>'; });
+      h += '</div>';
+    });
+    h += '<h3>Los sitios</h3><p>En cada partida salen tres al azar.</p><div class="listado">';
+    Object.keys(SI).forEach(function (k) { h += '<article class="f-S"><span class="thumb ancho" style="background-image:url(img/s_' + k + '.jpg)"></span><div><h4>' + esc(SI[k].name) + '</h4><p>' + esc(SI[k].rule) + '</p></div></article>'; });
+    return h + '</div>';
+  }
+  function vCronica() {
+    var h = '<h2>Crónica de la partida</h2><ul class="cronica-lista">', t = 0;
+    if (!st.G.log.length) h += '<li>Todavía no ha pasado nada. Dale tiempo.</li>';
+    st.G.log.forEach(function (e) {
+      if (e.turn !== t) { t = e.turn; h += '<li class="t">Turno ' + t + '</li>'; }
+      h += '<li class="' + (e.who === 0 ? 'q0' : e.who === 1 ? 'q1' : 'qt') + '">' + (e.who === 0 ? 'Tú. ' : e.who === 1 ? 'Rival. ' : '') + esc(e.text) + '</li>';
+    });
+    return h + '</ul>';
+  }
+  function vFinal() {
+    var G = st.G, r = G.result, mt = st.match, h;
+    if (!mt.fin) {
+      h = '<h2>Manga ' + mt.n + ': ' + (r.winner === 0 ? 'para ti' : r.winner === 1 ? 'para el rival' : 'para nadie') + '</h2><p class="veredicto">' +
+        (r.winner === 0 ? 'Esta es tuya. No cantes victoria, que quedan mangas y aquí se muere uno muy rápido.' : r.winner === 1 ? 'Esta se la lleva el rival. Sécate la sangre, que hay otra.' : 'Tablas. Nadie cobra y se sigue jugando.') +
+        '</p><p class="mangas">Mangas: tú ' + mt.yo + ' · rival ' + mt.el + '. Gana la partida quien se lleve dos.</p>';
+    } else {
+      var gano = mt.yo > mt.el, pierdo = mt.el > mt.yo;
+      h = '<h2>' + (gano ? 'La partida es tuya' : pierdo ? 'La partida es del rival' : 'Partida en tablas') + '</h2><p class="veredicto">' +
+        (gano ? 'Has ganado. No te emociones: aquí ganar es que hoy le toca palmar a otro.' : pierdo ? 'Has perdido. La Cepa agradece tu generosa aportación. Que aproveche.' : 'Empate. Nadie cobra y todos deben. Un martes cualquiera en la Cuna.') +
+        '</p><p class="mangas">Mangas: tú ' + mt.yo + ' · rival ' + mt.el + '.</p>';
+    }
+    if (!INV) h += '<p class="diario">' + (st.guardado === 'ok' ? 'Manga apuntada en el diario.' : st.guardado === 'guardando' ? 'Apuntando la manga en el diario…' : st.guardado ? 'La manga no se ha podido apuntar en el diario (' + esc(st.guardado) + ').' : 'Esta manga no se apunta en el diario: empezó antes de que existiera.') + '</p>';
+    if (r.byMargin) h += '<p>Empate a sitios: se ha decidido por la ventaja sumada entre los tres.</p>';
+    h += '<div class="recuento">';
+    G.sites.forEach(function (s, i) {
+      var a = RN.sitePow(G, i, 0), b = RN.sitePow(G, i, 1), w = r.per[i];
+      h += '<span>' + esc(SI[s.key].name) + '</span><span class="' + (w === 0 ? 'gana' : '') + '">tú ' + a + '</span><span class="' + (w === 1 ? 'gana' : '') + '">rival ' + b + '</span>';
+    });
+    h += '</div><p>Muertos en la partida: ' + G.deaths + '.</p>';
+    return h + '<div class="fila-botones">' + (st.match.fin ? '<button class="gordo" data-a="otra">Otra partida</button>' : '<button class="gordo" data-a="manga">Siguiente manga</button>') + '<button class="flaco" data-a="cronica">Leer la crónica</button><button class="flaco" data-a="salir">Cambiar de facción</button></div>';
+  }
+  /* lo que hace una carta o un sitio, bien a la vista: el «cuándo» en una etiqueta y los números resaltados */
+  function reglaHtml(t) {
+    var m = /^([^:.,]{3,22}):\s*(.*)$/.exec(t), chip = '', resto = t;
+    if (m) { chip = '<i class="cuando">' + esc(m[1]) + '</i> '; resto = m[2].charAt(0).toUpperCase() + m[2].slice(1); }
+    return chip + esc(resto).replace(/(\d+)/g, '<b class="n">$1</b>');
+  }
+  function cartaGrande(key, corta) {
+    var d = C[key];
+    return '<div class="grande f-' + d.fac + (corta ? ' corta' : '') + '"><div class="gfoto" ' + art(key) + '><span class="pila">' + d.cost + '</span><span class="fuerza">' + d.pow + '</span></div>' +
+      '<div class="gtxt"><h2>' + esc(d.name) + '</h2><p class="quien-es">' + esc(d.who) + ' · cuesta ' + d.cost + (d.cost === 1 ? ' Voltio' : ' Voltios') + ' · fuerza ' + d.pow + '</p><p class="regla">' + reglaHtml(d.rule) + '</p>' + (corta ? '' : '<p class="voz">' + esc(d.flavor) + '</p>') + '</div></div>';
+  }
+  function vZoom() { return cartaGrande(st.zoom); }
+
+  /* ---------- teléfono: pantalla sencilla, lo demás a un toque ---------- */
+  function tel() { return window.innerWidth < 720; }
+  function vBarraTel() {
+    var P = me(), busy = !!st.play, hay = RN.snapshot(st.G).sites.some(function (s) { return s.rows[0].length; });
+    return '<div class="barra tbarra"><span class="primero">' + (st.G.first === 0 ? 'Destapas tú primero' : 'Destapa primero el rival') + '</span>' +
+      '<div class="voltios" title="Voltios que te quedan este turno"><b>' + left() + '</b><span>Voltios</span></div>' +
+      '<button class="sobre" data-a="sobre" aria-pressed="' + st.sobre + '"' + (P.sobreUsed || busy ? ' disabled' : '') + '>' + (P.sobreUsed ? 'Sobrevoltaje<br>gastado' : 'Sobrevoltaje<br>+2 Voltios') + '</button>' +
+      '<button class="sobre chute" data-a="chute" aria-pressed="' + !!(st.chute || st.chuteando) + '"' + (busy || !hay ? ' disabled' : '') + '>' + (st.chute ? 'Chute puesto<br>toca y lo quitas' : 'Chute<br>' + D.TUNE.chute + ' V: +1 fuerza') + '</button>' +
+      '<button class="gordo" data-a="destapar"' + (busy ? ' disabled' : '') + '>' + (st.pend.length || st.chute ? 'Destapar' : 'Pasar') + '</button></div>';
+  }
+  function vHoja() {
+    if (st.play || st.modal) return '';
+    var G = st.G, snap = RN.snapshot(G), M = mandos(snap), h;
+    if (st.ficha && ((st.ficha.t === 'venta' && tonyPend()) || (st.ficha.t === 'elige' && eligePend()))) return '<div class="velo hoja" data-a="suelta"><div class="ventana thoja">' + vGuia() + '<div class="fila-botones"><button class="gordo" data-a="ventaok">Vale</button></div></div></div>';
+    return '';
+  }
+  function vSitio() {
+    var G = st.G, i = st.zoomSite || 0, d = SI[G.sites[i].key], m = mandos(snapNow())[i];
+    return '<div class="tsit"><div class="timg" style="background-image:url(img/s_' + G.sites[i].key + '.jpg)"></div><h2>' + esc(d.name) + '</h2><p class="regla">' + reglaHtml(d.rule) + '</p>' +
+      '<p class="tanteo-g"><span class="yo">Tú <b>' + m.a + '</b></span><span class="el">Rival <b>' + m.b + '</b></span></p><p class="nota">Caben cuatro cartas por bando. Manda quien sume más fuerza.</p></div>';
+  }
+  function vPasar() {
+    var n = me().hand.length, v = left();
+    return '<h2>¿Pasas sin bajar nada?</h2><p class="regla-p">' + (v > 0 ? 'Tienes ' + v + (v === 1 ? ' Voltio' : ' Voltios') + ' sin gastar' + (n ? ' y ' + n + (n === 1 ? ' carta' : ' cartas') + ' en la mano' : '') + '. Lo que no gastes este turno se pierde.' : 'No te queda Voltio este turno.') + '</p>' +
+      '<div class="fila-botones"><button class="gordo" data-a="cerrar">No, espera</button><button class="flaco" data-a="pasa-si">Sí, paso el turno</button></div>';
+  }
+  function vMenu() {
+    var mt = st.match;
+    return '<h2>Menú</h2><p class="nota">Manga ' + mt.n + ' de 3 · tú ' + mt.yo + ' · rival ' + mt.el + ' · nivel ' + DIF[st.dif].n.toLowerCase() + '</p>' +
+      '<div class="tmenu"><button class="flaco" data-a="tony">Qué dice Tony</button><button class="flaco" data-a="cronica">Crónica de la manga</button><button class="flaco" data-a="reglas">Todas las reglas</button><button class="flaco" data-a="salir">Salir al inicio</button></div>';
+  }
+  function vTony() {
+    var G = st.G, n = mandos(snapNow()).filter(function (m) { return m.w > 0; }).length;
+    return '<div class="ttony"><span class="thumb cara" style="background-image:url(img/tonycara.jpg)"></span><div><h2>Tony el Rata</h2><p class="voz habla">' + esc(LECCION[Math.min(G.turn, NT)] || '') + '</p>' +
+      '<p class="estado">' + esc(turnoTexto()) + ' Ahora mismo mandas en ' + n + ' de 3. Necesitas 2.</p></div></div>';
+  }
+  function vPartidaTel() {
+    var G = st.G, M = mandos(snapNow()), a = 0, b = 0, mt = st.match, tn = Math.min(G.turn, NT) - (st.play && !G.over && G.turn > 1 ? 1 : 0), tira = '';
+    M.forEach(function (m) { if (m.w > 0) a++; else if (m.w < 0) b++; });
+    for (var q = 1; q <= NT; q++) tira += '<i class="' + (q < tn ? 'hecho' : q === tn ? 'ahora' : '') + '"></i>';
+    return '<div class="partida tel' + (st.chuteando && !st.play ? ' chuteando' : '') + '"><header class="tcab"><div class="tt"><b>Manga ' + mt.n + ' · Turno ' + tn + ' de ' + NT + '</b>' +
+      '<span class="tg">Mangas (a 2): tú ' + mt.yo + ' · rival ' + mt.el + (mt.yo === 1 && mt.el === 1 ? ' · esta decide' : '') + '</span>' +
+      '<span class="tm ' + (a > b ? 'bien' : b > a ? 'mal' : '') + '">' + (a > b ? 'Mandas tú' : b > a ? 'Tú no mandas, pringao' : a ? 'Mandáis los dos' : 'Aquí no manda nadie') + ' <small>' + a + ' a ' + b + '</small></span></div>' +
+      '<button class="tony-b" data-a="tony" aria-label="Qué dice Tony el Rata" style="background-image:url(img/tonycara.jpg)"></button><button class="flaco" data-a="menu">Menú</button></header>' +
+      '<div class="ttira" aria-label="Turno ' + tn + ' de ' + NT + '">' + tira + '</div>' + vMesa() +
+      (st.play ? vFoco().replace('class="foco-velo"', 'class="foco-velo enlinea"') : vAvisoTel() + vMano() + vBarraTel() + vHoja()) + '</div>';
+  }
+  function vAvisoTel() {
+    var c = !st.play && st.sel ? handCard(st.sel) : null;
+    if (!c && !st.play && st.ficha && st.ficha.t === 'site') {
+      var ds = SI[st.ficha.key];
+      return '<div class="tsel tsitio"><div class="tst"><b>' + esc(ds.name) + '</b><span class="hace">' + reglaHtml(ds.rule) + '</span>' + (st.msg && !/^Hecho/.test(st.msg) ? '<em>' + esc(st.msg) + '</em>' : '') + '</div>' +
+        '<button class="flaco" data-a="versitio" data-i="' + st.ficha.i + '">Verlo<br>en grande</button></div>';
+    }
+    if (!c) return '<p class="taviso">' + esc(st.play ? '' : (st.msg || turnoTexto())) + '</p>';
+    var d = C[c.key];
+    return '<div class="tsel f-' + d.fac + '"><div class="tst"><b>' + esc(d.name) + '</b><span class="hace">' + reglaHtml(d.rule) + '</span></div>' +
+      '<button class="flaco" data-a="zoom" data-key="' + c.key + '">Verla<br>en grande</button></div>';
+  }
+  /* lo que está pasando, en primer plano: la carta en grande y la frase; no avanza hasta que se toca */
+  function vFoco() {
+    var pl = st.play; if (!pl) return '';
+    var e = pl.evs[pl.i], k = e.key || '', G = st.G;
+    if (!k && e.hl && e.hl.length) e.snap.sites.forEach(function (s) { s.rows.forEach(function (r) { r.forEach(function (c) { if (c.uid === e.hl[0]) k = c.key; }); }); });
+    var d = k ? C[k] : null, quien = e.who === 0 ? 'Tú' : e.who === 1 ? 'Rival' : 'La torre', pre = '';
+    var MIA = ['Vaya putada.', 'Mal asunto.', 'Uno menos de los tuyos.', 'Esto duele.'], SUYA = ['Toma ya.', 'A cascarla.', 'Que le aproveche a La Cepa.', 'Uno menos de los suyos.'];
+    if (e.kind === 'muerte') pre = (e.who === 0 ? MIA : SUYA)[pl.i % 4];
+    else if (e.kind === 'veto') pre = e.who === 0 ? 'Vaya putada: no te sale.' : 'Al rival no le sale.';
+    var sello = e.kind === 'muerte' ? 'Palmó' : e.kind === 'veto' ? 'A casa' : '';
+    return '<div class="foco-velo" data-a="sigue" role="button" tabindex="0"><div class="foco-panel k-' + (e.kind || 'x') + ' ' + (e.who === 0 ? 'mio' : e.who === 1 ? 'suyo' : 'torre') + '">' +
+      (d ? '<div class="foco-carta"><div class="marco"><div class="gfoto" ' + art(k) + '></div>' + (sello ? '<span class="sello">' + sello + '</span>' : '') + '</div><b>' + esc(d.name) + '</b></div>'
+         : '<div class="foco-carta tonyc"><div class="marco"><div class="gfoto" style="background-image:url(img/tonycara.jpg)"></div></div><b>Tony el Rata</b></div>') +
+      '<div class="foco-txt"><span class="quien ' + (e.who === 0 ? 'q0' : e.who === 1 ? 'q1' : 'qt') + '">' + quien + (e.site >= 0 ? ' · ' + esc(SI[G.sites[e.site].key].name) : '') + '</span>' +
+      '<p>' + (pre ? '<b class="pre ' + (e.who === 0 ? 'malo' : 'bueno') + '">' + pre + '</b> ' : '') + esc(e.text) + '</p>' +
+      (d && e.kind === 'baja' ? '<div class="quehace"><span class="dato v">Cuesta ' + d.cost + '</span><span class="dato f">Fuerza ' + d.pow + '</span><span class="dato q">' + esc(d.who) + '</span><p>' + esc(d.rule) + '</p></div>' : '') +
+      '<div class="pie"><span>' + (pl.i + 1) + ' de ' + pl.evs.length + ' · toca en cualquier parte para seguir</span><button data-a="salta">Saltar al final</button></div></div></div></div>';
+  }
+  function vModal() {
+    if (!st.modal) return '';
+    var body = st.modal === 'pasar' ? vPasar() : st.modal === 'sitio' ? vSitio() : st.modal === 'menu' ? vMenu() : st.modal === 'tony' ? vTony() : st.modal === 'reglas' ? vReglas() : st.modal === 'cartas' ? vCartas() : st.modal === 'cronica' ? vCronica() : st.modal === 'carta' ? vZoom() : vFinal();
+    return '<div class="velo" data-a="velo"><div class="ventana" role="dialog" aria-modal="true">' + body +
+      (st.modal === 'final' || st.modal === 'pasar' ? '' : '<div class="fila-botones"><button class="flaco" data-a="cerrar">Cerrar</button></div>') + '</div></div>';
+  }
+
+  function render() {
+    /* al redibujar, cada zona con desplazamiento se queda donde estaba */
+    var zonas = ['#mano', '.inicio', '.mesa', '.velo'], antes = {}, modal = st.modal || '';
+    zonas.forEach(function (z) { var e = app.querySelector(z); if (e) antes[z] = [e.scrollLeft, e.scrollTop]; });
+    app.innerHTML = fix((st.screen === 'inicio' ? vInicio() : vPartida()) + (st.screen === 'inicio' || tel() ? '' : vFoco()) + vModal());
+    zonas.forEach(function (z) { var e = app.querySelector(z); if (!e || !antes[z] || (z === '.velo' && modal !== render.modal)) return; e.scrollLeft = antes[z][0]; e.scrollTop = antes[z][1]; });
+    render.modal = modal;
+    /* en pantallas estrechas, si la mesa no cabe entera se quita lo accesorio, por pasos */
+    var pa = app.querySelector('.partida'), ms = app.querySelector('.mesa');
+    if (pa && ms && window.innerWidth < 720) for (var ap = 1; ap <= 2 && ms.scrollHeight > ms.clientHeight + 6; ap++) pa.classList.add('ap' + ap);
+    recuerda();
+  }
+
+  /* ---------- acciones ---------- */
+  function nueva(sigue) {
+    if (sigue) st.match.n++; else st.match = { yo: 0, el: 0, n: 1, fin: false };
+    st.G = RN.newGame({ factions: [st.fac, st.riv], seed: (Date.now() ^ (Math.random() * 1e9)) | 0, extra: st.dif === 'facil' ? [1, 0] : st.dif === 'cabron' ? [0, 1] : null });
+    st.guardado = ''; abreDiario(); var primera = !sigue;
+    st.pend = []; st.chute = null; st.chuteando = false; st.sobre = false; st.sel = null; st.ficha = null; st.msg = ''; st.play = null; st.modal = primera && tel() ? 'tony' : null; st.screen = 'partida';
+  }
+  function colocar(i) {
+    var c = handCard(st.sel); if (!c) return;
+    var why = RN.whyNot(st.G, 0, c.key, i, pendIn(i)), cost = RN.costOf(st.G, 0, c.key, i);
+    if (!why && cost > left()) why = 'No te llega el Voltio: ahí cuesta ' + cost + ' y te quedan ' + left() + '.';
+    if (why) { st.msg = why; st.ficha = null; st.sel = null; return; }
+    st.pend.push({ uid: c.uid, site: i, cost: cost }); st.sel = null; st.ficha = null;
+    st.msg = 'Hecho. Baja otra si te llega el Voltio, o dale a Destapar. Si te arrepientes, tócala en la mesa.';
+    if (ELIGE[c.key] && candElige(c.key, i, st.pend[st.pend.length - 1]).length > 1) st.ficha = { t: 'elige', uid: c.uid };
+    if (c.key === 'apoderado') {
+      var cs = candVenta(st.pend[st.pend.length - 1]);
+      if (cs.length > 1) st.ficha = { t: 'venta' };
+      else if (cs.length === 1) st.msg = 'Hecho. Tony solo tiene a quién vender a ' + C[cs[0].key].name + ', así que será esa. Si te arrepientes, tócalo en la mesa.';
+      else st.msg = 'Ojo: no tienes a nadie más en la mesa, así que Tony no vende a nadie y baja con su fuerza pelada. Si te arrepientes, tócalo en la mesa.';
+    }
+  }
+  var timer = null;
+  function paso() {
+    clearTimeout(timer);
+    var pl = st.play; if (!pl) return;
+    if (pl.i >= pl.evs.length - 1) { finPlay(); return; }
+    pl.i++; render(); prog();
+  }
+  function prog() { /* ya no avanza solo: espera al toque */ }
+  function cierraManga() {
+    var G = st.G, mt = st.match; if (!G.over || G.contada) return;
+    G.contada = true;
+    if (G.result.winner === 0) mt.yo++; else if (G.result.winner === 1) mt.el++;
+    cierraDiario();
+    mt.fin = mt.yo >= 2 || mt.el >= 2 || mt.n >= 3;
+  }
+  function finPlay() {
+    clearTimeout(timer); st.play = null; st.msg = '';
+    if (st.G.over) { cierraManga(); st.modal = 'final'; }
+    render();
+  }
+  function destapar() {
+    var G = st.G, n0 = G.log.length, antes = RN.snapshot(G), pri = G.first, suerte = G.tie, ultimo = G.turn >= NT;
+    var tp0 = tonyPend(), obj = tp0 && tp0.target !== undefined && ventaDe(tp0) && ventaDe(tp0).uid === tp0.target ? tp0.target : null;
+    var mine = { cards: st.pend.map(function (p) { return p === tp0 && obj !== null ? { uid: p.uid, site: p.site, target: obj } : p.apunta !== undefined ? { uid: p.uid, site: p.site, target: p.apunta } : { uid: p.uid, site: p.site }; }), sobre: st.sobre, chutes: st.chute ? [st.chute] : [] };
+    var suya = st.dif === 'cabron' || st.dif === 'dificil' ? RN.aiListo(G, 1, { muestras: 6 }) : st.dif === 'facil' ? RN.aiPlan(G, 1, { noise: 1.2, sinChute: true, sinSobre: true }) : RN.aiPlan(G, 1);
+    apunta(G, mine, suya, left());
+    RN.resolveTurn(G, mine, suya);
+    if (diario && diario.turnos.length) diario.turnos[diario.turnos.length - 1].despues = fuerzas(RN.snapshot(G));
+    st.pend = []; st.chute = null; st.chuteando = false; st.sobre = false; st.sel = null; st.ficha = null;
+    var evs = G.log.slice(n0);
+    if (!evs.length) { st.msg = 'Nadie ha bajado nada. Os miráis mal.'; if (G.over) { cierraManga(); st.modal = 'final'; } render(); return; }
+    evs.unshift({ who: pri, site: -1, hl: [], kind: 'orden', key: '', snap: antes,
+      text: suerte ? (pri === 0 ? 'Vais empatados, se echa a suertes y destapas tú primero.' : 'Vais empatados, se echa a suertes y destapa primero el rival.')
+        : (pri === 0 ? 'Destapas tú primero, que vas por delante. Tus cartas actúan antes que las suyas.' : 'Destapa primero el rival, que va por delante. Sus cartas actúan antes que las tuyas.') });
+    if (!ultimo) {
+      var fin = RN.snapshot(G), nn = 0, mm = 0;
+      st.play = { evs: [{ snap: fin }], i: 0 }; mandos(fin).forEach(function (m) { if (m.w > 0) nn++; else if (m.w < 0) mm++; });
+      evs.push({ who: -1, site: -1, hl: [], kind: 'resumen', key: '', snap: fin,
+        text: nn > mm ? (nn >= 2 ? 'Mandas tú: ' + nn + ' a ' + mm + '. Si acaba así, la manga es tuya. No te confíes.' : 'Mandas tú, pero por los pelos: 1 a 0. Te falta un sitio para llevártela.')
+          : mm > nn ? (mm >= 2 ? 'Tú no mandas, pringao: ' + nn + ' a ' + mm + '. Si acaba así, la manga es suya. Espabila.' : 'Tú no mandas, pringao: 0 a 1. Al rival aún le falta un sitio, así que espabila.')
+          : nn ? 'Mandáis los dos: ' + nn + ' a ' + mm + '. El sitio que queda decide.' : 'Aquí no manda nadie todavía. A ver quién se anima.' });
+      /* lo que se cobra y lo que se paga al empezar el turno siguiente, dicho bien claro */
+      var Pm = G.P[0], caja = [];
+      if (Pm.got) caja.push('La Cepa te paga ' + Pm.got + (Pm.got === 1 ? ' Voltio' : ' Voltios') + ' de ración por tus muertos');
+      if (Pm.owed) caja.push('te cobran ' + Pm.owed + ' que debías');
+      if (Pm.dosis) caja.push('se ' + (Pm.dosis > 1 ? 'van ' : 'va ') + Pm.dosis + ' en dosis');
+      if (caja.length) evs[evs.length - 1].text += ' Para el turno que empieza: ' + caja.join(', ') + '. Te quedan ' + Pm.voltio + '.';
+    }
+    st.play = { evs: evs, i: 0 }; render(); prog();
+  }
+
+  app.addEventListener('click', function (ev) {
+    var el = ev.target.closest('[data-a]');
+    if (!el) { if (st.play && !st.modal && tel() && st.screen === 'partida') paso(); return; }
+    var a = el.dataset.a;
+    if (st.play && !st.modal && tel() && ['salta', 'sigue', 'menu', 'tony', 'velo', 'cerrar'].indexOf(a) < 0) { paso(); return; }
+    if (a === 'velo') { if (ev.target !== el || st.modal === 'final') return; a = 'cerrar'; }
+    if (a === 'salta') { ev.stopPropagation(); finPlay(); return; }
+    if (a === 'sigue') { paso(); return; }
+    if (a === 'fac') { st.fac = el.dataset.f; st.riv = st.fac === 'C' ? 'O' : 'C'; }
+    else if (a === 'dif') st.dif = el.dataset.d;
+    else if (a === 'riv') st.riv = el.dataset.f;
+    else if (a === 'empezar' || a === 'otra') nueva(false);
+    else if (a === 'manga') nueva(true);
+    else if (a === 'zoom') { st.zoom = el.dataset.key; st.modal = 'carta'; }
+    else if (a === 'menu' || a === 'tony') st.modal = a;
+    else if (a === 'versitio') { st.zoomSite = +el.dataset.i; st.modal = 'sitio'; }
+    else if (a === 'suelta') { if (ev.target !== el && !el.dataset.fuera) return; st.sel = null; st.ficha = null; }
+    else if (a === 'ventaok') st.ficha = null;
+    else if (a === 'apunta') { var epd = eligePend(); if (epd) { epd.apunta = +el.dataset.uid; var kq = handCardKeyDe(epd.apunta) || (handCard(epd.apunta) || {}).key; st.msg = kq ? 'Apuntado: va a por ' + C[kq].name + '.' : ''; } }
+    else if (a === 'baja') colocar(+el.dataset.i);
+    else if (a === 'reglas' || a === 'cartas' || a === 'cronica') st.modal = a;
+    else if (a === 'cerrar') st.modal = (st.G && st.G.over && st.screen === 'partida' && st.modal !== 'final') ? 'final' : null;
+    else if (a === 'vercarta') { st.zoom = el.dataset.key; st.modal = 'carta'; }
+    else if (a === 'salir') { clearTimeout(timer); st.play = null; st.modal = null; st.screen = 'inicio'; }
+    else if (st.play) return;
+    else if (a === 'hand') {
+      var uid = +el.dataset.uid, c = handCard(uid);
+      st.chuteando = false;
+      if (tel() && !st.sel && st.ficha && st.ficha.t === 'site') {
+        var sitio = st.ficha; st.sel = uid; colocar(sitio.i);
+        if (!st.ficha) st.ficha = sitio;
+      }
+      else if (st.sel === uid) { st.sel = null; st.ficha = null; } else { st.sel = uid; st.ficha = { t: 'card', key: c.key }; st.msg = ''; }
+    }
+    else if (a === 'mini' || a === 'site' || a === 'placa') {
+      var box = el.closest('.sitio'), i = +box.dataset.i;
+      if (st.sel) colocar(i);
+      else if (a === 'mini' && el.dataset.pend) { st.pend = st.pend.filter(function (p) { return p.uid !== +el.dataset.uid; }); st.msg = 'De vuelta a la mano.'; st.ficha = null; while (left() < 0 && st.pend.length) st.pend.pop(); }
+      else if (a === 'mini' && st.chuteando && el.closest('.fila.mia')) { st.chute = +el.dataset.uid; st.chuteando = false; st.ficha = null; st.msg = 'Chute para ' + C[el.dataset.key].name + ': 1 más de fuerza al destapar. Si te arrepientes, dale otra vez al botón del chute.'; }
+      else if (a === 'mini') { st.zoom = el.dataset.key; st.modal = 'carta'; }
+      else st.ficha = (st.ficha && st.ficha.t === 'site' && st.ficha.i === i) ? null : { t: 'site', key: st.G.sites[i].key, i: i };
+    }
+    else if (a === 'vende') { var tpv = tonyPend(); if (tpv) { tpv.target = +el.dataset.uid; var vv = ventaDe(tpv); st.msg = vv ? 'Apuntado: Tony vende a ' + C[vv.key].name + '.' : ''; } }
+    else if (a === 'chute') {
+      st.sel = null; st.ficha = null;
+      if (st.chute) { st.chute = null; st.chuteando = false; st.msg = 'Chute quitado. Te vuelven los ' + D.TUNE.chute + ' Voltios.'; }
+      else if (st.chuteando) { st.chuteando = false; st.msg = ''; }
+      else if (left() < D.TUNE.chute) st.msg = 'No te llega: el chute son ' + D.TUNE.chute + ' Voltios y te quedan ' + left() + '.';
+      else { st.chuteando = true; st.msg = 'Toca una carta tuya de la mesa: ' + D.TUNE.chute + ' Voltios y 1 más de fuerza. Uno por turno.'; }
+    }
+    else if (a === 'sobre') { st.sobre = !st.sobre; if (left() < 0 && st.chute) st.chute = null; while (left() < 0 && st.pend.length) st.pend.pop(); st.msg = st.sobre ? 'Sobrevoltaje puesto: 2 Voltios más ahora. Mañana lo pagas.' : ''; st.ficha = null; }
+    else if (a === 'destapar') {
+      if (!st.pend.length && !st.chute) { st.sel = null; st.ficha = null; st.chuteando = false; st.modal = 'pasar'; }
+      else { destapar(); return; }
+    }
+    else if (a === 'pasa-si') { st.modal = null; destapar(); return; }
+    render();
+  });
+  app.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.dataset && ev.target.dataset.a === 'sigue') { ev.preventDefault(); paso(); } });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && st.modal && st.modal !== 'final') { st.modal = null; render(); }
+    else if (st.play && !st.modal && (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'ArrowRight')) { ev.preventDefault(); paso(); }
+  });
+
+  /* ---------- que una versión nueva de la página no se lleve la partida ---------- */
+  function guardar() {
+    if (!st.G) return { v: 3, screen: 'inicio', fac: st.fac, riv: st.riv, dif: st.dif };
+    var G = JSON.parse(JSON.stringify(st.G)); G.log.forEach(function (e) { delete e.snap; });
+    return { v: 3, screen: st.screen, fac: st.fac, riv: st.riv, dif: st.dif, G: G, final: !!(st.G.over), match: st.match };
+  }
+  var LLAVE = 'ratas-de-neon-partida';
+  function recuerda() {
+    if (recuerda.quieto) return;
+    var txt = '';
+    try { var d = guardar(); d.diario = diario; d.guardado = st.guardado; d.t = Date.now(); if (st.play) d.play = { i: st.play.i, evs: st.play.evs }; txt = JSON.stringify(d); window.localStorage.setItem(LLAVE, txt); } catch (e) {}
+    /* a la nube solo cuando cambia algo de verdad: turno, manga, pantalla o fin */
+    var marca = st.screen + '|' + (st.G ? st.G.turn + '|' + st.G.over + '|' + st.match.n + '|' + st.match.yo + '|' + st.match.el : '') + '|' + st.dif + st.fac + st.riv + (st.play ? '|leyendo' : '');
+    if (!txt || marca === recuerda.marca || !recuerda.listo) return;
+    recuerda.marca = marca; clearTimeout(recuerda.reloj);
+    recuerda.reloj = setTimeout(function () {
+      recuerda.cola = (recuerda.cola || Promise.resolve()).then(function () { return base(); }).then(function (db) {
+        if (!db) return;
+        return db.doc('estado/actual').set({ json: txt, cuando: new Date().toISOString() }).catch(function () {
+          var d2 = JSON.parse(txt); delete d2.play; if (d2.G) d2.G.log = d2.G.log.slice(-12);
+          return db.doc('estado/actual').set({ json: JSON.stringify(d2), cuando: new Date().toISOString(), recortado: true });
+        });
+      }).catch(function () {});
+    }, 400);
+  }
+  /* al abrir: si el teléfono no recuerda la partida, se pregunta a la nube */
+  function recuperaNube() {
+    var espera = setTimeout(function () { recuerda.listo = true; st.buscando = false; if (st.screen === 'inicio') render(); }, 12000);
+    base().then(function (db) { return db ? db.doc('estado/actual').get() : null; }).then(function (snap) {
+      clearTimeout(espera); recuerda.listo = true; st.buscando = false;
+      var d = null; try { if (snap && snap.exists) d = JSON.parse(snap.data().json); } catch (e) {}
+      if (d && d.v === 3 && d.G && d.screen === 'partida' && st.screen === 'inicio' && !st.G && !st.modal) arrancar(d); else if (st.screen === 'inicio') render();
+    }).catch(function () { clearTimeout(espera); recuerda.listo = true; st.buscando = false; if (st.screen === 'inicio') render(); });
+  }
+  function recordado() { try { var t = window.localStorage.getItem(LLAVE); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+  function arrancar(d) {
+    d = d || recordado() || {};
+    if (!arrancar.hecho) { arrancar.hecho = true; if (INV || (d.G && d.screen === 'partida')) recuerda.listo = true; else { st.buscando = true; recuperaNube(); } }
+    if (d.fac) st.fac = d.fac; if (d.riv) st.riv = d.riv; if (d.dif && DIF[d.dif]) st.dif = d.dif;
+    /* una partida guardada con las reglas de la versión anterior no se puede seguir: se vuelve al inicio */
+    if (d.v === 3 && d.G && d.screen === 'partida') { st.G = d.G; st.screen = 'partida'; if (d.match) st.match = d.match; if (d.final) st.modal = 'final'; if (d.diario) diario = d.diario; st.guardado = d.guardado || '';
+      if (d.play && d.play.evs && d.play.evs.length && d.play.evs[Math.min(d.play.i || 0, d.play.evs.length - 1)].snap) { st.play = { evs: d.play.evs, i: Math.min(d.play.i || 0, d.play.evs.length - 1) }; st.modal = null; } }
+    try { render(); }
+    catch (e) { /* una partida guardada que esta versión ya no entiende: se tira y se vuelve al inicio */
+      recuerda.quieto = true; try { window.localStorage.removeItem(LLAVE); } catch (e2) {}
+      st.G = null; st.screen = 'inicio'; st.modal = null; st.play = null; diario = null; recuerda.quieto = false; render();
+    }
+  }
+  var ancho = tel(); window.addEventListener('resize', function () { if (tel() !== ancho) { ancho = tel(); render(); } });
+  var hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(guardar);
+  if (hot && hot.ready) hot.ready(arrancar); else arrancar(hot && hot.data);
+})();
