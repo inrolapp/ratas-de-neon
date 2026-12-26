@@ -541,3 +541,6 @@ details.rg { border: 1px solid var(--linea); background: var(--chapa); margin: 6
 .tpie-n { font-size: 12.5px; text-align: center; }
 
 .ventana.toca-cierra { cursor: pointer; }
+
+/* apodos largos en la carta pequeña: letra un punto más estrecha para que quepan */
+.mini span.lg { letter-spacing: -.04em; font-size: 9.5px; } @media (min-width: 720px) { .mini span.lg { font-size: 13.5px; } }

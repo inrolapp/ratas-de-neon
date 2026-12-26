@@ -1,4 +1,4 @@
-/* Ratas de Neón, el juego de cartas. Prototipo 0.9: cartas, sitios y textos.
+/* Ratas de Neón, el juego de cartas. Prototipo 0.10: cartas, sitios y textos.
    Todo lo de este archivo es propuesta de trabajo: números y textos se cambian aquí. */
 (function (root) {
   var CARDS = {
@@ -128,7 +128,7 @@
       flavor: 'Ellos deciden si los de arriba duermen calentitos. Hoy han decidido que tú no.' },
     jessi: { fac: 'O', who: 'Orca', name: 'Jessi la Farmacia', short: 'La Farmacia', cost: 2, pow: 1,
       tag: 'Dosis gratis',
-      rule: 'Mientras viva, no pagas la dosis de Ramón el Tabique ni la de Benito el Mueve-vigas (1 Voltio por turno cada uno), y si bajan en el último turno no pierden fuerza. Si no te ha tocado ninguno de los dos, Jessi no hace nada.',
+      rule: 'Mientras viva, no pagas la dosis de Ramón el Tabique ni la de Benito el Mueve-vigas (1 Voltio por turno cada uno), y si bajan en el último turno no pierden fuerza. Si no te ha tocado ninguno de los dos, no hace nada.',
       flavor: 'Consigue las inyecciones de arriba. No preguntes a cambio de qué.' },
     pintada: { fac: 'O', who: 'El Bloque', name: 'La pintada de la Familia', short: 'La pintada', cost: 3, pow: 1,
       tag: '+1 a tus Orcos de fuera',
@@ -194,11 +194,31 @@
 
   /* texto corto de cada carta (el largo sale con la lupa) y «rival» dicho de forma que valga para los dos bandos */
   var CORTA = { "novato": "Si muere: da 2 Voltios extra el turno siguiente, en vez de 1.", "malnegocio": "Mientras esté: el otro bando no puede tocar a las cartas de su bando de aquí.", "buitres": "Gana 2 de fuerza cada vez que muere una carta, la que sea.", "perro": "Al acabar el turno: se muda al sitio donde su bando va más flojo.", "libreta": "Vale 2 más de fuerza por cada carta muerta de su bando.", "jeta": "Al entrar: se trae aquí a la carta más fuerte de su bando.", "sobrevoltado": "Al acabar el turno: quita 1 de fuerza a una carta de aquí, al azar.", "fiador": "Al entrar: da 4 de fuerza a la más fuerte de su bando de aquí. Cuesta 1 Voltio el turno siguiente.", "apoderado": "Al entrar: vende a una carta de su bando. Muere, y Tony gana el doble de su fuerza.", "subastador": "Al entrar: mata a la más floja del otro bando de aquí, si tiene fuerza 3 o menos. Da 1 Voltio extra el turno siguiente.", "veterana": "Al entrar: echa a otro sitio a la más fuerte del otro bando de aquí.", "nido": "Vale 2 más de fuerza por cada otra carta de su bando en la mesa.", "puri": "Cada vez que muere una carta de su bando, se roba una carta del mazo.", "chato": "Al entrar: devuelve aquí a la última muerta de su bando, con fuerza 1.", "mudanzas": "Gana 2 de fuerza cada vez que una carta de su bando cambia de sitio.", "blas": "Al acabar el turno: si aquí manda el otro bando, da 1 Voltio extra el turno siguiente.", "sole": "Al acabar el turno: gana 1 de fuerza si su bando manda aquí.", "kilo": "Al entrar: gana 2 de fuerza por cada carta muerta en la partida.", "orquillo": "Gana 2 de fuerza cada vez que muere aquí una carta del otro bando.", "cobrador": "Mientras esté: al otro bando le cuesta 1 Voltio más bajar aquí.", "estiron": "Al acabar el turno: gana 1 de fuerza. Si llega a 7, revienta: muere y quita 2 de fuerza a todas las cartas de aquí.", "rapero": "Mientras esté: los otros Orcos de su bando de aquí valen 1 más de fuerza.", "carne": "Mientras esté: cada carta del otro bando que entre aquí después pierde 1 de fuerza.", "saltadientes": "Al entrar: quita 2 de fuerza a la más floja del otro bando de aquí. Si la mata, gana 2.", "muro": "La dosis: cuesta 1 Voltio cada turno. Si no se paga, revienta.", "velatorio": "Cada vez que muere un Orco de su bando, los demás ganan 1 de fuerza.", "cazador": "Al entrar: mata a la más floja del otro bando de toda la mesa, si tiene fuerza 3 o menos.", "vigas": "La dosis: cuesta 1 Voltio cada turno. Si no se paga, revienta.", "madre": "Vale 2 más de fuerza por cada otro Orco de su bando de aquí.", "termostato": "Al entrar: quita 1 de fuerza a todas las cartas del otro bando.", "jessi": "Mientras esté: el Tabique y el Mueve-vigas no cuestan Voltios de dosis.", "pintada": "Mientras esté: los Orcos de su bando de los otros sitios valen 1 más de fuerza.", "zapas": "Mientras esté: el otro bando no baja aquí cartas de coste 2 o menos.", "sacudidas": "Al entrar: quita 2 de fuerza a la más fuerte del otro bando de aquí y se los queda.", "bidon": "Al acabar el turno: quita 1 de fuerza a cada carta del otro bando de aquí.", "familia": "Al entrar: da 1 de fuerza a cada otro Orco de su bando." };
+  /* el nombre que se usa en todas partes es el apodo (El Fiador, La Apostadora): es lo que pone en la carta pequeña
+     y lo que se busca con la mirada. El nombre entero (Arturo el Fiador) queda para la carta en grande. */
+  var APODO = { jeta: 'El Salpicaduras', sobrevoltado: 'El Sobrevoltado', saltadientes: 'El Saltadientes', vigas: 'El Mueve-vigas', velatorio: 'La del velatorio', orquillo: 'El Orquillo',
+    veterana: 'La Camarera', madre: 'La Madre', termostato: 'El Termostato', pintada: 'La Pintada', zapas: 'Las Zapatillas', bidon: 'El Bidón' };
+  var MINI = { apoderado: 'Tony el Rata', nido: 'Todo el Nido', velatorio: 'Velatorio' };
+  var pares = [], machos = [];
   Object.keys(CARDS).forEach(function (k) {
+    var c = CARDS[k];
     if (!CORTA[k]) throw new Error('falta el texto corto de ' + k);
-    CARDS[k].corta = CORTA[k];
-    CARDS[k].rule = CARDS[k].rule.replace(/Las cartas del rival/g, 'Las cartas del otro bando').replace(/cartas rivales/g, 'cartas del otro bando').replace(/carta rival/g, 'carta del otro bando').replace(/Al rival/g, 'Al otro bando').replace(/el rival/g, 'el otro bando');
+    c.full = c.name; if (APODO[k]) c.short = APODO[k]; c.name = c.short;
+    c.mini = MINI[k] || c.short.replace(/^(El|La|Las|Los) /, '');
+    if (c.full !== c.name) pares.push([c.full, c.name]);
+    if (/^El /.test(c.name)) machos.push(c.name.slice(3).replace(/[-]/g, '\\-'));
   });
-  var DATA = { CARDS: CARDS, DECKS: DECKS, FACTIONS: FACTIONS, SITES: SITES, MOTES: MOTES, TUNE: TUNE };
+  pares.sort(function (x, y) { return y[0].length - x[0].length; });
+  var reA = new RegExp('(^|[\\s(«¿¡])(a|de|A|De) El (' + machos.join('|') + ')(?![\\wáéíóúñ])', 'g');
+  function apoda(t) {
+    t = String(t == null ? '' : t).split('Loli, la camarera, ').join('La Camarera ').split('Chelo, la del velatorio, ').join('La del velatorio ');
+    for (var i = 0; i < pares.length; i++) if (t.indexOf(pares[i][0]) >= 0) t = t.split(pares[i][0]).join(pares[i][1]);
+    return t.replace(reA, function (m, pre, prep, n) { return pre + (prep === 'a' ? 'al ' : prep === 'de' ? 'del ' : prep === 'A' ? 'Al ' : 'Del ') + n; });
+  }
+  Object.keys(CARDS).forEach(function (k) {
+    CARDS[k].corta = apoda(CORTA[k]);
+    CARDS[k].rule = apoda(CARDS[k].rule.replace(/Las cartas del rival/g, 'Las cartas del otro bando').replace(/cartas rivales/g, 'cartas del otro bando').replace(/carta rival/g, 'carta del otro bando').replace(/Al rival/g, 'Al otro bando').replace(/el rival/g, 'el otro bando'));
+  });
+  var DATA = { CARDS: CARDS, DECKS: DECKS, FACTIONS: FACTIONS, SITES: SITES, MOTES: MOTES, TUNE: TUNE, apoda: apoda };
   if (typeof module === 'object' && module.exports) module.exports = DATA; else root.RN_DATA = DATA;
 })(typeof self !== 'undefined' ? self : this);

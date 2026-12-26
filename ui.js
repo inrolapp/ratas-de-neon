@@ -11,8 +11,11 @@
   /* página pública: cada manga terminada se apunta, sin nombres, en la dirección RN_APUNTA */
   var APUNTA = window.RN_APUNTA || null;
   /* la versión y lo que ha cambiado en cada una, lo último arriba: se enseña desde la pantalla de inicio */
-  var VERSION = '0.9';
+  var VERSION = '0.10';
   var NOVEDADES = [
+    { v: '0.10', cuando: '26 de diciembre · 21:50', que: [
+      ['Las cartas se llaman por su apodo', 'El Fiador, La Apostadora, El Deportista: el mismo nombre en la carta pequeña y en todo lo que se cuenta, para encontrarla de un vistazo. El nombre entero sale al abrir la carta.']
+    ] },
     { v: '0.9', cuando: '26 de diciembre · 21:35', que: [
       ['El turno, de un vistazo', 'Al pulsar Jugar ves de golpe cómo queda la mesa: qué cartas han entrado, quién gana o pierde fuerza, quién palma y por qué.'],
       ['La explicación, si la quieres', 'Desde ahí eliges: verlo paso a paso o saltar la explicación. Los dos botones son grandes y están siempre abajo.'],
@@ -69,12 +72,12 @@
   function ventaUid() { if (st.play) return null; var tp = tonyPend(); if (!tp) return null; var v = ventaDe(tp); return v ? v.uid : null; }
   /* cartas que, si hay empate entre sus objetivos, dejan elegir al jugador */
   var ELIGE = {
-    sacudidas: { titulo: '¿A quién sacude Toñi?', texto: 'Hay empate entre las más fuertes del rival en ese sitio.' },
+    sacudidas: { titulo: '¿A quién sacude La Sacudidas?', texto: 'Hay empate entre las más fuertes del rival en ese sitio.' },
     saltadientes: { titulo: '¿A quién le salta los dientes?', texto: 'Hay empate entre las más flojas del rival en ese sitio.' },
     subastador: { titulo: '¿A quién remata el Tasador?', texto: 'Hay empate entre las más flojas del rival en ese sitio.' },
     cazador: { titulo: '¿A quién caza el Deportista?', texto: 'Hay empate entre las más flojas del rival en toda la mesa.' },
-    veterana: { titulo: '¿A quién echa Loli?', texto: 'Hay empate entre las más fuertes del rival en ese sitio.' },
-    fiador: { titulo: '¿A quién le fía Arturo?', texto: 'Hay empate entre tus más fuertes de ese sitio.' },
+    veterana: { titulo: '¿A quién echa La Camarera?', texto: 'Hay empate entre las más fuertes del rival en ese sitio.' },
+    fiador: { titulo: '¿A quién le fía El Fiador?', texto: 'Hay empate entre tus más fuertes de ese sitio.' },
     jeta: { titulo: '¿A quién se trae el Salpicaduras?', texto: 'Hay empate entre tus más fuertes de los otros sitios.' }
   };
   function eligePend() { for (var k = st.pend.length - 1; k >= 0; k--) { var c = handCard(st.pend[k].uid); if (c && ELIGE[c.key] && st.ficha && st.ficha.t === 'elige' && st.ficha.uid === c.uid) return st.pend[k]; } return null; }
@@ -178,7 +181,7 @@
   function mini(c, o) {
     var d = C[c.key], cls = 'mini f-' + d.fac + (o.pend || o.tapada ? ' pend' : '') + (o.tapada ? ' tapada' : '') + (o.hl ? ' hl' : '') + (o.ido ? ' ' + o.ido : '') + (c.uid === ventaUid() ? ' venta' : '') + (apuntadas().indexOf(c.uid) >= 0 ? ' apuntada' : '') + (!st.play && !o.pend && c.uid === st.chute ? ' chutada' : '') + (c.key === 'estiron' && !o.pend && c.p + (!st.play && c.uid === st.chute ? 1 : 0) >= D.TUNE.burst - 1 ? ' apunto' : '');
     return '<button class="' + cls + '" ' + art(c.key) + ' data-a="mini" data-uid="' + c.uid + '" data-key="' + c.key + '"' + (o.pend ? ' data-pend="1"' : '') + ' aria-label="' + esc(d.name) + ', fuerza ' + c.p + '">' +
-      '<b>' + c.p + '</b>' + (o.delta ? '<i class="delta ' + (o.delta > 0 ? 'mas' : 'menos') + '">' + (o.delta > 0 ? '+' : '−') + Math.abs(o.delta) + '</i>' : '') + '<span>' + esc(c.mote ? c.mote.charAt(0).toUpperCase() + c.mote.slice(1) : d.short) + '</span></button>';
+      '<b>' + c.p + '</b>' + (o.delta ? '<i class="delta ' + (o.delta > 0 ? 'mas' : 'menos') + '">' + (o.delta > 0 ? '+' : '−') + Math.abs(o.delta) + '</i>' : '') + '<span' + (!c.mote && d.mini.length > 9 ? ' class="lg"' : '') + '>' + esc(c.mote ? c.mote.charAt(0).toUpperCase() + c.mote.slice(1) : d.mini) + '</span></button>';
   }
   /* durante la crónica se compara con el paso anterior: la carta que se va se queda marcada en su sitio
      y la que cambia de fuerza enseña cuánto */
@@ -263,6 +266,12 @@
       '<div class="tg-res ' + (r.nn > r.mm ? 'bueno' : r.mm > r.nn ? 'malo' : '') + '"><b>' + tit + ' <i>' + r.nn + ' a ' + r.mm + '</i></b>' + chips + '</div>' +
       '<div class="tg-bot"><button class="gordo" data-a="sigue">Verlo paso a paso</button><button class="gordo salta" data-a="salta">Saltar explicación</button></div></div>';
   }
+  /* un paso que no ocurre en ningún sitio (un sobrevoltaje, por ejemplo): misma tarjeta y mismos botones que los demás */
+  function pasoSuelto() { var pl = st.play, e = pl && pl.evs[pl.i]; return !!(e && tel() && pl.evs[0].kind === 'golpe' && e.kind !== 'orden' && e.kind !== 'golpe'); }
+  function vSueltoTel() {
+    var e = st.play.evs[st.play.i];
+    return '<div class="tres" data-a="sigue" role="button" tabindex="0"><div class="tres-cara" style="background-image:url(img/tonycara.jpg)"></div><div class="tres-txt"><span class="rq">' + (e.who === 0 ? 'Tú' : e.who === 1 ? 'Rival' : 'La torre') + '</span><p>' + esc(String(e.corto || e.text).split('\n')[0]) + '</p></div></div>';
+  }
   function vPieCronica() {
     var pl = st.play;
     if (tutoOn()) { var Tv = TUTO[turnoVisto()], v = Tv && pl.i <= 2 ? Tv.viendo : ''; return '<div class="tpie ttpie">' + (v ? '<p>' + esc(v) + '</p>' : '') + '<button class="gordo tsigue" data-a="sigue">Seguir</button></div>'; }
@@ -308,52 +317,52 @@
       I('La manga dura 8 turnos. En cada turno bajas carta, pulsas Jugar y empieza el siguiente. Aquí ves por cuál vas.', '.tsub, .tira'),
       I('Estas son tus cartas. El número amarillo es su fuerza. El azul, lo que cuesta en Voltios.', '#mano'),
       I('Y estos son tus Voltios: con ellos pagas las cartas. En el turno 1 tienes 1.', '.voltios'),
-      { t: 'carta', txt: 'Lolo el Pagaré cuesta 1 Voltio y tiene fuerza 2. Tócalo.' },
+      { t: 'carta', txt: 'El Pagaré cuesta 1 Voltio y tiene fuerza 2. Tócalo.' },
       { t: 'sitio', txt: 'Ahora toca este sitio para bajarlo ahí.' },
-      I('Hecho. Lolo costaba 1 Voltio y lo has gastado: te quedan 0.', '.voltios'),
+      I('Hecho. El Pagaré costaba 1 Voltio y lo has gastado: te quedan 0.', '.voltios'),
       { t: 'destapar', txt: 'Tu carta está boca abajo. Pulsa Jugar: se da la vuelta a la vez que la del rival.' }] },
     2: { carta: 'mudanzas', sitio: 1, el: ['rapero', 1], viendo: 'Fíjate en los números del sitio: suben con la fuerza de cada carta.', pasos: [
       I('Empieza el turno 2 de 8. Así va siempre: bajas carta, pulsas Jugar y turno nuevo.', '.tsub, .tira'),
-      I('Mira este sitio. El azul es tu número: 2, la fuerza de Lolo. El naranja es el del rival: 0. Ahí mandas tú.', '.sitio[data-i="0"]'),
+      I('Mira este sitio. El azul es tu número: 2, la fuerza del Pagaré. El naranja es el del rival: 0. Ahí mandas tú.', '.sitio[data-i="0"]'),
       I('Aquí el rival bajó una carta de fuerza 2 y tú ninguna. Ahí manda él.', '.sitio[data-i="2"]'),
       I('Cada turno tienes un Voltio más: ahora 2, en el turno 3 tendrás 3, y así. Lo que no gastes se pierde.', '.voltios'),
       I('Cada sitio tiene su norma, escrita debajo. En El Bloque, la carta que entra con fuerza 2 o menos, muere.', '.sitio[data-i="1"]'),
-      { t: 'carta', txt: 'Rula la Mudanzas tiene fuerza 3: aguanta. Cuesta 2 Voltios. Tócala.' },
+      { t: 'carta', txt: 'La Mudanzas tiene fuerza 3: aguanta. Cuesta 2 Voltios. Tócala.' },
       { t: 'sitio', txt: 'Toca El Bloque para bajarla ahí.' },
       { t: 'destapar', txt: 'Has gastado los 2 Voltios. Pulsa Jugar.' }] },
     3: { carta: 'chato', sitio: 2, el: ['saltadientes', 0], viendo: 'El rival va primero. Mira lo que te hace.', pasos: [
       I('En El Bloque tú sumas 3 y el rival 4: manda él. Ahora mismo él manda en 2 sitios y tú en 1.', '.sitio[data-i="1"]'),
       I('El que va ganando juega primero. Este turno es el rival: sus cartas actúan antes que las tuyas.', '.primero'),
-      { t: 'carta', txt: 'Chato el Remiendos cuesta 3, justo los Voltios que tienes. Tócalo.' },
+      { t: 'carta', txt: 'El Remiendos cuesta 3, justo los Voltios que tienes. Tócalo.' },
       { t: 'sitio', txt: 'Bájalo al Zoco.' },
       { t: 'destapar', txt: 'Pulsa Jugar y mira lo que pasa.' }] },
     4: { carta: 'veterana', sitio: 1, el: ['madre', 1], pasos: [
-      I('El rival te ha matado a Lolo: carta que se queda con fuerza 0, muere. Y Chato lo ha devuelto a la mesa con fuerza 1. Cada carta hace algo.', '.sitio[data-i="2"]'),
+      I('El rival te ha matado al Pagaré: carta que se queda con fuerza 0, muere. Y El Remiendos lo ha devuelto a la mesa con fuerza 1. Cada carta hace algo.', '.sitio[data-i="2"]'),
       I('Tienes 8 Voltios: 4 del turno y 4 extra. Cuando muere una carta tuya, La Cepa te la paga en Voltios.', '.voltios'),
       { t: 'chute', txt: 'Si te sobran Voltios, da un chute: 2 Voltios y una carta tuya gana 1 de fuerza. Pulsa Chute.' },
-      { t: 'mini', key: 'mudanzas', txt: 'Toca a Rula, en El Bloque, para dárselo a ella.' },
-      { t: 'carta', txt: 'Te quedan 6. Loli, la camarera, cuesta 5 y tiene fuerza 8. Tócala.' },
+      { t: 'mini', key: 'mudanzas', txt: 'Toca a La Mudanzas, en El Bloque, para dárselo a ella.' },
+      { t: 'carta', txt: 'Te quedan 6. La Camarera cuesta 5 y tiene fuerza 8. Tócala.' },
       { t: 'sitio', txt: 'Bájala a El Bloque: al entrar echa de ahí a la carta más fuerte del rival.' },
       { t: 'destapar', txt: 'Pulsa Jugar.' }] },
     5: { carta: 'kilo', sitio: 2, el: ['cazador', 0], pasos: [
       I('Este sitio lo tienes perdido: 0 a 7. Da igual. Con mandar en 2 sitios, ganas.', '.sitio[data-i="0"]'),
-      { t: 'carta', txt: 'Kika la Desguaces cuesta 5. Gana 2 de fuerza por cada carta que haya muerto. Tócala.' },
+      { t: 'carta', txt: 'La Desguaces cuesta 5. Gana 2 de fuerza por cada carta que haya muerto. Tócala.' },
       { t: 'sitio', txt: 'Bájala al Zoco, que ahí vas perdiendo.' },
       { t: 'destapar', txt: 'Pulsa Jugar.' }] },
     6: { carta: 'blas', sitio: 0, el: ['sacudidas', 1], pasos: [
       I('Ahora mandas en 2 sitios. Hay que aguantarlos hasta el turno 8.', '.mesa'),
-      { t: 'carta', txt: 'Blas el Recibos te da 1 Voltio extra cada turno si en su sitio manda el rival. Tócalo.' },
+      { t: 'carta', txt: 'El Recibos te da 1 Voltio extra cada turno si en su sitio manda el rival. Tócalo.' },
       { t: 'sitio', txt: 'Bájalo aquí, ya que este sitio es del rival: que al menos te pague.' },
       { t: 'destapar', txt: 'Pulsa Jugar.' }] },
     7: { carta: 'nido', sitio: 1, el: ['bidon', 1], pasos: [
       I('El rival te ha quitado fuerza en El Bloque: vais 10 a 9. Hay que reforzarlo.', '.sitio[data-i="1"]'),
-      I('Tienes 7 Voltios: 6 del turno y 1 que te ha dado Blas.', '.voltios'),
-      { t: 'carta', txt: '«Todo el Nido te debe» vale 2 más de fuerza por cada otra carta tuya en la mesa. Tócala.' },
+      I('Tienes 7 Voltios: 6 del turno y 1 que te ha dado El Recibos.', '.voltios'),
+      { t: 'carta', txt: '«Todo el Nido» vale 2 más de fuerza por cada otra carta tuya en la mesa. Tócala.' },
       { t: 'sitio', txt: 'Bájala a El Bloque.' },
       { t: 'destapar', txt: 'Pulsa Jugar.' }] },
     8: { carta: 'fiador', sitio: 2, el: ['carne', 2], pasos: [
       I('Último turno. Al acabar se cuenta: quien mande en 2 sitios, gana.'),
-      { t: 'carta', txt: 'Arturo el Fiador da 4 de fuerza a tu carta más fuerte de su sitio. Tócalo.' },
+      { t: 'carta', txt: 'El Fiador da 4 de fuerza a tu carta más fuerte de su sitio. Tócalo.' },
       { t: 'sitio', txt: 'Bájalo al Zoco, para asegurarlo.' },
       { t: 'destapar', txt: 'Pulsa Jugar. A ver cómo acaba.' }] }
   };
@@ -431,13 +440,13 @@
     if (pl) return '<div class="guia"><span class="thumb cara" style="background-image:url(img/tonycara.jpg)"></span><div class="gt"><h4>Jugando el turno</h4><p class="voz habla">Toca la pantalla para ir viendo lo que pasa, paso a paso.</p></div></div>';
     if (f && f.t === 'elige' && eligePend()) {
       var ep = eligePend(), ek = handCard(ep.uid).key, ee = ELIGE[ek], lot = '';
-      candElige(ek, ep.site, ep).forEach(function (x, n) { var si = ep.apunta === x.uid || (ep.apunta === undefined && n === 0); lot += '<button class="mini f-' + C[x.key].fac + (si ? ' apuntada' : '') + '" ' + art(x.key) + ' data-a="apunta" data-uid="' + x.uid + '" aria-pressed="' + si + '" aria-label="' + esc(C[x.key].name) + ', fuerza ' + x.p + '"><b>' + x.p + '</b><span>' + esc(C[x.key].short) + '</span></button>'; });
+      candElige(ek, ep.site, ep).forEach(function (x, n) { var si = ep.apunta === x.uid || (ep.apunta === undefined && n === 0); lot += '<button class="mini f-' + C[x.key].fac + (si ? ' apuntada' : '') + '" ' + art(x.key) + ' data-a="apunta" data-uid="' + x.uid + '" aria-pressed="' + si + '" aria-label="' + esc(C[x.key].name) + ', fuerza ' + x.p + '"><b>' + x.p + '</b><span>' + esc(C[x.key].mini) + '</span></button>'; });
       return '<div class="guia elegida vende"><span class="thumb" ' + art(ek) + '></span><div class="gt"><h4>' + ee.titulo + '</h4><p>' + ee.texto + ' Toca a la que quieras.</p><div class="lote">' + lot + '</div>' +
         '<p class="voz">Si al jugar ya no hay empate, va a por la que toque.</p></div></div>';
     }
     if (f && f.t === 'venta' && tonyPend()) {
       var tp = tonyPend(), cs = candVenta(tp), v = ventaDe(tp), lote = '';
-      for (var si = 0; si < 3; si++) cs.filter(function (x) { return x.site === si; }).forEach(function (x, n) { if (!n) lote += '<span class="donde">' + esc(SI[st.G.sites[si].key].name) + '</span>'; lote += '<button class="mini f-' + C[x.key].fac + (v && v.uid === x.uid ? ' venta' : '') + '" ' + art(x.key) + ' data-a="vende" data-uid="' + x.uid + '" aria-pressed="' + !!(v && v.uid === x.uid) + '" aria-label="Vender a ' + esc(C[x.key].name) + ', fuerza ' + x.p + '"><b>' + x.p + '</b><span>' + esc(C[x.key].short) + '</span></button>'; });
+      for (var si = 0; si < 3; si++) cs.filter(function (x) { return x.site === si; }).forEach(function (x, n) { if (!n) lote += '<span class="donde">' + esc(SI[st.G.sites[si].key].name) + '</span>'; lote += '<button class="mini f-' + C[x.key].fac + (v && v.uid === x.uid ? ' venta' : '') + '" ' + art(x.key) + ' data-a="vende" data-uid="' + x.uid + '" aria-pressed="' + !!(v && v.uid === x.uid) + '" aria-label="Vender a ' + esc(C[x.key].name) + ', fuerza ' + x.p + '"><b>' + x.p + '</b><span>' + esc(C[x.key].mini) + '</span></button>'; });
       return '<div class="guia elegida vende"><span class="thumb" ' + art('apoderado') + '></span><div class="gt"><h4>¿A quién vende Tony?</h4><p>Toca a la que quieras. Tony gana el doble de su fuerza' + (v ? ': ahora, ' + (2 * v.p) + ' más' : '') + '.</p><div class="lote">' + lote + '</div>' +
         '<p class="voz">Vale cualquier carta tuya de la mesa, esté donde esté, y las que hayas bajado antes que él. Si al jugar ya no está, vende a la más floja.</p></div></div>';
     }
@@ -465,7 +474,7 @@
       for (var i = 0; i < 3; i++) if (!RN.whyNot(G, 0, c.key, i, pendIn(i)) && RN.costOf(G, 0, c.key, i) <= left()) ok = true;
       h += '<button class="carta f-' + d.fac + (tg() && tg().t === 'carta' && c.key !== TUTO[st.G.turn].carta ? ' tuto-no' : '') + (st.sel === c.uid ? ' sel' : '') + (si >= 0 ? marca : (ok ? '' : ' cara')) + '" data-a="hand" data-uid="' + c.uid + '" aria-pressed="' + (st.sel === c.uid) + '">' +
         '<span class="foto" ' + art(c.key) + '><span class="pila" title="Coste en Voltios">' + d.cost + '</span><span class="fuerza" title="Fuerza">' + d.pow + '</span></span>' +
-        '<span class="nombre">' + esc(d.name) + '</span><span class="pista">' + esc(d.tag) + '</span>' + aqui + '</button>'; n++;
+        '<span class="nombre">' + esc(tel() ? d.mini : d.name) + '</span><span class="pista">' + esc(d.tag) + '</span>' + aqui + '</button>'; n++;
     });
     if (!n) h += '<span class="vacia">' + (st.pend.length ? 'Todo lo demás, en la mesa.' : 'No te queda nada en la mano.') + '</span>';
     return h + '</div>';
@@ -514,7 +523,7 @@
     var h = '<h2>Las cartas</h2>';
     ['C', 'O'].forEach(function (f) {
       h += '<h3>' + esc(F[f].name) + '</h3><div class="listado">';
-      D.DECKS[f].forEach(function (k) { var d = C[k]; h += '<article class="f-' + f + '" data-a="vercarta" data-key="' + k + '"><span class="thumb" ' + art(k) + '></span><div><h4><span class="pila">' + d.cost + '</span>' + esc(d.name) + '<span class="fuerza">' + d.pow + '</span></h4><p class="quien-es">' + esc(d.who) + '</p><p>' + esc(d.rule) + '</p><p class="voz">' + esc(d.flavor) + '</p></div></article>'; });
+      D.DECKS[f].forEach(function (k) { var d = C[k]; h += '<article class="f-' + f + '" data-a="vercarta" data-key="' + k + '"><span class="thumb" ' + art(k) + '></span><div><h4><span class="pila">' + d.cost + '</span>' + esc(d.full || d.name) + '<span class="fuerza">' + d.pow + '</span></h4><p class="quien-es">' + esc(d.who) + '</p><p>' + esc(d.rule) + '</p><p class="voz">' + esc(d.flavor) + '</p></div></article>'; });
       h += '</div>';
     });
     h += '<h3>Los sitios</h3><p>En cada partida salen tres al azar.</p><div class="listado">';
@@ -562,7 +571,7 @@
   function cartaGrande(key, corta) {
     var d = C[key];
     return '<div class="grande f-' + d.fac + (corta ? ' corta' : '') + '"><div class="gfoto" ' + art(key) + '><span class="pila">' + d.cost + '</span><span class="fuerza">' + d.pow + '</span></div>' +
-      '<div class="gtxt"><h2>' + esc(d.name) + '</h2><p class="quien-es">' + esc(d.who) + ' · cuesta ' + d.cost + (d.cost === 1 ? ' Voltio' : ' Voltios') + ' · fuerza ' + d.pow + '</p><p class="regla">' + reglaHtml(d.rule) + '</p>' + (corta ? '' : '<p class="voz">' + esc(d.flavor) + '</p>') + '</div></div>';
+      '<div class="gtxt"><h2>' + esc(d.full || d.name) + '</h2><p class="quien-es">' + esc(d.who) + ' · cuesta ' + d.cost + (d.cost === 1 ? ' Voltio' : ' Voltios') + ' · fuerza ' + d.pow + '</p><p class="regla">' + reglaHtml(d.rule) + '</p>' + (corta ? '' : '<p class="voz">' + esc(d.flavor) + '</p>') + '</div></div>';
   }
   function vZoom() { return cartaGrande(st.zoom); }
 
@@ -621,7 +630,7 @@
       '<button class="flaco" data-a="menu">Menú</button></header>' +
       '<div class="tsub"><span class="tturno">Turno <b>' + tn + '</b> de ' + NT + '</span><span class="tm ' + (a > b ? 'bien' : b > a ? 'mal' : '') + '">' + (a > b ? 'Mandas tú' : b > a ? 'Tú no mandas, pringao' : a ? 'Mandáis los dos' : 'Aquí no manda nadie') + '</span></div>' +
       '<div class="ttira" aria-label="Turno ' + tn + ' de ' + NT + '">' + tira + '</div>' + vMesa() +
-      (st.play ? (esGolpe() ? vGolpeTel() : enfocado() ? vPieCronica() : esResumen() ? vResumenTel() + vPieCronica() : vFoco().replace('class="foco-velo"', 'class="foco-velo enlinea"')) : vAvisoTel() + vMano() + vBarraTel() + vHoja()) + '</div>';
+      (st.play ? (esGolpe() ? vGolpeTel() : enfocado() ? vPieCronica() : esResumen() ? vResumenTel() + vPieCronica() : pasoSuelto() ? vSueltoTel() + vPieCronica() : vFoco().replace('class="foco-velo"', 'class="foco-velo enlinea"')) : vAvisoTel() + vMano() + vBarraTel() + vHoja()) + '</div>';
   }
   function vAvisoTel() {
     if (tg()) return vTutoCaja();
@@ -717,7 +726,7 @@
     if (c.key === 'apoderado') {
       var cs = candVenta(st.pend[st.pend.length - 1]);
       if (cs.length > 1) st.ficha = { t: 'venta' };
-      else if (cs.length === 1) st.msg = 'Hecho. Tony solo tiene a quién vender a ' + C[cs[0].key].name + ', así que será esa. Si te arrepientes, tócalo en la mesa.';
+      else if (cs.length === 1) st.msg = D.apoda('Hecho. Tony solo tiene a quién vender a ' + C[cs[0].key].name + ', así que será esa. Si te arrepientes, tócalo en la mesa.');
       else st.msg = 'Ojo: no tienes a nadie más en la mesa, así que Tony no vende a nadie y baja con su fuerza pelada. Si te arrepientes, tócalo en la mesa.';
     }
   }
@@ -839,7 +848,7 @@
     else if (a === 'versitio') { st.zoomSite = +el.dataset.i; st.modal = 'sitio'; }
     else if (a === 'suelta') { if (ev.target !== el && !el.dataset.fuera) return; st.sel = null; st.ficha = null; }
     else if (a === 'ventaok') st.ficha = null;
-    else if (a === 'apunta') { var epd = eligePend(); if (epd) { epd.apunta = +el.dataset.uid; var kq = handCardKeyDe(epd.apunta) || (handCard(epd.apunta) || {}).key; st.msg = kq ? 'Apuntado: va a por ' + C[kq].name + '.' : ''; } }
+    else if (a === 'apunta') { var epd = eligePend(); if (epd) { epd.apunta = +el.dataset.uid; var kq = handCardKeyDe(epd.apunta) || (handCard(epd.apunta) || {}).key; st.msg = kq ? D.apoda('Apuntado: va a por ' + C[kq].name + '.') : ''; } }
     else if (a === 'baja') colocar(+el.dataset.i);
     else if (a === 'reglas' || a === 'cartas' || a === 'cronica') st.modal = a;
     else if (a === 'novedades') { guardalo('ratas-de-neon-visto', VERSION); st.modal = a; }
@@ -864,7 +873,7 @@
       else if (a === 'mini') { st.zoom = el.dataset.key; st.modal = 'carta'; }
       else st.ficha = (st.ficha && st.ficha.t === 'site' && st.ficha.i === i) ? null : { t: 'site', key: st.G.sites[i].key, i: i };
     }
-    else if (a === 'vende') { var tpv = tonyPend(); if (tpv) { tpv.target = +el.dataset.uid; var vv = ventaDe(tpv); st.msg = vv ? 'Apuntado: Tony vende a ' + C[vv.key].name + '.' : ''; } }
+    else if (a === 'vende') { var tpv = tonyPend(); if (tpv) { tpv.target = +el.dataset.uid; var vv = ventaDe(tpv); st.msg = vv ? D.apoda('Apuntado: Tony vende a ' + C[vv.key].name + '.') : ''; } }
     else if (a === 'chute') {
       st.sel = null; st.ficha = null;
       if (st.chute) { st.chute = null; st.chuteando = false; st.msg = 'Chute quitado. Te vuelven los ' + D.TUNE.chute + ' Voltios.'; }

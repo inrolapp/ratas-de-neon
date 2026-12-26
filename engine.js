@@ -60,7 +60,7 @@
   }
   function ev(S, who, site, text, hl, kind, key, corto) {
     if (S.quiet) return;
-    S.log.push({ turn: S.turn, who: who, site: site, text: text, hl: hl || [], kind: kind || '', key: key || '', corto: corto || '', snap: snapshot(S) });
+    S.log.push({ turn: S.turn, who: who, site: site, text: D.apoda(text), hl: hl || [], kind: kind || '', key: key || '', corto: corto ? D.apoda(corto) : '', snap: snapshot(S) });
     if (S._mud && S._mud.length) {
       var ms = S._mud; S._mud = null;
       for (var q = 0; q < ms.length; q++) if (ms[q].c.site >= 0) ev(S, ms[q].c.o, ms[q].c.site, nm(ms[q].c) + ' cobra el porte de la mudanza de ' + ms[q].de + ': 2 más de fuerza.', [ms[q].c.uid], '', ms[q].c.key, nm(ms[q].c) + ' gana 2 de fuerza: ' + ms[q].de + ' ha cambiado de sitio.');
@@ -131,7 +131,7 @@
     else {
       var amt = (c.key === 'novato' ? 2 : 1) * (S.sites[i].key === 'tolva' ? 2 : 1); P.bonus += amt;
       tail = S.turn >= S.maxTurn ? ' La Cepa paga el muerto, pero ya no queda turno donde gastarlo.' : ' La Cepa paga el muerto: ' + amt + (amt > 1 ? ' Voltios' : ' Voltio') + ' el turno siguiente.';
-      if (S.turn < S.maxTurn) mas.push((c.o === 0 ? 'Cobras ' : 'El rival cobra ') + amt + (amt > 1 ? ' Voltios extra' : ' Voltio extra') + ' el turno siguiente: La Cepa ' + (c.o === 0 ? 'te' : 'le') + ' paga el muerto' + (amt > 1 ? (c.key === 'novato' ? ', por Lolo paga doble' : '') + (S.sites[i].key === 'tolva' ? (c.key === 'novato' ? ', y en este sitio también' : ', y en este sitio paga doble') : '') : '') + '.');
+      if (S.turn < S.maxTurn) mas.push((c.o === 0 ? 'Cobras ' : 'El rival cobra ') + amt + (amt > 1 ? ' Voltios extra' : ' Voltio extra') + ' el turno siguiente: La Cepa ' + (c.o === 0 ? 'te' : 'le') + ' paga el muerto' + (amt > 1 ? (c.key === 'novato' ? ', por el Pagaré paga doble' : '') + (S.sites[i].key === 'tolva' ? (c.key === 'novato' ? ', y en este sitio también' : ', y en este sitio paga doble') : '') : '') + '.');
     }
     var bs = board(S), k, b, hl = [], extra = '';
     for (k = 0; k < bs.length; k++) {
@@ -142,7 +142,7 @@
       if (b.key === 'velatorio' && d.fac === 'O' && b.o === c.o) {
         var own = ownBoard(S, b.o);
         for (var q = 0; q < own.length; q++) if (CARDS[own[q].key].fac === 'O') own[q].pow += 1;
-        hl.push(b.uid); extra += ' La Chelo monta el velatorio: cada Orco suyo de la mesa gana 1 de fuerza.'; mas.push('Los Orcos de su bando ganan 1 de fuerza: Chelo, la del velatorio, se lo da cuando muere uno de los suyos.');
+        hl.push(b.uid); extra += ' La del velatorio se pone a ello: cada Orco suyo de la mesa gana 1 de fuerza.'; mas.push('Los Orcos de su bando ganan 1 de fuerza: Chelo, la del velatorio, se lo da cuando muere uno de los suyos.');
       }
     }
     ev(S, c.o, i, nm(c) + (DEATH[why] || ' palma.') + tail + extra, hl, 'muerte', c.key, (CAUSA[why] || 'Se queda a 0.') + (mas.length ? '\n' + mas.join('\n') : ''));
@@ -444,7 +444,7 @@
       } else if (c.key === 'sobrevoltado') {
         var pool = S.sites[c.site].rows[0].concat(S.sites[c.site].rows[1]);
         var t = pick(S, pool);
-        if (damage(S, t, 1, t === c ? null : c.o, 'acido')) ev(S, c.o, c.site, t === c ? 'Rayo escupe ácido hacia arriba. Le cae encima: 1 menos de fuerza.' : 'Rayo escupe ácido. Le da a ' + nm(t) + ': 1 menos de fuerza.', [t.uid], '', '', t === c ? 'Rayo el Sobrevoltado se quita 1 de fuerza a sí mismo con su ácido.' : 'Rayo el Sobrevoltado le quita 1 de fuerza a ' + nm(t) + ' con su ácido.');
+        if (damage(S, t, 1, t === c ? null : c.o, 'acido')) ev(S, c.o, c.site, t === c ? 'El Sobrevoltado escupe ácido hacia arriba. Le cae encima: 1 menos de fuerza.' : 'El Sobrevoltado escupe ácido. Le da a ' + nm(t) + ': 1 menos de fuerza.', [t.uid], '', '', t === c ? 'Rayo el Sobrevoltado se quita 1 de fuerza a sí mismo con su ácido.' : 'Rayo el Sobrevoltado le quita 1 de fuerza a ' + nm(t) + ' con su ácido.');
         reap(S);
       } else if (c.key === 'blas') {
         if (S.turn < S.maxTurn && margin(S, c.site, c.o) < 0) { S.P[c.o].bonus += 1; ev(S, c.o, c.site, 'El Recibos pasa el recibo en ' + sname(S, c.site) + ': 1 Voltio extra el turno siguiente.', [c.uid], '', '', 'Blas el Recibos da 1 Voltio extra el turno siguiente: aquí manda el otro bando.'); }
