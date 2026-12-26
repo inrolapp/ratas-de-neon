@@ -1,4 +1,4 @@
-/* Ratas de Neón, el juego de cartas. Prototipo 0.15: cartas, sitios y textos.
+/* Ratas de Neón, el juego de cartas. Prototipo 0.16: cartas, sitios y textos.
    Todo lo de este archivo es propuesta de trabajo: números y textos se cambian aquí. */
 (function (root) {
   var CARDS = {
@@ -147,8 +147,8 @@
       rule: 'Aquí manda quien MENOS fuerza sume, pero hace falta tener al menos una carta: si solo uno tiene cartas, manda ese. Los demás pesaban demasiado, y el suelo no tiene obligación de estar.' },
     tolva: { name: 'El puesto de La Cepa', brief: 'Aquí cada muerto se paga doble',
       rule: 'Aquí no se tira nada: por cada carta que muera aquí, La Cepa paga el doble: 2 Voltios extra el turno siguiente, en vez de 1. Por las cartas de los Orcos no paga: no entregan a sus muertos.' },
-    nido: { name: 'El Nido', brief: 'Los Correcables cuestan 1 Voltio menos',
-      rule: 'Aquí fían a los suyos: las cartas del mazo Correcable cuestan 1 Voltio menos (mínimo 1).' }
+    nido: { name: 'El Nido', brief: 'Los Correcables cuestan 1 Voltio menos (mínimo 1)',
+      rule: 'Aquí fían a los suyos: todas las cartas del mazo de los Correcables cuestan 1 Voltio menos, piltrafas de barrio incluidas. Ninguna baja de 1 Voltio: las que ya cuestan 1 se quedan igual.' }
   };
 
   var MOTES = ['el Mediahostia', 'la Persiana', 'el Grifos', 'el Dospuertas', 'la Sinfrenos', 'el Tresmuelas', 'el Cuñas', 'la Bisagra', 'el Portazo', 'la Radiadora'];

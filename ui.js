@@ -11,8 +11,13 @@
   /* página pública: cada manga terminada se apunta, sin nombres, en la dirección RN_APUNTA */
   var APUNTA = window.RN_APUNTA || null;
   /* la versión y lo que ha cambiado en cada una, lo último arriba: se enseña desde la pantalla de inicio */
-  var VERSION = '0.15';
+  var VERSION = '0.16';
   var NOVEDADES = [
+    { v: '0.16', cuando: '26 de diciembre · 22:58', que: [
+      ['En ordenador, las cartas dicen lo que hacen', 'En la mano ya se lee lo que hace cada carta, sin tener que abrirla.'],
+      ['El chute se ve en el sitio', 'Al poner un chute, el número del sitio enseña su «+1» antes de jugar el turno.'],
+      ['El Nido, más claro', 'El descuento vale para todas las cartas de los Correcables, pero ninguna baja de 1 Voltio.']
+    ] },
     { v: '0.15', cuando: '26 de diciembre · 22:35', que: [
       ['Quién es quién', 'Cuando baja una carta, el juego dice quién la baja: «Bajas a Todo el Nido», «El rival baja al Mueve-vigas». Y en los textos, lo tuyo va marcado en azul y lo del rival en naranja, como en la mesa.'],
       ['La lupa explica la regla', '«Más detalles» ya no repite la frase con otras palabras: explica la regla que ha actuado (el sobrevoltaje, la dosis, la norma del sitio…).'],
@@ -388,7 +393,7 @@
       var rel = enfocado() && foco === i ? relatoCorto(pl.evs[pl.i]) : '';
       h += '<section class="' + cls + '" data-a="site" data-i="' + i + '">' + fila(s.rows[1], 1, hl, null, previo && previo.sites[i].rows[1], vivas, previo && fAntes) +
         '<div class="placa" data-a="placa" data-i="' + i + '" style="background-image:linear-gradient(rgba(17,15,28,.55),rgba(17,15,28,.9)),url(img/s_' + key + '.jpg)"><h3>' + esc(d.name) + '</h3>' +
-        '<div class="tanteo"><span class="el">Rival <b>' + m.b + '</b></span><span class="yo">Tú <b>' + m.a + '</b></span></div>' +
+        '<div class="tanteo"><span class="el">Rival <b>' + m.b + '</b></span><span class="yo">Tú <b>' + m.a + (!pl && st.chute && s.rows[0].some(function (x) { return x.uid === st.chute; }) ? '<i class="mc">+1</i>' : '') + '</b></span></div>' +
         rel + '<div class="manda">' + (m.w > 0 ? 'Mandas tú' : m.w < 0 ? 'Manda el rival' : 'No manda nadie') + '</div>' +
         (s.closed ? '<span class="cerrada">Compuerta echada</span>' : '') +
         '<p>' + esc(d.brief) + '</p>' + (veto ? (veto.charAt(0) === '+' ? '<span class="precio">' + esc(veto.slice(1)) + '</span>' : '<span class="veto">' + esc(veto) + '</span>') : '') + (palma ? '<span class="ojo-palma">Aquí palma al entrar</span>' : '') + '</div>' +
@@ -564,7 +569,7 @@
       for (var i = 0; i < 3; i++) if (!RN.whyNot(G, 0, c.key, i, pendIn(i)) && RN.costOf(G, 0, c.key, i) <= left()) ok = true;
       h += '<button class="carta f-' + d.fac + (tg() && tg().t === 'carta' && c.key !== TUTO[st.G.turn].carta ? ' tuto-no' : '') + (st.sel === c.uid ? ' sel' : '') + (si >= 0 ? marca : (ok ? '' : ' cara')) + '" data-a="hand" data-uid="' + c.uid + '" aria-pressed="' + (st.sel === c.uid) + '">' +
         '<span class="foto" ' + art(c.key) + '><span class="pila" title="Coste en Voltios">' + d.cost + '</span><span class="fuerza" title="Fuerza">' + d.pow + '</span></span>' +
-        '<span class="nombre">' + esc(tel() ? d.mini : d.name) + '</span><span class="pista">' + esc(d.tag) + '</span>' + aqui + '</button>'; n++;
+        '<span class="nombre">' + esc(tel() ? d.mini : d.name) + '</span><span class="pista lema">' + esc(d.tag) + '</span>' + (tel() ? '' : '<span class="pista larga">' + lados(esc(d.corta)) + '</span>') + aqui + '</button>'; n++;
     });
     if (!n) h += '<span class="vacia">' + (st.pend.length ? 'Todo lo demás, en la mesa.' : 'No te queda nada en la mano.') + '</span>';
     return h + '</div>';
@@ -752,7 +757,7 @@
       '<div class="foco-txt"><span class="quien ' + (e.who === 0 ? 'q0' : e.who === 1 ? 'q1' : 'qt') + '">' + quien + (e.site >= 0 ? ' · ' + esc(SI[G.sites[e.site].key].name) : '') + '</span>' +
       '<p>' + (pre ? '<b class="pre ' + (e.who === 0 ? 'malo' : 'bueno') + '">' + pre + '</b> ' : '') + esc(e.text) + '</p>' +
       (d && e.kind === 'baja' ? '<div class="quehace"><span class="dato v">Cuesta ' + d.cost + '</span><span class="dato f">Fuerza ' + d.pow + '</span><span class="dato q">' + esc(d.who) + '</span><p>' + esc(d.rule) + '</p></div>' : '') +
-      '<div class="pie"><span>' + (pl.i + 1) + ' de ' + pl.evs.length + ' · toca en cualquier parte para seguir</span><button data-a="salta">Saltar al final</button></div></div></div></div>';
+      '<div class="pie"><span>' + (pl.i + 1) + ' de ' + pl.evs.length + ' · toca en cualquier parte para seguir</span>' + (tutoOn() ? '' : '<button data-a="salta">Saltar al final</button>') + '</div></div></div></div>';
   }
   function vModal() {
     if (!st.modal) return '';

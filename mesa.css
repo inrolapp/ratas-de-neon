@@ -600,3 +600,9 @@ details.rg { border: 1px solid var(--linea); background: var(--chapa); margin: 6
 .tel .placa .relato p.mas:first-of-type, .tpaso .relato p.mas:first-of-type { border-top: 0; padding-top: 0; margin-top: 2px; }
 .tel .placa .relato p.mas.regla, .tpaso .relato p.mas.regla { color: var(--tinta); font-weight: 500; }
 .tel .placa .relato p.largo.cola, .tpaso .relato p.largo.cola { font-size: 12.5px; color: #6a6276; margin-top: 6px; padding-top: 5px; border-top: 1px dashed #b9ae93; }
+
+/* el +1 del chute, junto al número del sitio */
+.tanteo b .mc { font-style: normal; font-family: var(--ui); font-weight: 800; font-size: .42em; color: #39d98a; vertical-align: top; margin-left: 2px; letter-spacing: 0; }
+/* ordenador con pantalla alta: en la mano se lee lo que hace la carta; si no hay altura, el lema de siempre */
+.carta .pista.larga { display: none; }
+@media (min-width: 720px) and (min-height: 760px) { .carta .pista.lema { display: none; } .carta .pista.larga { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; font-size: 12.5px; line-height: 1.14; color: #cfc8dc; padding-top: 1px; } .carta.cara .pista.larga { color: var(--tenue); } }
