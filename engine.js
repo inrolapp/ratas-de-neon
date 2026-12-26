@@ -20,6 +20,8 @@
   /* ---------- utilidades ---------- */
   function nm(c) { return CARDS[c.key].name + (c.mote ? ' «' + c.mote + '»' : ''); }
   function sname(S, i) { return SITES[S.sites[i].key].name; }
+  /* para los textos cortos de la crónica: el jugador 0 es la persona */
+  function OTRO(o) { return o === 0 ? 'las cartas del rival' : 'tus cartas'; }
   function board(S) {
     var out = [];
     for (var i = 0; i < 3; i++) for (var p = 0; p < 2; p++) { var r = S.sites[i].rows[p]; for (var k = 0; k < r.length; k++) out.push(r[k]); }
@@ -56,12 +58,12 @@
   function snapshot(S) {
     return { sites: S.sites.map(function (s) { return { closed: s.closed, rows: s.rows.map(function (r) { return r.map(function (c) { return { uid: c.uid, key: c.key, o: c.o, p: eff(S, c), mote: c.mote }; }); }) }; }) };
   }
-  function ev(S, who, site, text, hl, kind, key) {
+  function ev(S, who, site, text, hl, kind, key, corto) {
     if (S.quiet) return;
-    S.log.push({ turn: S.turn, who: who, site: site, text: text, hl: hl || [], kind: kind || '', key: key || '', snap: snapshot(S) });
+    S.log.push({ turn: S.turn, who: who, site: site, text: text, hl: hl || [], kind: kind || '', key: key || '', corto: corto || '', snap: snapshot(S) });
     if (S._mud && S._mud.length) {
       var ms = S._mud; S._mud = null;
-      for (var q = 0; q < ms.length; q++) if (ms[q].c.site >= 0) ev(S, ms[q].c.o, ms[q].c.site, nm(ms[q].c) + ' cobra el porte de la mudanza de ' + ms[q].de + ': 2 más de fuerza.', [ms[q].c.uid], '', ms[q].c.key);
+      for (var q = 0; q < ms.length; q++) if (ms[q].c.site >= 0) ev(S, ms[q].c.o, ms[q].c.site, nm(ms[q].c) + ' cobra el porte de la mudanza de ' + ms[q].de + ': 2 más de fuerza.', [ms[q].c.uid], '', ms[q].c.key, nm(ms[q].c) + ' gana 2 de fuerza: ' + ms[q].de + ' ha cambiado de sitio.');
     }
   }
 
@@ -93,11 +95,18 @@
   function ESCUDO(S, c) { return c.key === 'malnegocio' ? 'Iban a por Nicanor el Nadie, pero las cartas rivales no pueden tocar a ninguna de las suyas en ' + sname(S, c.site) + ', y él es el primero. Nadie gasta una bala en el Nadie.' : 'Iban a por ' + nm(c) + ', pero Nicanor el Nadie está en ' + sname(S, c.site) + ' y, mientras siga ahí, las cartas rivales no pueden tocar a las suyas. Nadie gasta una bala al lado del Nadie.'; }
   function damage(S, c, n, src, why) {
     if (c.site < 0) return false;
-    if (shielded(S, c, src)) { ev(S, c.o, c.site, ESCUDO(S, c), [c.uid]); return false; }
+    if (shielded(S, c, src)) { ev(S, c.o, c.site, ESCUDO(S, c), [c.uid], '', '', (CARDS[c.key].name.indexOf('Nicanor') === 0 ? 'A Nicanor el Nadie no se le puede tocar.' : 'Nicanor el Nadie protege a ' + nm(c) + ': no se le puede tocar.')); return false; }
     c.pow -= n; c.why = why || '';
     if (S.sites[c.site].key === 'zoco') while (eff(S, c) < 1) c.pow++;
     return true;
   }
+  /* el porqué de cada muerte, en corto, para la crónica enfocada del teléfono */
+  var CAUSA = {
+    rodillos: 'Los rodillos de la Picadora: era la carta más floja.', revienta: 'Ha reventado.', apoderado: 'Tony el Rata hace la venta.',
+    acido: 'Ácido: se queda a 0.', frio: 'El frío del termostato: se queda a 0.', caza: 'El Deportista sale de caza.', subasta: 'El Tasador abre la subasta.',
+    dientes: 'El Saltadientes: se queda a 0.', bloque: 'El Bloque: entró con fuerza 2 o menos.', risa: 'Se rio del Carnes: se queda a 0.',
+    esporas: 'Las esporas del Sumidero: se queda a 0.', salpica: 'Le pilló el reventón de al lado.', quema: 'El bidón de la esquina: se queda a 0.'
+  };
   var DEATH = {
     rodillos: ' se va por los rodillos. El público, de pie.',
     revienta: ' revienta. Hay trozos hasta en la grada.',
@@ -117,30 +126,31 @@
     var i = c.site, row = S.sites[i].rows[c.o], P = S.P[c.o], d = CARDS[c.key];
     row.splice(row.indexOf(c), 1); c.site = -1;
     S.deaths++; P.dead++; P.grave.push(c.key);
-    var tail;
+    var tail, mas = [];
     if (d.fac === 'O') tail = ' Los Orcos se llevan a su muerto: La Cepa se queda a dos velas.';
     else {
       var amt = (c.key === 'novato' ? 2 : 1) * (S.sites[i].key === 'tolva' ? 2 : 1); P.bonus += amt;
       tail = S.turn >= S.maxTurn ? ' La Cepa paga la ración, pero ya no queda turno donde gastarla.' : ' La Cepa paga la ración: ' + amt + (amt > 1 ? ' Voltios' : ' Voltio') + ' el turno que viene.';
+      if (S.turn < S.maxTurn) mas.push((c.o === 0 ? 'Cobras ' : 'El rival cobra ') + amt + (amt > 1 ? ' Voltios' : ' Voltio') + ' de ración.');
     }
     var bs = board(S), k, b, hl = [], extra = '';
     for (k = 0; k < bs.length; k++) {
       b = bs[k];
-      if (b.key === 'buitres') { b.pow += T.buitre; hl.push(b.uid); extra += ' ' + nm(b) + ' se relame: ' + T.buitre + ' más de fuerza.'; }
-      if (b.key === 'puri' && b.o === c.o && P.deck.length && P.hand.length < MAXHAND) { P.hand.push(P.deck.shift()); hl.push(b.uid); tail += ' La Viuda se lleva lo suyo: su bando roba una carta.'; }
-      if (b.key === 'orquillo' && b.o !== c.o && b.site === i) { b.pow += 2; b.mote = pick(S, D.MOTES); hl.push(b.uid); extra += ' El Orquillo gana 2 y desde hoy se hace llamar «' + b.mote + '».'; }
+      if (b.key === 'buitres') { b.pow += T.buitre; hl.push(b.uid); extra += ' ' + nm(b) + ' se relame: ' + T.buitre + ' más de fuerza.'; mas.push(nm(b) + ' gana ' + T.buitre + '.'); }
+      if (b.key === 'puri' && b.o === c.o && P.deck.length && P.hand.length < MAXHAND) { P.hand.push(P.deck.shift()); hl.push(b.uid); tail += ' La Viuda se lleva lo suyo: su bando roba una carta.'; mas.push(c.o === 0 ? 'Robas una carta.' : 'El rival roba una carta.'); }
+      if (b.key === 'orquillo' && b.o !== c.o && b.site === i) { b.pow += 2; b.mote = pick(S, D.MOTES); hl.push(b.uid); extra += ' El Orquillo gana 2 y desde hoy se hace llamar «' + b.mote + '».'; mas.push('El Orquillo gana 2.'); }
       if (b.key === 'velatorio' && d.fac === 'O' && b.o === c.o) {
         var own = ownBoard(S, b.o);
         for (var q = 0; q < own.length; q++) if (CARDS[own[q].key].fac === 'O') own[q].pow += 1;
-        hl.push(b.uid); extra += ' La Chelo monta el velatorio: cada Orco suyo de la mesa gana 1.';
+        hl.push(b.uid); extra += ' La Chelo monta el velatorio: cada Orco suyo de la mesa gana 1.'; mas.push('Los Orcos de su bando ganan 1.');
       }
     }
-    ev(S, c.o, i, nm(c) + (DEATH[why] || ' palma.') + tail + extra, hl, 'muerte', c.key);
+    ev(S, c.o, i, nm(c) + (DEATH[why] || ' palma.') + tail + extra, hl, 'muerte', c.key, (CAUSA[why] || 'Se queda a 0.') + (mas.length ? '\n' + mas.join(' ') : ''));
   }
   function kill(S, c, src, why) {
     if (c.site < 0) return false;
-    if (S.sites[c.site].key === 'zoco') { ev(S, c.o, c.site, 'En el Zoco no muere nadie. ' + nm(c) + ' se queda mirando mal.', [c.uid]); return false; }
-    if (shielded(S, c, src)) { ev(S, c.o, c.site, ESCUDO(S, c), [c.uid]); return false; }
+    if (S.sites[c.site].key === 'zoco') { ev(S, c.o, c.site, 'En el Zoco no muere nadie. ' + nm(c) + ' se queda mirando mal.', [c.uid], '', '', 'El Zoco de Pólvora salva a ' + nm(c) + ': aquí no muere nadie.'); return false; }
+    if (shielded(S, c, src)) { ev(S, c.o, c.site, ESCUDO(S, c), [c.uid], '', '', (CARDS[c.key].name.indexOf('Nicanor') === 0 ? 'A Nicanor el Nadie no se le puede tocar.' : 'Nicanor el Nadie protege a ' + nm(c) + ': no se le puede tocar.')); return false; }
     die(S, c, why); return true;
   }
   function reap(S) {
@@ -180,7 +190,7 @@
     var ref = fuerte ? strongest(S, a) : weakest(S, a), w = c.want; delete c.want;
     if (!ref || w === undefined || w === null) return ref;
     for (var k = 0; k < a.length; k++) if (a[k].uid === w && eff(S, a[k]) === eff(S, ref)) return a[k];
-    if (ref.uid !== w) ev(S, c.o, c.site, nm(c) + ' traía a otra carta apuntada, pero al destapar ya no hay empate: va a por ' + nm(ref) + ', que es la que toca.', [ref.uid], '', c.key);
+    if (ref.uid !== w) ev(S, c.o, c.site, nm(c) + ' traía a otra carta apuntada, pero al destapar ya no hay empate: va a por ' + nm(ref) + ', que es la que toca.', [ref.uid], '', c.key, 'Ya no hay empate: va a por ' + nm(ref) + '.');
     return ref;
   }
   /* a quién puede apuntar cada carta que apunta sola: la lista y si busca a la más fuerte o a la más floja */
@@ -209,35 +219,35 @@
   var REVEAL = {
     chato: function (S, c) {
       var P = S.P[c.o];
-      if (!P.grave.length) { ev(S, c.o, c.site, 'El Remiendos llega con la grapadora y no hay a quién grapar: todavía no se te ha muerto nadie.', [c.uid]); return; }
-      if (S.sites[c.site].rows[c.o].length >= MAXROW) { ev(S, c.o, c.site, 'El Remiendos trae un muerto para grapar, pero en ' + sname(S, c.site) + ' ya no cabe ni uno más de los tuyos. El muerto se queda muerto.', [c.uid]); return; }
+      if (!P.grave.length) { ev(S, c.o, c.site, 'El Remiendos llega con la grapadora y no hay a quién grapar: todavía no se te ha muerto nadie.', [c.uid], '', '', 'Chato el Remiendos no revive a nadie: su bando aún no tiene muertos.'); return; }
+      if (S.sites[c.site].rows[c.o].length >= MAXROW) { ev(S, c.o, c.site, 'El Remiendos trae un muerto para grapar, pero en ' + sname(S, c.site) + ' ya no cabe ni uno más de los tuyos. El muerto se queda muerto.', [c.uid], '', '', 'Chato el Remiendos no puede revivir a nadie: aquí ya no cabe.'); return; }
       var key = P.grave.pop(), z = mk(S, key, c.o); z.pow = 1; z.site = c.site; z.turn = S.turn; z.seq = S.seq++;
       S.sites[c.site].rows[c.o].push(z);
-      ev(S, c.o, c.site, 'El Remiendos devuelve a la mesa a ' + nm(z) + ', grapado y con fuerza 1. Huele regular.', [z.uid]);
+      ev(S, c.o, c.site, 'El Remiendos devuelve a la mesa a ' + nm(z) + ', grapado y con fuerza 1. Huele regular.', [z.uid], '', '', 'Chato el Remiendos devuelve a la mesa a ' + nm(z) + ', con fuerza 1.');
     },
     kilo: function (S, c) {
       if (!S.deaths) return; c.pow += T.kilo * S.deaths;
-      ev(S, c.o, c.site, 'La Desguaces hace cuentas: ' + S.deaths + (S.deaths > 1 ? ' muertos' : ' muerto') + ', ' + (T.kilo * S.deaths) + ' más de fuerza.', [c.uid]);
+      ev(S, c.o, c.site, 'La Desguaces hace cuentas: ' + S.deaths + (S.deaths > 1 ? ' muertos' : ' muerto') + ', ' + (T.kilo * S.deaths) + ' más de fuerza.', [c.uid], '', '', 'Kika la Desguaces gana ' + (T.kilo * S.deaths) + ' de fuerza: ' + T.kilo + ' por cada muerto de la partida.');
     },
     sacudidas: function (S, c) {
       var t = apunta(S, c); if (!t) return;
       if (!damage(S, t, 2, c.o, 'dientes')) return;
-      c.pow += 2; ev(S, c.o, c.site, 'La Sacudidas pone boca abajo a ' + nm(t) + ': le saca 2 de fuerza y se los queda.', [t.uid, c.uid]); reap(S);
+      c.pow += 2; ev(S, c.o, c.site, 'La Sacudidas pone boca abajo a ' + nm(t) + ': le saca 2 de fuerza y se los queda.', [t.uid, c.uid], '', '', 'Toñi la Sacudidas le quita 2 a ' + nm(t) + ' y se los queda.'); reap(S);
     },
     familia: function (S, c) {
       var own = ownBoard(S, c.o), n = 0;
       for (var k = 0; k < own.length; k++) if (own[k] !== c && CARDS[own[k].key].fac === 'O') { own[k].pow += 1; n++; }
-      if (n) ev(S, c.o, c.site, 'Llega la Familia entera. Cada Orco de la mesa se crece: 1 más.', [c.uid]);
+      if (n) ev(S, c.o, c.site, 'Llega la Familia entera. Cada Orco de la mesa se crece: 1 más.', [c.uid], '', '', 'La Familia entera da 1 de fuerza a cada otro Orco de su bando.');
     },
     jeta: function (S, c) {
       var t = apunta(S, c); if (!t) return;
-      if (move(S, t, c.site)) ev(S, c.o, c.site, 'El Salpicaduras se trae a ' + nm(t) + ' de paquete. Llega con barro hasta en las muelas.', [t.uid, c.uid]);
+      if (move(S, t, c.site)) ev(S, c.o, c.site, 'El Salpicaduras se trae a ' + nm(t) + ' de paquete. Llega con barro hasta en las muelas.', [t.uid, c.uid], '', '', 'Chispa el Salpicaduras se trae aquí a ' + nm(t) + '.');
     },
     fiador: function (S, c) {
       var t = apunta(S, c); if (!t) return;
       t.pow += T.fia;
-      if (S.turn < S.maxTurn) { S.P[c.o].resaca += 1; ev(S, c.o, c.site, 'El Fiador le fía ' + T.fia + ' de fuerza a ' + nm(t) + '. Mañana pasa a cobrar: 1 Voltio.', [t.uid]); }
-      else ev(S, c.o, c.site, 'El Fiador le fía ' + T.fia + ' de fuerza a ' + nm(t) + '. Es el último turno: a ver quién le paga ahora.', [t.uid]);
+      if (S.turn < S.maxTurn) { S.P[c.o].resaca += 1; ev(S, c.o, c.site, 'El Fiador le fía ' + T.fia + ' de fuerza a ' + nm(t) + '. Mañana pasa a cobrar: 1 Voltio.', [t.uid], '', '', 'Arturo el Fiador da ' + T.fia + ' de fuerza a ' + nm(t) + '. El turno que viene cuesta 1 Voltio.'); }
+      else ev(S, c.o, c.site, 'El Fiador le fía ' + T.fia + ' de fuerza a ' + nm(t) + '. Es el último turno: a ver quién le paga ahora.', [t.uid], '', '', 'Arturo el Fiador da ' + T.fia + ' de fuerza a ' + nm(t) + '. Último turno: no se paga.');
     },
     apoderado: function (S, c) {
       var cand = ownBoard(S, c.o).filter(function (x) { return x !== c && x.site >= 0; }), t = null;
@@ -245,15 +255,15 @@
       var plantado = c.want !== undefined && c.want !== null && !t;
       delete c.want;
       var wk = weakest(S, cand.filter(function (x) { return x.site === c.site; })) || weakest(S, cand);
-      if (plantado) ev(S, c.o, c.site, wk ? 'A quien Tony traía apalabrado ya no está en la mesa. Le da igual: vende al más flojo que pilla.' : 'A quien Tony traía apalabrado ya no está en la mesa, y no queda nadie más que vender. Baja con lo puesto.', [c.uid]);
+      if (plantado) ev(S, c.o, c.site, wk ? 'A quien Tony traía apalabrado ya no está en la mesa. Le da igual: vende al más flojo que pilla.' : 'A quien Tony traía apalabrado ya no está en la mesa, y no queda nadie más que vender. Baja con lo puesto.', [c.uid], '', '', wk ? 'La carta que Tony iba a vender ya no está: vende a la más floja.' : 'La carta que Tony iba a vender ya no está, y no queda otra.');
       if (!wk) return;
       if (!t) t = wk;
       var f = Math.max(0, eff(S, t));
-      if (kill(S, t, c.o, 'apoderado')) { c.pow += 2 * f; ev(S, c.o, c.site, 'Tony lo ha vendido bien: se queda con el doble de lo que valía, ' + (2 * f) + ' más de fuerza.', [c.uid]); }
+      if (kill(S, t, c.o, 'apoderado')) { c.pow += 2 * f; ev(S, c.o, c.site, 'Tony lo ha vendido bien: se queda con el doble de lo que valía, ' + (2 * f) + ' más de fuerza.', [c.uid], '', '', 'Tony el Rata gana ' + (2 * f) + ' de fuerza: el doble de lo que valía la carta vendida.'); }
     },
     subastador: function (S, c) {
       var t = apunta(S, c); if (!t) return;
-      if (kill(S, t, c.o, 'subasta')) { S.P[c.o].bonus += 1; ev(S, c.o, c.site, 'El Tasador se lleva su parte: 1 Voltio el turno que viene.', [c.uid]); }
+      if (kill(S, t, c.o, 'subasta')) { S.P[c.o].bonus += 1; ev(S, c.o, c.site, 'El Tasador se lleva su parte: 1 Voltio el turno que viene.', [c.uid], '', '', 'Ojo el Tasador cobra la subasta: 1 Voltio más el turno que viene.'); }
     },
     veterana: function (S, c) {
       var t = apunta(S, c); if (!t) return;
@@ -261,23 +271,23 @@
       var dest = [0, 1, 2].filter(function (i) { return i !== c.site && !S.sites[i].closed && S.sites[i].rows[t.o].length < MAXROW; });
       if (!dest.length) return;
       var to = pick(S, dest);
-      if (move(S, t, to)) ev(S, c.o, to, 'La camarera echa a ' + nm(t) + ' con el brazo de echar borrachos. Aparece en ' + sname(S, to) + ' sin saber cómo.', [t.uid]);
+      if (move(S, t, to)) ev(S, c.o, to, 'La camarera echa a ' + nm(t) + ' con el brazo de echar borrachos. Aparece en ' + sname(S, to) + ' sin saber cómo.', [t.uid], '', '', 'Loli, la camarera, manda a ' + nm(t) + ' a ' + sname(S, to) + '.');
     },
     saltadientes: function (S, c) {
       var t = apunta(S, c); if (!t) return;
       if (!damage(S, t, 2, c.o, 'dientes')) return;
       reap(S);
-      if (t.site < 0) { c.pow += 2; ev(S, c.o, c.site, 'El Saltadientes se guarda los dientes en el bolsillo: 2 más de fuerza.', [c.uid]); }
-      else ev(S, c.o, c.site, 'El Saltadientes le quita 2 a ' + nm(t) + '. Y un par de muelas.', [t.uid]);
+      if (t.site < 0) { c.pow += 2; ev(S, c.o, c.site, 'El Saltadientes se guarda los dientes en el bolsillo: 2 más de fuerza.', [c.uid], '', '', 'Chema el Saltadientes gana 2 de fuerza por matar a su presa.'); }
+      else ev(S, c.o, c.site, 'El Saltadientes le quita 2 a ' + nm(t) + '. Y un par de muelas.', [t.uid], '', '', 'Chema el Saltadientes le quita 2 a ' + nm(t) + '.');
     },
     cazador: function (S, c) {
-      var t = apunta(S, c); if (!t) { ev(S, c.o, c.site, 'El Deportista sale a cazar, pero hoy no hay nadie lo bastante flojo. Se aburre.', [c.uid]); return; }
+      var t = apunta(S, c); if (!t) { ev(S, c.o, c.site, 'El Deportista sale a cazar, pero hoy no hay nadie lo bastante flojo. Se aburre.', [c.uid], '', '', 'Rubén el Deportista no caza a nadie: no hay carta con fuerza 3 o menos.'); return; }
       kill(S, t, c.o, 'caza');
     },
     termostato: function (S, c) {
       var es = ownBoard(S, 1 - c.o), n = 0;
       for (var k = 0; k < es.length; k++) if (damage(S, es[k], 1, c.o, 'frio')) n++;
-      ev(S, c.o, c.site, 'Alguien apaga la calefacción. ' + (n ? 'Todo el rival pierde 1.' : 'No hay nadie a quien congelar.'), [c.uid]);
+      ev(S, c.o, c.site, 'Alguien apaga la calefacción. ' + (n ? 'Todo el rival pierde 1.' : 'No hay nadie a quien congelar.'), [c.uid], '', '', n ? 'La mano en el termostato quita 1 a ' + OTRO(c.o) + ' de toda la mesa.' : 'La mano en el termostato no tiene a quién quitarle fuerza.');
       reap(S);
     }
   };
@@ -289,9 +299,9 @@
     S.sites[i].rows[c.o].push(c);
     ev(S, c.o, i, nm(c) + ' baja a ' + sname(S, i) + '.', [c.uid], 'baja', c.key);
     if (S.sites[i].key === 'bloque' && CARDS[c.key].fac !== 'O' && eff(S, c) <= 2) { if (kill(S, c, null, 'bloque')) { reap(S); return; } }
-    if (n && damage(S, c, n, 1 - c.o, 'risa')) { reap(S); if (c.site < 0) return; ev(S, c.o, i, nm(c) + ' se ríe del Carnes. Error: pierde ' + n + '.', [c.uid]); }
+    if (n && damage(S, c, n, 1 - c.o, 'risa')) { reap(S); if (c.site < 0) return; ev(S, c.o, i, nm(c) + ' se ríe del Carnes. Error: pierde ' + n + '.', [c.uid], '', '', nm(c) + ' pierde ' + n + ' por destaparse después de El Carnes.'); }
     if (T.dosisFinal && CARDS[c.key].dosis && S.turn >= S.maxTurn && !S.sites[i].rows[c.o].concat(ownBoard(S, c.o)).some(function (x) { return x.key === 'jessi'; })) {
-      if (damage(S, c, T.dosisFinal, null, 'revienta')) { ev(S, c.o, i, 'Último turno: ya no hay mañana para pagarle la dosis a ' + nm(c) + '. La paga el cuerpo: entra con ' + T.dosisFinal + ' menos de fuerza.', [c.uid]); reap(S); if (c.site < 0) return; }
+      if (damage(S, c, T.dosisFinal, null, 'revienta')) { ev(S, c.o, i, 'Último turno: ya no hay mañana para pagarle la dosis a ' + nm(c) + '. La paga el cuerpo: entra con ' + T.dosisFinal + ' menos de fuerza.', [c.uid], '', '', nm(c) + ' entra con ' + T.dosisFinal + ' menos de fuerza: es el último turno y va sin dosis.'); reap(S); if (c.site < 0) return; }
     }
     if (REVEAL[c.key]) REVEAL[c.key](S, c);
     reap(S);
@@ -309,7 +319,7 @@
       for (var k = 0; k < own.length; k++) {
         var c = own[k]; if (!CARDS[c.key].dosis || c.site < 0 || gratis) continue;
         if (P.voltio >= 1) { P.voltio -= 1; P.dosis += 1; }
-        else { ev(S, p, c.site, 'No hay Voltio para la dosis de ' + nm(c) + '.', [c.uid]); revienta(S, c); }
+        else { ev(S, p, c.site, 'No hay Voltio para la dosis de ' + nm(c) + '.', [c.uid], '', '', 'No hay Voltio para la dosis de ' + nm(c) + ': revienta.'); revienta(S, c); }
       }
     }
     reap(S);
@@ -347,7 +357,7 @@
         Pp.voltio -= T.chute; tc.pow += 1;
         if (!cnt[tc.uid]) { cnt[tc.uid] = 0; quien.push(tc); } cnt[tc.uid]++;
       }
-      for (k = 0; k < quien.length; k++) ev(S, p, quien[k].site, nm(quien[k]) + ' se mete un chute de ' + (T.chute * cnt[quien[k].uid]) + ' Voltios por la vena: ' + cnt[quien[k].uid] + ' más de fuerza.', [quien[k].uid], 'chute', quien[k].key);
+      for (k = 0; k < quien.length; k++) ev(S, p, quien[k].site, nm(quien[k]) + ' se mete un chute de ' + (T.chute * cnt[quien[k].uid]) + ' Voltios por la vena: ' + cnt[quien[k].uid] + ' más de fuerza.', [quien[k].uid], 'chute', quien[k].key, 'Chute: +' + cnt[quien[k].uid] + ' de fuerza para ' + nm(quien[k]) + '.');
       for (k = 0; k < cs.length; k++) {
         var idx = -1;
         for (var h = 0; h < Pp.hand.length; h++) if (Pp.hand[h].uid === cs[k].uid) idx = h;
@@ -363,12 +373,12 @@
             else mot = 'ya hay cuatro cartas de su bando y no cabe nadie más';
           }
           if (/zapatillas/.test(wn)) S.sites[i].rows[1 - p].forEach(function (x) { if (x.key === 'zapas') culpa.push(x.uid); });
-          ev(S, p, i, nm(c) + ' iba a bajar a ' + sname(S, i) + ', pero ' + mot + '. Se vuelve a la mano de su dueño: no gasta Voltios, pero pierde la jugada.', culpa, 'veto', c.key);
+          ev(S, p, i, nm(c) + ' iba a bajar a ' + sname(S, i) + ', pero ' + mot + '. Se vuelve a la mano de su dueño: no gasta Voltios, pero pierde la jugada.', culpa, 'veto', c.key, /zapatillas/.test(wn) ? 'Hay zapatillas colgadas: con coste 2 o menos no entra.' : /compuerta|cerr/i.test(wn) ? 'La compuerta está echada.' : /muelles|coste 3/i.test(wn) ? 'Aquí solo entra coste 3 o más.' : 'Ya no cabe: hay cuatro de su bando.');
           continue;
         }
         var cost = costOf(S, p, c.key, i);
         if (cost > Pp.voltio) {
-          ev(S, p, i, nm(c) + ' se queda en la mano: bajar a ' + sname(S, i) + ' cuesta ahora ' + cost + ' y solo quedan ' + Pp.voltio + '. Alguien ha subido el precio.', [], 'veto', c.key);
+          ev(S, p, i, nm(c) + ' se queda en la mano: bajar a ' + sname(S, i) + ' cuesta ahora ' + cost + ' y solo quedan ' + Pp.voltio + '. Alguien ha subido el precio.', [], 'veto', c.key, 'Ahora cuesta ' + cost + ' y solo quedan ' + Pp.voltio + ' Voltios.');
           continue;
         }
         Pp.voltio -= cost; Pp.hand.splice(idx, 1);
@@ -383,7 +393,7 @@
       else {
         var mine = ownBoard(S, p).filter(function (x) { return x.turn === S.turn; });
         var t = strongest(S, mine);
-        if (t && damage(S, t, 3, null, 'acido')) { ev(S, p, t.site, 'No hay mañana para pagar el sobrevoltaje. Lo paga ' + nm(t) + ': escupe ácido y pierde 3.', [t.uid]); reap(S); }
+        if (t && damage(S, t, 3, null, 'acido')) { ev(S, p, t.site, 'No hay mañana para pagar el sobrevoltaje. Lo paga ' + nm(t) + ': escupe ácido y pierde 3.', [t.uid], '', '', nm(t) + ' pierde 3: paga el sobrevoltaje del último turno.'); reap(S); }
       }
       Q.sobreNow = false;
     }
@@ -400,18 +410,18 @@
       if (site.key === 'picadora' && r0.length && r1.length) {
         var all = r0.concat(r1), low = 1e9, ties = [];
         for (k = 0; k < all.length; k++) { var e = eff(S, all[k]); if (e < low) { low = e; ties = [all[k]]; } else if (e === low) ties.push(all[k]); }
-        ev(S, -1, i, 'El público pide rodillos. Las planchas se abren.', []);
+        ev(S, -1, i, 'El público pide rodillos. Las planchas se abren.', [], '', '', 'La Picadora abre los rodillos: se lleva a la carta más floja de aquí.');
         kill(S, pick(S, ties), null, 'rodillos'); reap(S);
       }
       if (site.key === 'sumidero') {
         var per = [], hlS = [];
         for (p = 0; p < 2; p++) { var s = strongest(S, site.rows[p]); if (s && damage(S, s, 1, null, 'esporas')) { per.push(nm(s)); hlS.push(s.uid); } }
-        if (per.length) ev(S, -1, i, 'Nube de esporas en el Sumidero: se ceba con el más fuerte de cada bando. ' + per.join(' pierde 1 y ') + ' pierde 1.', hlS);
+        if (per.length) ev(S, -1, i, 'Nube de esporas en el Sumidero: se ceba con el más fuerte de cada bando. ' + per.join(' pierde 1 y ') + ' pierde 1.', hlS, '', '', 'Las esporas quitan 1 a la carta más fuerte de cada bando: ' + per.join(' y ') + '.');
         reap(S);
       }
       if (site.key === 'esclusa' && S.turn === T.cierre && !site.closed) {
         site.closed = true;
-        ev(S, -1, i, 'Cae la compuerta de la esclusa. El que está dentro, dentro. El que está fuera, a pagar a otra parte.', []);
+        ev(S, -1, i, 'Cae la compuerta de la esclusa. El que está dentro, dentro. El que está fuera, a pagar a otra parte.', [], '', '', 'La Esclusa se cierra: aquí ya no entra nadie más.');
       }
     }
     var bs = board(S);
@@ -419,31 +429,31 @@
       var c = bs[k]; if (c.site < 0) continue;
       if (c.key === 'estiron') {
         c.pow += 1;
-        if (eff(S, c) < T.burst) ev(S, c.o, c.site, 'El Estirón pega otro estirón: ya va por ' + eff(S, c) + '. A 7, revienta.', [c.uid], '', c.key);
+        if (eff(S, c) < T.burst) ev(S, c.o, c.site, 'El Estirón pega otro estirón: ya va por ' + eff(S, c) + '. A 7, revienta.', [c.uid], '', c.key, 'Kevin el Estirón crece 1: ya tiene ' + eff(S, c) + '. Con ' + T.burst + ', revienta.');
         if (eff(S, c) >= T.burst) {
-          ev(S, c.o, c.site, 'El Estirón llega a ' + eff(S, c) + ' sin una mala inyección. Se le oye crujir.', [c.uid]);
+          ev(S, c.o, c.site, 'El Estirón llega a ' + eff(S, c) + ' sin una mala inyección. Se le oye crujir.', [c.uid], '', '', 'Kevin el Estirón llega a ' + eff(S, c) + ' y revienta: quita ' + T.splash + ' a todas las cartas de aquí.');
           var donde = c.site, amo = c.o; revienta(S, c);
           if (T.animo && c.site < 0) {
             var crecidos = ownBoard(S, amo).filter(function (x) { return x.site >= 0 && x.site !== donde; });
             if (crecidos.length) {
               crecidos.forEach(function (x) { x.pow += T.animo; });
-              ev(S, amo, donde, 'El Estirón se ha sacrificado por los suyos. Sin querer, pero cuenta. Los de su bando en los otros sitios se vienen arriba: ' + T.animo + ' más cada uno.', crecidos.map(function (x) { return x.uid; }), '', 'estiron');
+              ev(S, amo, donde, 'El Estirón se ha sacrificado por los suyos. Sin querer, pero cuenta. Los de su bando en los otros sitios se vienen arriba: ' + T.animo + ' más cada uno.', crecidos.map(function (x) { return x.uid; }), '', 'estiron', 'El reventón anima a su bando: ' + T.animo + ' de fuerza más a cada carta suya de los otros sitios.');
             }
           }
         }
       } else if (c.key === 'sobrevoltado') {
         var pool = S.sites[c.site].rows[0].concat(S.sites[c.site].rows[1]);
         var t = pick(S, pool);
-        if (damage(S, t, 1, t === c ? null : c.o, 'acido')) ev(S, c.o, c.site, t === c ? 'Rayo escupe ácido hacia arriba. Le cae encima: 1 menos.' : 'Rayo escupe ácido. Le da a ' + nm(t) + ': 1 menos.', [t.uid]);
+        if (damage(S, t, 1, t === c ? null : c.o, 'acido')) ev(S, c.o, c.site, t === c ? 'Rayo escupe ácido hacia arriba. Le cae encima: 1 menos.' : 'Rayo escupe ácido. Le da a ' + nm(t) + ': 1 menos.', [t.uid], '', '', t === c ? 'Rayo el Sobrevoltado se quita 1 a sí mismo con su ácido.' : 'Rayo el Sobrevoltado le quita 1 a ' + nm(t) + ' con su ácido.');
         reap(S);
       } else if (c.key === 'blas') {
-        if (S.turn < S.maxTurn && margin(S, c.site, c.o) < 0) { S.P[c.o].bonus += 1; ev(S, c.o, c.site, 'El Recibos pasa el recibo en ' + sname(S, c.site) + ': 1 Voltio el turno que viene.', [c.uid]); }
+        if (S.turn < S.maxTurn && margin(S, c.site, c.o) < 0) { S.P[c.o].bonus += 1; ev(S, c.o, c.site, 'El Recibos pasa el recibo en ' + sname(S, c.site) + ': 1 Voltio el turno que viene.', [c.uid], '', '', 'Blas el Recibos cobra 1 Voltio para el turno que viene: aquí manda el otro bando.'); }
       } else if (c.key === 'sole') {
-        if (margin(S, c.site, c.o) > 0) { c.pow += 1; ev(S, c.o, c.site, 'Sole la Apostadora acierta: su bando manda en ' + sname(S, c.site) + ' y ella gana 1 de fuerza. Dice que lo sabía.', [c.uid], '', c.key); }
+        if (margin(S, c.site, c.o) > 0) { c.pow += 1; ev(S, c.o, c.site, 'Sole la Apostadora acierta: su bando manda en ' + sname(S, c.site) + ' y ella gana 1 de fuerza. Dice que lo sabía.', [c.uid], '', c.key, 'Sole la Apostadora gana 1 de fuerza: su bando manda aquí.'); }
       } else if (c.key === 'bidon') {
         var en = S.sites[c.site].rows[1 - c.o].slice(), hit = 0;
         for (var b2 = 0; b2 < en.length; b2++) if (damage(S, en[b2], 1, c.o, 'quema')) hit++;
-        if (hit) ev(S, c.o, c.site, 'El bidón de la esquina calienta a quien no debía arrimarse: 1 menos a cada carta rival.', [c.uid]);
+        if (hit) ev(S, c.o, c.site, 'El bidón de la esquina calienta a quien no debía arrimarse: 1 menos a cada carta rival.', [c.uid], '', '', 'El bidón de la esquina quita 1 a ' + OTRO(c.o) + ' de ' + sname(S, c.site) + '.');
         reap(S);
       } else if (c.key === 'perro') {
         if (S.sites[c.site].closed) continue;
@@ -454,7 +464,7 @@
           if (mine < bp) { bp = mine; opts = [i]; } else if (mine === bp) opts.push(i);
         }
         best = opts.indexOf(c.site) >= 0 ? c.site : pick(S, opts);
-        if (best !== c.site && move(S, c, best)) ev(S, c.o, best, 'El Revisor se muda él solo a ' + sname(S, best) + '. Nadie se lo ha pedido.', [c.uid]);
+        if (best !== c.site && move(S, c, best)) ev(S, c.o, best, 'El Revisor se muda él solo a ' + sname(S, best) + '. Nadie se lo ha pedido.', [c.uid], '', '', 'El Revisor se muda solo a ' + sname(S, best) + ', donde su bando va más flojo.');
       }
     }
     reap(S);
@@ -473,7 +483,7 @@
     var keys = o.sites ? o.sites.slice() : shuffle(S, Object.keys(SITES)).slice(0, 3);
     S.sites = keys.map(function (k) { return { key: k, closed: false, rows: [[], []] }; });
     for (var p = 0; p < 2; p++) {
-      var deck = shuffle(S, D.DECKS[o.factions[p]].slice()).slice(0, T.mazo).map(function (k) { return mk(S, k, p); });
+      var deck = (o.mazos ? o.mazos[p].slice() : shuffle(S, D.DECKS[o.factions[p]].slice()).slice(0, T.mazo)).map(function (k) { return mk(S, k, p); });
       S.P.push({ fac: o.factions[p], deck: deck, hand: deck.splice(0, 3 + ((o.extra && o.extra[p]) || 0)), voltio: 0, bonus: 0, resaca: 0, got: 0, owed: 0, dosis: 0, sobreUsed: false, sobreNow: false, dead: 0, grave: [] });
     }
     startTurn(S);

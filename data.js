@@ -167,13 +167,13 @@
   var SITES = {
     zoco: { name: 'El Zoco de Pólvora', brief: 'Aquí no muere nadie',
       rule: 'Aquí no muere nadie. Se miran mal y ya.' },
-    picadora: { name: 'La Picadora', brief: 'Cada turno palma la carta más floja',
+    picadora: { name: 'La Picadora', brief: 'Cada turno palma la más floja, si hay de los dos',
       rule: 'Al acabar cada turno, si hay cartas de los dos, la más floja de todas se va por los rodillos.' },
     esclusa: { name: 'Esclusa del Sindicato', brief: 'Entrar cuesta 1 más. Cierra tras el turno 5',
       rule: 'Tarifa: bajar aquí cuesta 1 Voltio más. Al acabar el turno 5 cae la compuerta y ya no entra ni sale nadie.' },
     bloque: { name: 'El Bloque', brief: 'Con fuerza 2 o menos, mueres al entrar',
       rule: 'Quien entre con fuerza 2 o menos, no sale: muere al destaparse. Los Orcos están en su casa y a ellos no les pasa.' },
-    sumidero: { name: 'El Sumidero', brief: 'Tu carta más fuerte pierde 1 cada turno',
+    sumidero: { name: 'El Sumidero', brief: 'La más fuerte de cada bando pierde 1 por turno',
       rule: 'Nube de esporas: al acabar cada turno, la carta más fuerte de cada bando pierde 1 de fuerza.' },
     nutri: { name: 'Planta de Nutri-Pasta', brief: 'Cada carta vale +1 por cada muerto',
       rule: 'Está hecha de muertos: cada carta de aquí vale 1 más por cada carta que haya muerto en la partida.' },
@@ -192,6 +192,13 @@
   /* turnos: cuántos dura la partida; vmax: tope de Voltios por turno; cierre: turno en que cae la compuerta de la esclusa */
   var TUNE = { buitre: 2, libreta: 2, nido: 2, madre: 2, fia: 4, splash: 2, burst: 7, turnos: 8, vmax: 6, cierre: 5, mazo: 12, kilo: 2, dosisFinal: 4, chute: 2, chuteMax: 1, animo: 1 };
 
+  /* texto corto de cada carta (el largo sale con la lupa) y «rival» dicho de forma que valga para los dos bandos */
+  var CORTA = { "novato": "Si muere: su dueño cobra ración doble.", "malnegocio": "Mientras esté: el otro bando no puede tocar a las cartas de su bando de aquí.", "buitres": "Gana 2 cada vez que muere una carta, la que sea.", "perro": "Al acabar el turno: se muda al sitio donde su bando va más flojo.", "libreta": "Vale 2 más por cada carta muerta de su bando.", "jeta": "Al destaparse: se trae aquí a la carta más fuerte de su bando.", "sobrevoltado": "Al acabar el turno: quita 1 a una carta de aquí, al azar.", "fiador": "Al destaparse: da 4 a la más fuerte de su bando de aquí. Cuesta 1 Voltio el turno siguiente.", "apoderado": "Al destaparse: vende a una carta de su bando. Muere, y Tony gana el doble de su fuerza.", "subastador": "Al destaparse: mata a la más floja del otro bando de aquí, si tiene 3 o menos. Da 1 Voltio.", "veterana": "Al destaparse: echa a otro sitio a la más fuerte del otro bando de aquí.", "nido": "Vale 2 más por cada otra carta de su bando en la mesa.", "puri": "Cada vez que muere una carta de su bando, su dueño roba una carta.", "chato": "Al destaparse: devuelve aquí a la última muerta de su bando, con fuerza 1.", "mudanzas": "Gana 2 cada vez que una carta de su bando cambia de sitio.", "blas": "Al acabar el turno: si aquí manda el otro bando, da 1 Voltio a su dueño.", "sole": "Al acabar el turno: gana 1 si su bando manda aquí.", "kilo": "Al destaparse: gana 2 por cada carta muerta en la partida.", "orquillo": "Gana 2 cada vez que muere aquí una carta del otro bando.", "cobrador": "Mientras esté: al otro bando le cuesta 1 Voltio más bajar aquí.", "estiron": "Al acabar el turno: gana 1. Con 7, revienta: quita 2 a todos los de aquí.", "rapero": "Mientras esté: los otros Orcos de su bando de aquí valen 1 más.", "carne": "Mientras esté: quien se destape aquí después, del otro bando, pierde 1.", "saltadientes": "Al destaparse: quita 2 a la más floja del otro bando de aquí. Si la mata, gana 2.", "muro": "La dosis: 1 Voltio por turno, o revienta.", "velatorio": "Cada vez que muere un Orco de su bando, sus Orcos ganan 1.", "cazador": "Al destaparse: mata a la más floja del otro bando de toda la mesa, si tiene 3 o menos.", "vigas": "La dosis: 1 Voltio por turno, o revienta.", "madre": "Vale 2 más por cada otro Orco de su bando de aquí.", "termostato": "Al destaparse: quita 1 a todas las cartas del otro bando.", "jessi": "Mientras esté: el Tabique y el Mueve-vigas no pagan dosis.", "pintada": "Mientras esté: los Orcos de su bando de los otros sitios valen 1 más.", "zapas": "Mientras esté: el otro bando no baja aquí cartas de coste 2 o menos.", "sacudidas": "Al destaparse: quita 2 a la más fuerte del otro bando de aquí y se los queda.", "bidon": "Al acabar el turno: quita 1 a cada carta del otro bando de aquí.", "familia": "Al destaparse: da 1 a cada otro Orco de su bando." };
+  Object.keys(CARDS).forEach(function (k) {
+    if (!CORTA[k]) throw new Error('falta el texto corto de ' + k);
+    CARDS[k].corta = CORTA[k];
+    CARDS[k].rule = CARDS[k].rule.replace(/Las cartas del rival/g, 'Las cartas del otro bando').replace(/cartas rivales/g, 'cartas del otro bando').replace(/carta rival/g, 'carta del otro bando').replace(/Al rival/g, 'Al otro bando').replace(/el rival/g, 'el otro bando');
+  });
   var DATA = { CARDS: CARDS, DECKS: DECKS, FACTIONS: FACTIONS, SITES: SITES, MOTES: MOTES, TUNE: TUNE };
   if (typeof module === 'object' && module.exports) module.exports = DATA; else root.RN_DATA = DATA;
 })(typeof self !== 'undefined' ? self : this);

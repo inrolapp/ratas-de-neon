@@ -98,7 +98,8 @@
     h += '<span class="dif-txt">' + DIF[st.dif].t + '</span>';
     h += '</div>';
     if (APUNTA) h += '<p class="apunte">Esta versión de prueba apunta tus partidas, sin nombres, para afinar el juego.' + (mote() !== null ? ' <button class="enlace" data-a="mote">' + (mote() ? 'Tu mote: ' + esc(mote()) : 'Sin mote') + ' · cambiar</button>' : '') + '</p>';
-    h += '<div class="fila-botones"><button class="gordo" data-a="empezar">Bajar a la mesa</button>' +
+    h += '<div class="fila-botones">' + (guardadito('ratas-de-neon-tuto') ? '<button class="gordo" data-a="empezar">Bajar a la mesa</button><button class="flaco" data-a="tutorial">Aprende con Tony</button>'
+      : '<button class="gordo" data-a="tutorial">Aprende con Tony · 3 min</button><button class="flaco" data-a="empezar">Ya sé jugar: a la mesa</button>') +
       '<button class="flaco" data-a="reglas">Todas las reglas</button><button class="flaco" data-a="cartas">Ver las cartas</button></div></div>';
     return h;
   }
@@ -144,13 +145,27 @@
 
   /* ---------- mesa ---------- */
   function mini(c, o) {
-    var d = C[c.key], cls = 'mini f-' + d.fac + (o.pend ? ' pend' : '') + (o.hl ? ' hl' : '') + (o.ido ? ' ' + o.ido : '') + (c.uid === ventaUid() ? ' venta' : '') + (apuntadas().indexOf(c.uid) >= 0 ? ' apuntada' : '') + (!st.play && !o.pend && c.uid === st.chute ? ' chutada' : '') + (c.key === 'estiron' && !o.pend && c.p + (!st.play && c.uid === st.chute ? 1 : 0) >= D.TUNE.burst - 1 ? ' apunto' : '');
+    var d = C[c.key], cls = 'mini f-' + d.fac + (o.pend || o.tapada ? ' pend' : '') + (o.tapada ? ' tapada' : '') + (o.hl ? ' hl' : '') + (o.ido ? ' ' + o.ido : '') + (c.uid === ventaUid() ? ' venta' : '') + (apuntadas().indexOf(c.uid) >= 0 ? ' apuntada' : '') + (!st.play && !o.pend && c.uid === st.chute ? ' chutada' : '') + (c.key === 'estiron' && !o.pend && c.p + (!st.play && c.uid === st.chute ? 1 : 0) >= D.TUNE.burst - 1 ? ' apunto' : '');
     return '<button class="' + cls + '" ' + art(c.key) + ' data-a="mini" data-uid="' + c.uid + '" data-key="' + c.key + '"' + (o.pend ? ' data-pend="1"' : '') + ' aria-label="' + esc(d.name) + ', fuerza ' + c.p + '">' +
       '<b>' + c.p + '</b>' + (o.delta ? '<i class="delta ' + (o.delta > 0 ? 'mas' : 'menos') + '">' + (o.delta > 0 ? '+' : '−') + Math.abs(o.delta) + '</i>' : '') + '<span>' + esc(c.mote ? c.mote.charAt(0).toUpperCase() + c.mote.slice(1) : d.short) + '</span></button>';
   }
   /* durante la crónica se compara con el paso anterior: la carta que se va se queda marcada en su sitio
      y la que cambia de fuerza enseña cuánto */
-  function fila(cards, who, hl, pend, antes, vivas, fuerzaAntes) {
+  /* durante la crónica: tus cartas de este turno que aún no se han destapado siguen a la vista en su sitio */
+  function tapadasEn(i) {
+    var pl = st.play, out = []; if (!pl || !pl.tapadas) return out;
+    pl.tapadas.forEach(function (t) {
+      if (t.site !== i) return; var vista = false;
+      for (var j = 0; j <= pl.i && j < pl.evs.length && !vista; j++) {
+        var e = pl.evs[j];
+        if (e.kind !== 'orden' && e.who === 0 && e.key === t.key) vista = true;
+        else if (e.snap && e.snap.sites) e.snap.sites.forEach(function (s) { s.rows[0].forEach(function (c) { if (c.uid === t.uid) vista = true; }); });
+      }
+      if (!vista) out.push(t);
+    });
+    return out;
+  }
+  function fila(cards, who, hl, pend, antes, vivas, fuerzaAntes, tapadas) {
     var h = '<div class="fila ' + (who === 1 ? 'suya' : 'mia') + '">', puestas = {}, n = 0;
     function una(c) { var d = fuerzaAntes && fuerzaAntes[c.uid] !== undefined ? c.p - fuerzaAntes[c.uid] : 0; h += mini(c, { hl: hl.indexOf(c.uid) >= 0, delta: d }); puestas[c.uid] = 1; n++; }
     (antes || []).forEach(function (a) {
@@ -159,34 +174,84 @@
     });
     cards.forEach(function (c) { if (!puestas[c.uid]) una(c); });
     (pend || []).forEach(function (p) { var c = handCard(p.uid); if (!c) return; h += mini({ uid: c.uid, key: c.key, o: 0, p: C[c.key].pow, mote: '' }, { pend: true }); n++; });
+    (tapadas || []).forEach(function (t) { if (!C[t.key]) return; h += mini({ uid: t.uid, key: t.key, o: 0, p: C[t.key].pow, mote: '' }, { tapada: true }); n++; });
     if (!n) h += '<span class="nadie">' + (who === 1 ? 'El rival no tiene a nadie aquí' : 'No tienes a nadie aquí') + '</span>';
     return h + '</div>';
   }
+  /* crónica enfocada (teléfono): qué pasa y por qué, en dos líneas, dentro del sitio donde pasa */
+  function primera(t) { var m = String(t || '').match(/^.*?[.!?](?=\s|$)/); return m ? m[0] : String(t || ''); }
+  function enfocado() { var pl = st.play; return !!(pl && tel() && pl.evs[pl.i] && pl.evs[pl.i].site >= 0); }
+  function esResumen() { var pl = st.play; return !!(pl && tel() && pl.evs[pl.i] && pl.evs[pl.i].kind === 'resumen' && pl.evs[pl.i].res); }
+  var LUPA = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15 15l6.5 6.5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+  function lupa() { var on = !!(st.play && st.play.largo); return '<button class="lupa' + (on ? ' on' : '') + '" data-a="largo" aria-pressed="' + on + '">' + LUPA + '<span>' + (on ? 'Menos' : 'Más detalles') + '</span></button>'; }
+  function relatoCorto(e) {
+    var d = e.key ? C[e.key] : null, t = '', tono = '', c = String(e.corto || primera(e.text)).split('\n'), largo = !!st.play.largo, cuerpo;
+    if (e.kind === 'muerte' && d) { t = d.name + ' palma'; tono = e.who === 0 ? 'malo' : 'bueno'; }
+    else if (e.kind === 'baja' && d) { t = d.name + ' baja'; c = [d.corta || '', 'Coste ' + d.cost + ' · fuerza ' + d.pow]; }
+    else if (e.kind === 'veto' && d) { t = d.name + ' no baja'; tono = e.who === 0 ? 'malo' : 'bueno'; }
+    if (largo) cuerpo = '<p class="largo">' + esc(e.text) + '</p>' + (e.kind === 'baja' && d ? '<p class="mas">Coste ' + d.cost + ' · fuerza ' + d.pow + '. ' + esc(d.rule) + '</p>' : '');
+    else cuerpo = '<p>' + esc(c[0]) + '</p>' + (c[1] ? '<p class="mas">' + esc(c[1]) + '</p>' : '');
+    return '<div class="relato ' + (e.who === 0 ? 'mio' : e.who === 1 ? 'suyo' : 'torre') + (tono ? ' ' + tono : '') + (largo ? ' abierto' : '') + '"><span class="rq">' + (e.who === 0 ? 'Tú' : e.who === 1 ? 'Rival' : 'La torre') + '</span>' +
+      (t ? '<b>' + esc(t) + '</b>' : '') + cuerpo + '<div class="rpie">' + lupa() + '</div></div>';
+  }
+  /* el resumen de Tony al acabar el turno, en corto: quién manda, una pulla y los Voltios que vienen */
+  function vResumenTel() {
+    var pl = st.play, e = pl.evs[pl.i], r = e.res, nn = r.nn, mm = r.mm, largo = !!pl.largo;
+    var tit = nn > mm ? 'Mandas tú' : mm > nn ? 'Tú no mandas, pringao' : nn ? 'Mandáis los dos' : 'Aquí no manda nadie';
+    var P = nn > mm ? ['No te confíes.', 'Aprovecha, que dura poco.', 'Que no se te suba.']
+      : mm > nn ? ['Espabila, piltrafa.', 'Así no cobras ni la ración.', 'La Cepa ya te está tomando medidas.', 'Das pena hasta en el Sumidero.']
+      : nn ? ['El sitio que queda decide.', 'Aquí sobra uno de los dos.'] : ['A ver quién se anima.'];
+    var chips = '<span class="rchip v">' + r.voltio + (r.voltio === 1 ? ' Voltio' : ' Voltios') + ' el turno que viene</span>' +
+      (r.got ? '<span class="rchip mas">+' + r.got + ' de ración</span>' : '') + (r.owed ? '<span class="rchip menos">−' + r.owed + ' que debías</span>' : '') + (r.dosis ? '<span class="rchip menos">−' + r.dosis + ' en dosis</span>' : '');
+    return '<div class="tres ' + (nn > mm ? 'bueno' : mm > nn ? 'malo' : '') + '" data-a="sigue" role="button" tabindex="0"><div class="tres-cara" style="background-image:url(img/tonycara.jpg)"></div><div class="tres-txt">' +
+      '<span class="rq">Tony el Rata</span><b>' + tit + ' <i>' + nn + ' a ' + mm + '</i></b>' +
+      (largo ? '<p class="largo">' + esc(e.text) + '</p>' : '<p>' + P[(r.turno || 0) % P.length] + '</p><div class="rchips">' + chips + '</div>') +
+      '<div class="rpie">' + lupa() + '</div></div></div>';
+  }
+  function vPieCronica() {
+    var pl = st.play;
+    return '<div class="tpie" data-a="sigue" role="button" tabindex="0"><span>' + (pl.i + 1) + ' de ' + pl.evs.length + ' · toca para seguir</span><span class="tpie-b"><button data-a="salta">Saltar</button></span></div>';
+  }
   function vMesa() {
     var G = st.G, pl = st.play, snap = snapNow(), hl = pl ? pl.evs[pl.i].hl : [], foco = pl ? pl.evs[pl.i].site : -1, M = mandos(snap);
-    var sel = !pl && st.sel ? handCard(st.sel) : null, h = '<main class="mesa">';
+    var sel = !pl && st.sel ? handCard(st.sel) : null, h = '<main class="mesa"' + (enfocado() ? ' style="grid-template-columns:' + [0, 1, 2].map(function (q) { return q === foco ? 'minmax(0,6.5fr)' : 'minmax(0,1fr)'; }).join(' ') + '"' : '') + '>';
     var previo = pl && pl.i > 0 && pl.evs[pl.i - 1].snap ? pl.evs[pl.i - 1].snap : null, vivas = {}, fAntes = {};
     if (previo) { snap.sites.forEach(function (s) { s.rows.forEach(function (r) { r.forEach(function (c) { vivas[c.uid] = 1; }); }); }); previo.sites.forEach(function (s) { s.rows.forEach(function (r) { r.forEach(function (c) { fAntes[c.uid] = c.p; }); }); }); }
     snap.sites.forEach(function (s, i) {
       var key = G.sites[i].key, d = SI[key], m = M[i];
-      var cls = 'sitio ' + (m.w > 0 ? 'gano' : m.w < 0 ? 'pierdo' : 'tablas') + (foco === i ? ' foco' : '') + (!pl && !sel && st.ficha && st.ficha.t === 'site' && st.ficha.i === i ? ' elegido' : '');
-      var veto = '';
+      var cls = 'sitio ' + (m.w > 0 ? 'gano' : m.w < 0 ? 'pierdo' : 'tablas') + (foco === i ? ' foco' : '') + (tutoPaso() && tutoPaso().sitio === i && !st.pend.length ? ' tuto-aqui' : '') + (!pl && !sel && st.ficha && st.ficha.t === 'site' && st.ficha.i === i ? ' elegido' : '');
+      var veto = '', palma = false;
       if (sel) {
         var w0 = RN.whyNot(G, 0, sel.key, i, pendIn(i)), c0 = RN.costOf(G, 0, sel.key, i);
         veto = w0 ? (/compuerta/.test(w0) ? 'Cerrado' : /cabe/.test(w0) ? 'Lleno: ya tienes 4' : /muelles/.test(w0) ? 'Solo coste 3 o más' : 'Vetado por las zapatillas') : (c0 > left() ? 'Aquí cuesta ' + c0 + ' y tienes ' + left() : '');
+        palma = !veto && !w0 && key === 'bloque' && C[sel.key].fac !== 'O' && C[sel.key].pow <= 2;
         cls += veto ? ' vetado' : ' diana';
         if (!veto) veto = tel() ? '+Aquí: ' + c0 + ' V' : '+Aquí te cuesta ' + c0;
       }
+      var rel = enfocado() && foco === i ? relatoCorto(pl.evs[pl.i]) : '';
       h += '<section class="' + cls + '" data-a="site" data-i="' + i + '">' + fila(s.rows[1], 1, hl, null, previo && previo.sites[i].rows[1], vivas, previo && fAntes) +
         '<div class="placa" data-a="placa" data-i="' + i + '" style="background-image:linear-gradient(rgba(17,15,28,.55),rgba(17,15,28,.9)),url(img/s_' + key + '.jpg)"><h3>' + esc(d.name) + '</h3>' +
         '<div class="tanteo"><span class="el">Rival <b>' + m.b + '</b></span><span class="yo">Tú <b>' + m.a + '</b></span></div>' +
-        '<div class="manda">' + (m.w > 0 ? 'Mandas tú' : m.w < 0 ? 'Manda el rival' : 'No manda nadie') + '</div>' +
+        rel + '<div class="manda">' + (m.w > 0 ? 'Mandas tú' : m.w < 0 ? 'Manda el rival' : 'No manda nadie') + '</div>' +
         (s.closed ? '<span class="cerrada">Compuerta echada</span>' : '') +
-        '<p>' + esc(d.brief) + '</p>' + (veto ? (veto.charAt(0) === '+' ? '<span class="precio">' + esc(veto.slice(1)) + '</span>' : '<span class="veto">' + esc(veto) + '</span>') : '') + '</div>' +
-        fila(s.rows[0], 0, hl, pl ? [] : st.pend.filter(function (p) { return p.site === i; }), previo && previo.sites[i].rows[0], vivas, previo && fAntes) + '</section>';
+        '<p>' + esc(d.brief) + '</p>' + (veto ? (veto.charAt(0) === '+' ? '<span class="precio">' + esc(veto.slice(1)) + '</span>' : '<span class="veto">' + esc(veto) + '</span>') : '') + (palma ? '<span class="ojo-palma">Aquí palma al entrar</span>' : '') + '</div>' +
+        fila(s.rows[0], 0, hl, pl ? [] : st.pend.filter(function (p) { return p.site === i; }), previo && previo.sites[i].rows[0], vivas, previo && fAntes, pl ? tapadasEn(i) : null) + '</section>';
     });
     return h + '</main>';
   }
+  /* ---------- tutorial «Aprende con Tony»: los cuatro primeros turnos de una manga amañada ---------- */
+  var TUTO = {
+    1: { carta: 'novato', sitio: 0, el: ['orquillo', 2], txt: 'Aquí gana quien mande en 2 de los 3 sitios: quien sume más fuerza en cada uno. Baja a Lolo el Pagaré al puesto de La Cepa: toca la carta y luego el sitio.' },
+    2: { carta: 'mudanzas', sitio: 1, el: ['rapero', 1], txt: 'Cada turno tienes un Voltio más para pagar cartas. Y cada sitio tiene su norma: en El Bloque, quien entra con fuerza 2 o menos, palma. Rula tiene 3: métela ahí.' },
+    3: { carta: 'chato', sitio: 2, el: ['saltadientes', 0], txt: 'Ojo: destapa primero el que va ganando, y ahora es el rival. Sus cartas actúan antes que las tuyas. Baja a Chato el Remiendos al Zoco y mira lo que pasa.' },
+    4: { carta: 'veterana', sitio: 1, el: ['madre', 1], chute: true, txt: 'Se te murió Lolo y La Cepa te paga la ración: por eso tienes tantos Voltios. Pulsa Chute y toca a Rula: 2 Voltios, 1 más de fuerza. Luego baja a Loli al Bloque.' }
+  };
+  var TUTO_FIN = 'Ya sabes lo justo. Quedan cuatro turnos y son tuyos. Lo demás se aprende palmando.';
+  function tutoPaso() { return st.tuto && st.G && !st.G.over && !st.play && TUTO[st.G.turn] ? TUTO[st.G.turn] : null; }
+  function tutoTxt() { return !st.tuto || !st.G || st.G.over ? '' : TUTO[st.G.turn] ? TUTO[st.G.turn].txt : st.G.turn === 5 ? TUTO_FIN : ''; }
+  function tutoMal(uid) { var t = tutoPaso(); if (!t) return false; var c = handCard(uid); return !c || c.key !== t.carta; }
+  function planTuto(G, t) { var c = null; G.P[1].hand.forEach(function (x) { if (x.key === t.el[0]) c = x; }); return c ? { cards: [{ uid: c.uid, site: t.el[1] }], sobre: false, chutes: [] } : RN.aiPlan(G, 1, { noise: 1.2, sinChute: true, sinSobre: true }); }
+  function leccion() { return tutoTxt() || LECCION[Math.min(st.G.turn, NT)] || ''; }
   var LECCION = [
     '', 'Siéntate, pringao. Toca una carta de tu mano y luego el sitio donde la quieres. Cuando acabes, dale a Destapar.',
     'El número azul es lo que cuesta la carta en Voltios. Lo que no gastes este turno, se pierde. Si te sobran 2, métele un chute a alguien de la mesa: 1 más de fuerza.',
@@ -228,7 +293,7 @@
     if (f && f.t === 'site') { d = SI[f.key]; return '<div class="guia"><span class="thumb ancho" style="background-image:url(img/s_' + f.key + '.jpg)"></span><div class="gt"><h4>' + esc(d.name) + '</h4><p>' + esc(d.rule) + '</p><p class="voz">Caben cuatro cartas por bando.</p><p class="ahora">En tu mano quedan encendidas las cartas que puedes bajar aquí ahora mismo.</p></div></div>'; }
     var n = mandos(snapNow()).filter(function (m) { return m.w > 0; }).length;
     return '<div class="guia"><span class="thumb cara" style="background-image:url(img/tonycara.jpg)"></span><div class="gt"><h4>' + esc(st.msg || turnoTexto()) + '</h4>' +
-      (st.chuteando ? '' : '<p class="voz habla">' + esc(LECCION[Math.min(G.turn, NT)] || '') + '</p>') +
+      (st.chuteando ? '' : '<p class="voz habla">' + esc(leccion()) + '</p>') +
       '<p class="estado">Ahora mismo mandas en ' + n + ' de 3. Necesitas 2.</p></div></div>';
   }
   function vMano() {
@@ -242,7 +307,7 @@
         marca = va ? ' vale' : ' novale'; if (va) aqui = '<span class="aqui">Ahí cuesta ' + ca + '</span>';
       }
       for (var i = 0; i < 3; i++) if (!RN.whyNot(G, 0, c.key, i, pendIn(i)) && RN.costOf(G, 0, c.key, i) <= left()) ok = true;
-      h += '<button class="carta f-' + d.fac + (st.sel === c.uid ? ' sel' : '') + (si >= 0 ? marca : (ok ? '' : ' cara')) + '" data-a="hand" data-uid="' + c.uid + '" aria-pressed="' + (st.sel === c.uid) + '">' +
+      h += '<button class="carta f-' + d.fac + (tutoPaso() && !st.pend.length ? (c.key === tutoPaso().carta ? ' tuto-esta' : ' tuto-no') : '') + (st.sel === c.uid ? ' sel' : '') + (si >= 0 ? marca : (ok ? '' : ' cara')) + '" data-a="hand" data-uid="' + c.uid + '" aria-pressed="' + (st.sel === c.uid) + '">' +
         '<span class="foto" ' + art(c.key) + '><span class="pila" title="Coste en Voltios">' + d.cost + '</span><span class="fuerza" title="Fuerza">' + d.pow + '</span></span>' +
         '<span class="nombre">' + esc(d.name) + '</span><span class="pista">' + esc(d.tag) + '</span>' + aqui + '</button>'; n++;
     });
@@ -272,18 +337,17 @@
 
   /* ---------- ventanas ---------- */
   function vReglas() {
-    return '<h2>Todas las reglas</h2><ol>' +
-      '<li>La partida es al mejor de tres mangas. En cada manga salen tres sitios nuevos y a cada uno le tocan 12 cartas al azar de las 18 de su facción.</li>' +
-      '<li>Se lleva la manga quien mande en dos de los tres sitios al acabar el turno ' + NT + '. Mandas en un sitio si tus cartas suman más fuerza que las del rival. Aquí no se extermina a nadie: se le tiene cogido.</li>' +
-      '<li>Cada turno tienes tantos Voltios como el número del turno, hasta 6. Lo que no gastes, se pierde. Robas una carta por turno.</li>' +
-      '<li>Toca una carta de tu mano y luego un sitio. Los dos bajáis a escondidas. Al destapar, primero actúan las cartas del que va ganando y luego las del otro. En cada sitio caben cuatro cartas por bando.</li>' +
-      '<li>La carta que se queda con fuerza 0, muere. Los muertos van a La Cepa, que aquí no se tira nada: por cada carta tuya que palme cobras la ración, 1 Voltio más el turno que viene. Los Orcos no entregan a sus muertos, así que por ellos no se cobra.</li>' +
-      '<li>Sobrevoltaje, una vez por partida: 2 Voltios más ahora y 2 menos el turno que viene. En el último turno no hay mañana: lo paga tu carta más fuerte de ese turno, que escupe ácido y pierde 3.</li>' +
-      '<li>Las cartas que apuntan solas van a por la más fuerte o la más floja, según diga cada una. Si hay empate, eliges tú al bajarla. Si al destapar el empate ya no existe, va a por la que toque.</li>' +
-      '<li>El chute, una vez por turno: con ' + D.TUNE.chute + ' Voltios le das 1 más de fuerza a una carta tuya que ya esté en la mesa. Se lo mete al destapar, antes de que bajen tus cartas. Para cuando te sobra el Voltio y no hay a quién bajar.</li>' +
-      '<li>La dosis: los Orcos gordos le cuestan a su dueño 1 Voltio cada turno mientras vivan. Si no hay para la dosis, revientan y salpican. Y como en el último turno ya no hay mañana, el que baje entonces entra con 4 menos de fuerza.</li>' +
-      '<li>Cada sitio tiene su norma, escrita en su letrero. Tócalo para leerla entera.</li></ol>' +
-      '<p class="nota">Si empatáis a sitios, gana quien sume más ventaja entre los tres.</p>';
+    function s(t, c, ab) { return '<details class="rg"' + (ab ? ' open' : '') + '><summary>' + t + '</summary><p>' + c + '</p></details>'; }
+    return '<h2>Todas las reglas</h2>' +
+      s('Cómo se gana', 'Hay tres sitios. Mandas en un sitio si tus cartas suman más fuerza que las del rival. Quien mande en dos de los tres al acabar el turno ' + NT + ', se lleva la manga. La partida es al mejor de tres mangas. Si empatáis a sitios, gana quien sume más ventaja.', true) +
+      s('Tu turno', 'Toca una carta de tu mano y luego un sitio. Las cartas se pagan en Voltios: cada turno tienes tantos como el número del turno, hasta 6, y lo que no gastes se pierde. Robas una carta por turno. En cada sitio caben cuatro cartas por bando.') +
+      s('Destapar', 'Los dos bajáis a escondidas y se destapa a la vez. Primero actúan las cartas del que va ganando y luego las del otro: por eso a veces tu carta llega tarde.') +
+      s('Morir y la ración', 'La carta que se queda con fuerza 0, muere. Por cada carta tuya que palme cobras la ración: 1 Voltio más el turno que viene. Los Orcos no entregan a sus muertos: por ellos no se cobra.') +
+      s('Sobrevoltaje', 'Una vez por manga: 2 Voltios más ahora y 2 menos el turno que viene. En el último turno lo paga tu carta más fuerte de ese turno, que pierde 3.') +
+      s('El chute', 'Una vez por turno: con ' + D.TUNE.chute + ' Voltios, 1 más de fuerza a una carta tuya que ya esté en la mesa. Para cuando te sobra Voltio.') +
+      s('La dosis', 'Los Orcos gordos cuestan 1 Voltio cada turno mientras vivan. Si no hay para la dosis, revientan y quitan 2 a todo su sitio. Si bajan en el último turno, entran con 4 menos.') +
+      s('Cartas que apuntan solas', 'Van a por la más fuerte o la más floja, según diga cada una. Si hay empate, eliges tú al bajarla.') +
+      s('Los sitios', 'Cada sitio tiene su norma, escrita en su letrero. Tócalo para leerla entera. En cada manga salen tres sitios nuevos y te tocan 12 cartas al azar de las 18 de tu facción.');
   }
   function vCartas() {
     var h = '<h2>Las cartas</h2>';
@@ -344,7 +408,7 @@
   function tel() { return window.innerWidth < 720; }
   function vBarraTel() {
     var P = me(), busy = !!st.play, hay = RN.snapshot(st.G).sites.some(function (s) { return s.rows[0].length; });
-    return '<div class="barra tbarra"><span class="primero">' + (st.G.first === 0 ? 'Destapas tú primero' : 'Destapa primero el rival') + '</span>' +
+    return '<div class="barra tbarra"><span class="primero ' + (st.G.first === 0 ? 'p1' : 'p2') + '"><b>' + (st.G.first === 0 ? '1º' : '2º') + '</b>' + (st.G.first === 0 ? 'Destapas tú primero' : 'Destapa primero el rival: sus cartas actúan antes') + '</span>' +
       '<div class="voltios" title="Voltios que te quedan este turno"><b>' + left() + '</b><span>Voltios</span></div>' +
       '<button class="sobre" data-a="sobre" aria-pressed="' + st.sobre + '"' + (P.sobreUsed || busy ? ' disabled' : '') + '>' + (P.sobreUsed ? 'Sobrevoltaje<br>gastado' : 'Sobrevoltaje<br>+2 Voltios') + '</button>' +
       '<button class="sobre chute" data-a="chute" aria-pressed="' + !!(st.chute || st.chuteando) + '"' + (busy || !hay ? ' disabled' : '') + '>' + (st.chute ? 'Chute puesto<br>toca y lo quitas' : 'Chute<br>' + D.TUNE.chute + ' V: +1 fuerza') + '</button>' +
@@ -378,19 +442,21 @@
   }
   function vTony() {
     var G = st.G, n = mandos(snapNow()).filter(function (m) { return m.w > 0; }).length;
-    return '<div class="ttony"><span class="thumb cara" style="background-image:url(img/tonycara.jpg)"></span><div><h2>Tony el Rata</h2><p class="voz habla">' + esc(LECCION[Math.min(G.turn, NT)] || '') + '</p>' +
+    return '<div class="ttony"><span class="thumb cara" style="background-image:url(img/tonycara.jpg)"></span><div><h2>Tony el Rata</h2><p class="voz habla">' + esc(leccion()) + '</p>' +
       '<p class="estado">' + esc(turnoTexto()) + ' Ahora mismo mandas en ' + n + ' de 3. Necesitas 2.</p></div></div>';
   }
   function vPartidaTel() {
     var G = st.G, M = mandos(snapNow()), a = 0, b = 0, mt = st.match, tn = Math.min(G.turn, NT) - (st.play && !G.over && G.turn > 1 ? 1 : 0), tira = '';
     M.forEach(function (m) { if (m.w > 0) a++; else if (m.w < 0) b++; });
     for (var q = 1; q <= NT; q++) tira += '<i class="' + (q < tn ? 'hecho' : q === tn ? 'ahora' : '') + '"></i>';
-    return '<div class="partida tel' + (st.chuteando && !st.play ? ' chuteando' : '') + '"><header class="tcab"><div class="tt"><b>Manga ' + mt.n + ' · Turno ' + tn + ' de ' + NT + '</b>' +
-      '<span class="tg">Mangas (a 2): tú ' + mt.yo + ' · rival ' + mt.el + (mt.yo === 1 && mt.el === 1 ? ' · esta decide' : '') + '</span>' +
-      '<span class="tm ' + (a > b ? 'bien' : b > a ? 'mal' : '') + '">' + (a > b ? 'Mandas tú' : b > a ? 'Tú no mandas, pringao' : a ? 'Mandáis los dos' : 'Aquí no manda nadie') + ' <small>' + a + ' a ' + b + '</small></span></div>' +
-      '<button class="tony-b" data-a="tony" aria-label="Qué dice Tony el Rata" style="background-image:url(img/tonycara.jpg)"></button><button class="flaco" data-a="menu">Menú</button></header>' +
+    return '<div class="partida tel' + (st.chuteando && !st.play ? ' chuteando' : '') + (enfocado() ? ' zoom' : '') + '"><header class="tcab">' +
+      '<button class="tony-b" data-a="tony" aria-label="Qué dice Tony el Rata" style="background-image:url(img/tonycara.jpg)"></button>' +
+      '<div class="tmarc" role="img" aria-label="Mangas ganadas: tú ' + mt.yo + ', rival ' + mt.el + '. Gana quien llegue a 2."><span class="tl yo">Tú</span><b class="yo">' + mt.yo + '</b><i>·</i><b class="el">' + mt.el + '</b><span class="tl el">Rival</span>' +
+      '<small>' + (mt.yo === 1 && mt.el === 1 ? 'Esta manga decide' : 'Mangas · a 2') + '</small></div>' +
+      '<button class="flaco" data-a="menu">Menú</button></header>' +
+      '<div class="tsub"><span class="tturno">Turno <b>' + tn + '</b> de ' + NT + '</span><span class="tm ' + (a > b ? 'bien' : b > a ? 'mal' : '') + '">' + (a > b ? 'Mandas tú' : b > a ? 'Tú no mandas, pringao' : a ? 'Mandáis los dos' : 'Aquí no manda nadie') + '</span></div>' +
       '<div class="ttira" aria-label="Turno ' + tn + ' de ' + NT + '">' + tira + '</div>' + vMesa() +
-      (st.play ? vFoco().replace('class="foco-velo"', 'class="foco-velo enlinea"') : vAvisoTel() + vMano() + vBarraTel() + vHoja()) + '</div>';
+      (st.play ? (enfocado() ? vPieCronica() : esResumen() ? vResumenTel() + vPieCronica() : vFoco().replace('class="foco-velo"', 'class="foco-velo enlinea"')) : vAvisoTel() + vMano() + vBarraTel() + vHoja()) + '</div>';
   }
   function vAvisoTel() {
     var c = !st.play && st.sel ? handCard(st.sel) : null;
@@ -399,9 +465,10 @@
       return '<div class="tsel tsitio"><div class="tst"><b>' + esc(ds.name) + '</b><span class="hace">' + reglaHtml(ds.rule) + '</span>' + (st.msg && !/^Hecho/.test(st.msg) ? '<em>' + esc(st.msg) + '</em>' : '') + '</div>' +
         '<button class="flaco" data-a="versitio" data-i="' + st.ficha.i + '">Verlo<br>en grande</button></div>';
     }
+    if (!c && !st.play && tutoTxt()) return '<div class="ttuto"><span class="ttuto-cara" style="background-image:url(img/tonycara.jpg)"></span><p>' + esc(tutoTxt()) + (st.msg ? ' <em>' + esc(st.msg) + '</em>' : '') + '</p></div>';
     if (!c) return '<p class="taviso">' + esc(st.play ? '' : (st.msg || turnoTexto())) + '</p>';
     var d = C[c.key];
-    return '<div class="tsel f-' + d.fac + '"><div class="tst"><b>' + esc(d.name) + '</b><span class="hace">' + reglaHtml(d.rule) + '</span></div>' +
+    return '<div class="tsel f-' + d.fac + '"><div class="tst"><b>' + esc(d.name) + '</b><span class="hace">' + reglaHtml(d.corta || d.rule) + '</span></div>' +
       '<button class="flaco" data-a="zoom" data-key="' + c.key + '">Verla<br>en grande</button></div>';
   }
   /* lo que está pasando, en primer plano: la carta en grande y la frase; no avanza hasta que se toca */
@@ -443,10 +510,14 @@
   }
 
   /* ---------- acciones ---------- */
-  function nueva(sigue) {
+  function nueva(sigue, tuto) {
     if (sigue) st.match.n++; else st.match = { yo: 0, el: 0, n: 1, fin: false };
-    st.G = RN.newGame({ factions: [st.fac, st.riv], seed: (Date.now() ^ (Math.random() * 1e9)) | 0, extra: st.dif === 'facil' ? [1, 0] : st.dif === 'cabron' ? [0, 1] : null });
-    st.guardado = ''; abreDiario(); var primera = !sigue;
+    if (!sigue) st.tuto = !!tuto;
+    if (tuto) { st.fac = 'C'; st.riv = 'O'; st.dif = 'facil'; }
+    st.G = tuto ? RN.newGame({ factions: ['C', 'O'], seed: 7, sites: ['tolva', 'bloque', 'zoco'],
+      mazos: [['novato', 'mudanzas', 'chato', 'veterana', 'libreta', 'sole', 'blas', 'kilo', 'buitres', 'puri', 'fiador', 'nido'], ['orquillo', 'rapero', 'saltadientes', 'madre', 'carne', 'cobrador', 'sacudidas', 'cazador', 'bidon', 'estiron', 'velatorio', 'familia']] })
+      : RN.newGame({ factions: [st.fac, st.riv], seed: (Date.now() ^ (Math.random() * 1e9)) | 0, extra: st.dif === 'facil' ? [1, 0] : st.dif === 'cabron' ? [0, 1] : null });
+    st.guardado = ''; abreDiario(); if (st.tuto) diario = null; var primera = !sigue && !st.tuto;
     st.pend = []; st.chute = null; st.chuteando = false; st.sobre = false; st.sel = null; st.ficha = null; st.msg = ''; st.play = null; st.modal = primera && tel() ? 'tony' : null; st.screen = 'partida';
   }
   function colocar(i) {
@@ -469,7 +540,7 @@
     clearTimeout(timer);
     var pl = st.play; if (!pl) return;
     if (pl.i >= pl.evs.length - 1) { finPlay(); return; }
-    pl.i++; render(); prog();
+    pl.i++; pl.largo = false; render(); prog();
   }
   function prog() { /* ya no avanza solo: espera al toque */ }
   function cierraManga() {
@@ -477,7 +548,7 @@
     G.contada = true;
     if (G.result.winner === 0) mt.yo++; else if (G.result.winner === 1) mt.el++;
     cierraDiario();
-    mt.fin = mt.yo >= 2 || mt.el >= 2 || mt.n >= 3;
+    mt.fin = mt.yo >= 2 || mt.el >= 2 || mt.n >= 3 || !!st.tuto;
   }
   function finPlay() {
     clearTimeout(timer); st.play = null; st.msg = '';
@@ -488,7 +559,8 @@
     var G = st.G, n0 = G.log.length, antes = RN.snapshot(G), pri = G.first, suerte = G.tie, ultimo = G.turn >= NT;
     var tp0 = tonyPend(), obj = tp0 && tp0.target !== undefined && ventaDe(tp0) && ventaDe(tp0).uid === tp0.target ? tp0.target : null;
     var mine = { cards: st.pend.map(function (p) { return p === tp0 && obj !== null ? { uid: p.uid, site: p.site, target: obj } : p.apunta !== undefined ? { uid: p.uid, site: p.site, target: p.apunta } : { uid: p.uid, site: p.site }; }), sobre: st.sobre, chutes: st.chute ? [st.chute] : [] };
-    var suya = st.dif === 'cabron' || st.dif === 'dificil' ? RN.aiListo(G, 1, { muestras: 6 }) : st.dif === 'facil' ? RN.aiPlan(G, 1, { noise: 1.2, sinChute: true, sinSobre: true }) : RN.aiPlan(G, 1);
+    var suya = st.tuto && TUTO[G.turn] ? planTuto(G, TUTO[G.turn]) : st.dif === 'cabron' || st.dif === 'dificil' ? RN.aiListo(G, 1, { muestras: 6 }) : st.dif === 'facil' ? RN.aiPlan(G, 1, { noise: 1.2, sinChute: true, sinSobre: true }) : RN.aiPlan(G, 1);
+    var tapadas = []; st.pend.forEach(function (p) { var hc = handCard(p.uid); if (hc) tapadas.push({ uid: p.uid, key: hc.key, site: p.site }); });
     apunta(G, mine, suya, left());
     RN.resolveTurn(G, mine, suya);
     if (diario && diario.turnos.length) diario.turnos[diario.turnos.length - 1].despues = fuerzas(RN.snapshot(G));
@@ -511,23 +583,26 @@
       if (Pm.owed) caja.push('te cobran ' + Pm.owed + ' que debías');
       if (Pm.dosis) caja.push('se ' + (Pm.dosis > 1 ? 'van ' : 'va ') + Pm.dosis + ' en dosis');
       if (caja.length) evs[evs.length - 1].text += ' Para el turno que empieza: ' + caja.join(', ') + '. Te quedan ' + Pm.voltio + '.';
+      evs[evs.length - 1].res = { nn: nn, mm: mm, got: Pm.got || 0, owed: Pm.owed || 0, dosis: Pm.dosis || 0, voltio: Pm.voltio, turno: G.turn };
     }
-    st.play = { evs: evs, i: 0 }; render(); prog();
+    st.play = { evs: evs, i: 0, tapadas: tapadas }; render(); prog();
   }
 
   app.addEventListener('click', function (ev) {
     var el = ev.target.closest('[data-a]');
     if (!el) { if (st.play && !st.modal && tel() && st.screen === 'partida') paso(); return; }
     var a = el.dataset.a;
-    if (st.play && !st.modal && tel() && ['salta', 'sigue', 'menu', 'tony', 'velo', 'cerrar'].indexOf(a) < 0) { paso(); return; }
+    if (st.play && !st.modal && tel() && ['salta', 'sigue', 'menu', 'tony', 'velo', 'cerrar', 'largo'].indexOf(a) < 0) { paso(); return; }
     if (a === 'velo') { if (ev.target !== el || st.modal === 'final') return; a = 'cerrar'; }
     if (a === 'salta') { ev.stopPropagation(); finPlay(); return; }
     if (a === 'sigue') { paso(); return; }
+    if (a === 'largo') { ev.stopPropagation(); if (st.play) st.play.largo = !st.play.largo; render(); return; }
     if (a === 'fac') { st.fac = el.dataset.f; st.riv = st.fac === 'C' ? 'O' : 'C'; }
     else if (a === 'dif') st.dif = el.dataset.d;
     else if (a === 'riv') st.riv = el.dataset.f;
     else if ((a === 'empezar' || a === 'otra') && APUNTA && mote() === null) { st.modal = 'mote'; st.trasMote = true; }
     else if (a === 'mote') { st.modal = 'mote'; st.trasMote = false; }
+    else if (a === 'tutorial') { guardalo('ratas-de-neon-tuto', '1'); nueva(false, true); }
     else if (a === 'mote-ok' || a === 'mote-no') {
       var caja = document.getElementById('mote'); guardalo('ratas-de-neon-mote', a === 'mote-ok' && caja ? caja.value.replace(/\s+/g, ' ').trim().slice(0, 20) : '');
       st.modal = null; if (st.trasMote) { st.trasMote = false; nueva(false); }
@@ -546,6 +621,7 @@
     else if (a === 'vercarta') { st.zoom = el.dataset.key; st.modal = 'carta'; }
     else if (a === 'salir') { clearTimeout(timer); st.play = null; st.modal = null; st.screen = 'inicio'; }
     else if (st.play) return;
+    else if (a === 'hand' && tutoMal(+el.dataset.uid)) { st.msg = st.pend.length ? 'Ya está puesta. Ahora, a destapar.' : 'Esa no. La que te ha dicho Tony.'; }
     else if (a === 'hand') {
       var uid = +el.dataset.uid, c = handCard(uid);
       st.chuteando = false;
@@ -557,13 +633,15 @@
     }
     else if (a === 'mini' || a === 'site' || a === 'placa') {
       var box = el.closest('.sitio'), i = +box.dataset.i;
-      if (st.sel) colocar(i);
+      if (st.sel && tutoPaso() && i !== tutoPaso().sitio) st.msg = 'Ahí no. Donde te ha dicho Tony.';
+      else if (st.sel) colocar(i);
       else if (a === 'mini' && el.dataset.pend) { st.pend = st.pend.filter(function (p) { return p.uid !== +el.dataset.uid; }); st.msg = 'De vuelta a la mano.'; st.ficha = null; while (left() < 0 && st.pend.length) st.pend.pop(); }
       else if (a === 'mini' && st.chuteando && el.closest('.fila.mia')) { st.chute = +el.dataset.uid; st.chuteando = false; st.ficha = null; st.msg = 'Chute para ' + C[el.dataset.key].name + ': 1 más de fuerza al destapar. Si te arrepientes, dale otra vez al botón del chute.'; }
       else if (a === 'mini') { st.zoom = el.dataset.key; st.modal = 'carta'; }
       else st.ficha = (st.ficha && st.ficha.t === 'site' && st.ficha.i === i) ? null : { t: 'site', key: st.G.sites[i].key, i: i };
     }
     else if (a === 'vende') { var tpv = tonyPend(); if (tpv) { tpv.target = +el.dataset.uid; var vv = ventaDe(tpv); st.msg = vv ? 'Apuntado: Tony vende a ' + C[vv.key].name + '.' : ''; } }
+    else if ((a === 'chute' || a === 'sobre') && tutoPaso() && !(a === 'chute' && tutoPaso().chute)) { st.msg = 'Eso luego. Ahora, lo que te ha dicho Tony.'; }
     else if (a === 'chute') {
       st.sel = null; st.ficha = null;
       if (st.chute) { st.chute = null; st.chuteando = false; st.msg = 'Chute quitado. Te vuelven los ' + D.TUNE.chute + ' Voltios.'; }
@@ -573,7 +651,8 @@
     }
     else if (a === 'sobre') { st.sobre = !st.sobre; if (left() < 0 && st.chute) st.chute = null; while (left() < 0 && st.pend.length) st.pend.pop(); st.msg = st.sobre ? 'Sobrevoltaje puesto: 2 Voltios más ahora. Mañana lo pagas.' : ''; st.ficha = null; }
     else if (a === 'destapar') {
-      if (!st.pend.length && !st.chute) { st.sel = null; st.ficha = null; st.chuteando = false; st.modal = 'pasar'; }
+      if (tutoPaso() && !st.pend.length) { st.msg = 'Primero baja la carta que te ha dicho Tony.'; }
+      else if (!st.pend.length && !st.chute) { st.sel = null; st.ficha = null; st.chuteando = false; st.modal = 'pasar'; }
       else { destapar(); return; }
     }
     else if (a === 'pasa-si') { st.modal = null; destapar(); return; }
@@ -596,7 +675,7 @@
   function recuerda() {
     if (recuerda.quieto) return;
     var txt = '';
-    try { var d = guardar(); d.diario = diario; d.guardado = st.guardado; d.t = Date.now(); if (st.play) d.play = { i: st.play.i, evs: st.play.evs }; txt = JSON.stringify(d); window.localStorage.setItem(LLAVE, txt); } catch (e) {}
+    try { var d = guardar(); d.diario = diario; d.guardado = st.guardado; d.t = Date.now(); if (st.play) d.play = { i: st.play.i, evs: st.play.evs, tapadas: st.play.tapadas || [] }; txt = JSON.stringify(d); window.localStorage.setItem(LLAVE, txt); } catch (e) {}
     /* a la nube solo cuando cambia algo de verdad: turno, manga, pantalla o fin */
     var marca = st.screen + '|' + (st.G ? st.G.turn + '|' + st.G.over + '|' + st.match.n + '|' + st.match.yo + '|' + st.match.el : '') + '|' + st.dif + st.fac + st.riv + (st.play ? '|leyendo' : '');
     if (!txt || marca === recuerda.marca || !recuerda.listo) return;
@@ -627,7 +706,7 @@
     if (d.fac) st.fac = d.fac; if (d.riv) st.riv = d.riv; if (d.dif && DIF[d.dif]) st.dif = d.dif;
     /* una partida guardada con las reglas de la versión anterior no se puede seguir: se vuelve al inicio */
     if (d.v === 3 && d.G && d.screen === 'partida') { st.G = d.G; st.screen = 'partida'; if (d.match) st.match = d.match; if (d.final) st.modal = 'final'; if (d.diario) diario = d.diario; st.guardado = d.guardado || '';
-      if (d.play && d.play.evs && d.play.evs.length && d.play.evs[Math.min(d.play.i || 0, d.play.evs.length - 1)].snap) { st.play = { evs: d.play.evs, i: Math.min(d.play.i || 0, d.play.evs.length - 1) }; st.modal = null; } }
+      if (d.play && d.play.evs && d.play.evs.length && d.play.evs[Math.min(d.play.i || 0, d.play.evs.length - 1)].snap) { st.play = { evs: d.play.evs, i: Math.min(d.play.i || 0, d.play.evs.length - 1), tapadas: d.play.tapadas || [] }; st.modal = null; } }
     try { render(); }
     catch (e) { /* una partida guardada que esta versión ya no entiende: se tira y se vuelve al inicio */
       recuerda.quieto = true; try { window.localStorage.removeItem(LLAVE); } catch (e2) {}
