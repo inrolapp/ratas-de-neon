@@ -135,7 +135,7 @@
     d.turnos.forEach(function (t, i) { if (t.despues === undefined) t.despues = null; });
     d.gana = G.result.winner === 0 ? 'yo' : G.result.winner === 1 ? 'rival' : 'empate';
     d.cronica = G.log.map(function (e) { return 'T' + e.turn + ' ' + (e.who === 0 ? 'yo' : e.who === 1 ? 'rival' : 'torre') + ': ' + e.text.slice(0, 220); }).join('\n'); d.final = fuerzas(RN.snapshot(G)); d.muertes = G.deaths;
-    if (APUNTA) envia(d);
+    if (APUNTA && mote() !== null) envia(d);   /* solo quien ya ha visto el aviso y la pregunta del mote */
     st.guardado = 'guardando';
     base().then(function (db) { if (!db) throw new Error('sin base de datos'); return db.doc('partidas/' + d.id).set(d).catch(function (e) { var corto = JSON.parse(JSON.stringify(d)); corto.cronica = ''; corto.aviso = 'sin crónica: ' + String((e && e.message) || e).slice(0, 80); return db.doc('partidas/' + d.id).set(corto); }); })
       .then(function () { st.guardado = 'ok'; if (st.modal === 'final') render(); })
@@ -372,7 +372,7 @@
       '<div class="tmenu"><button class="flaco" data-a="tony">Qué dice Tony</button><button class="flaco" data-a="cronica">Crónica de la manga</button><button class="flaco" data-a="reglas">Todas las reglas</button><button class="flaco" data-a="salir">Salir al inicio</button></div>';
   }
   function vMote() {
-    return '<h2>¿Cómo te llaman?</h2><p class="regla-p">Un mote, para saber de quién es cada partida. Si no quieres, déjalo en blanco. Solo te lo pregunto esta vez.</p>' +
+    return '<h2>¿Cómo te llaman?</h2><p class="regla-p">Esta versión de prueba apunta tus partidas, sin nombres, para afinar el juego. Si quieres, pon un mote para saber de quién es cada una; si no, déjalo en blanco. Solo te lo pregunto esta vez.</p>' +
       '<input id="mote" class="mote-caja" type="text" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="Tu mote" value="' + esc(mote() || '') + '">' +
       '<div class="fila-botones"><button class="gordo" data-a="mote-ok">Vale, a jugar</button><button class="flaco" data-a="mote-no">Sin mote</button></div>';
   }
@@ -526,7 +526,7 @@
     if (a === 'fac') { st.fac = el.dataset.f; st.riv = st.fac === 'C' ? 'O' : 'C'; }
     else if (a === 'dif') st.dif = el.dataset.d;
     else if (a === 'riv') st.riv = el.dataset.f;
-    else if (a === 'empezar' && APUNTA && mote() === null) { st.modal = 'mote'; st.trasMote = true; }
+    else if ((a === 'empezar' || a === 'otra') && APUNTA && mote() === null) { st.modal = 'mote'; st.trasMote = true; }
     else if (a === 'mote') { st.modal = 'mote'; st.trasMote = false; }
     else if (a === 'mote-ok' || a === 'mote-no') {
       var caja = document.getElementById('mote'); guardalo('ratas-de-neon-mote', a === 'mote-ok' && caja ? caja.value.replace(/\s+/g, ' ').trim().slice(0, 20) : '');
