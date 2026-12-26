@@ -544,3 +544,25 @@ details.rg { border: 1px solid var(--linea); background: var(--chapa); margin: 6
 
 /* apodos largos en la carta pequeña: letra un punto más estrecha para que quepan */
 .mini span.lg { letter-spacing: -.04em; font-size: 9.5px; } @media (min-width: 720px) { .mini span.lg { font-size: 13.5px; } }
+
+/* ---------- la jugada paso a paso sin zoom (26-12, 21:50): mesa entera, una tarjeta corta y botones grandes ---------- */
+.tpaso { display: flex; flex-direction: column; gap: 6px; padding: 4px 8px 9px; }
+.tpaso .relato { margin-top: 0; min-height: 86px; padding: 7px 10px 8px; }
+.tpaso .relato b { font-size: 21px; } .tpaso .relato p { font-size: 16px; line-height: 1.16; }
+.tpaso .relato p.mas { font-size: 14px; font-weight: 600; color: #4a4458; margin-top: 4px; padding-top: 4px; border-top: 1px dashed #b9ae93; } .tpaso .relato p.mas + p.mas { border-top: 0; padding-top: 0; margin-top: 3px; }
+.tpaso .relato p.largo { font-family: var(--maquina); font-size: 14px; font-weight: 400; line-height: 1.28; }
+.tpaso .relato .rpie, .tpaso .tres .rpie { margin-top: 4px; } .tpaso .lupa { padding: 3px 7px 3px 6px; font-size: 12px; }
+.tpaso .tres { margin: 0; padding: 8px 10px; } .tpaso .tres .tg-l { max-height: 24vh; margin-top: 4px; } .tpaso .tres .tg-l li { background: #d9d0b8; font-size: 13.5px; }
+.tp-bot { display: flex; gap: 8px; }
+.tp-bot .gordo { flex: 1 1 0; min-height: 56px; padding: 8px 6px; font: 400 21px/1.04 var(--titulo); text-transform: uppercase; letter-spacing: .02em; background: var(--rosa); color: #110f1c; border: 0; }
+.tp-bot .gordo.salta { flex: 0 1 42%; font-size: 17px; background: var(--chapa2); color: var(--texto); border: 2px solid var(--ambar); box-shadow: none; }
+.tp-tony { margin: 0; padding: 6px 10px; background: var(--papel); color: var(--tinta); border-left: 6px solid var(--ambar); font: 600 15px/1.2 var(--ui); }
+.tpaso .tpie-n { font-size: 12px; font-weight: 600; color: var(--tenue); text-align: center; }
+.tel.viendo .placa > p, .tel.viendo .placa .manda { display: none; }
+.tel.viendo .sitio.foco { box-shadow: 0 0 0 2px var(--ambar), 0 0 18px rgba(255,181,74,.5); }
+.tel.viendo.consitio .sitio:not(.foco) { opacity: .62; }
+
+/* la carta que actúa en este paso tiembla un momento, para seguir el hilo */
+@keyframes tiembla { 0%, 100% { transform: translateX(0) rotate(0); } 12% { transform: translateX(-5px) rotate(-5deg); } 26% { transform: translateX(5px) rotate(5deg); } 40% { transform: translateX(-4px) rotate(-4deg); } 54% { transform: translateX(4px) rotate(4deg); } 68% { transform: translateX(-2px) rotate(-2deg); } 84% { transform: translateX(2px) rotate(1deg); } }
+.mini.actua { animation: tiembla .5s ease-in-out 2; z-index: 3; box-shadow: 0 0 0 3px #fff, 0 0 16px rgba(255,255,255,.85); }
+@media (prefers-reduced-motion: reduce) { .mini.actua { animation: none; } }

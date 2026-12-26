@@ -1,4 +1,4 @@
-/* Ratas de Neón, el juego de cartas. Prototipo 0.10: cartas, sitios y textos.
+/* Ratas de Neón, el juego de cartas. Prototipo 0.11: cartas, sitios y textos.
    Todo lo de este archivo es propuesta de trabajo: números y textos se cambian aquí. */
 (function (root) {
   var CARDS = {
