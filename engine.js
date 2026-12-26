@@ -82,9 +82,25 @@
         .replace(/El turno siguiente, el rival tiene (\d+ Voltios?) menos\./g, 'El turno siguiente: −$1 para el rival.');
     }).join('\n');
   }
+  /* el otro bando (el jugador 1, visto por la persona) se llama por su facción: «los Orcos». Si los dos llevan la misma, «los otros Orcos» */
+  function rivalNom(S) { var a = S.P[0].fac, b = S.P[1].fac; return (a === b ? 'los otros ' : 'los ') + D.FACTIONS[b].name; }
+  function bando(t, R) {
+    var Rm = R.charAt(0).toUpperCase() + R.slice(1);
+    return t.split('\n').map(function (l) {
+      return l
+        .replace(/para el rival el turno siguiente: La Cepa le paga/g, 'para ' + R + ' el turno siguiente: La Cepa les paga')
+        .replace(/^El rival roba /, Rm + ' roban ')
+        .replace(/El rival manda en /g, Rm + ' mandan en ')
+        .replace(/ manda el rival/g, ' mandan ' + R)
+        .replace(/ tiene el rival/g, ' tienen ' + R)
+        .replace(/el rival ya tiene /g, R + ' ya tienen ')
+        .replace(/al rival aún no se le ha muerto/g, 'a ' + R + ' aún no se les ha muerto')
+        .replace(/del rival/g, 'de ' + R).replace(/al rival/g, 'a ' + R).replace(/El rival/g, Rm).replace(/el rival/g, R);
+    }).join('\n');
+  }
   function ev(S, who, site, text, hl, kind, key, corto) {
     if (S.quiet) return;
-    S.log.push({ turn: S.turn, who: who, site: site, text: D.apoda(text), hl: hl || [], kind: kind || '', key: key || '', corto: corto ? signo(D.apoda(corto)) : '', snap: snapshot(S) });
+    S.log.push({ turn: S.turn, who: who, site: site, text: D.apoda(text), hl: hl || [], kind: kind || '', key: key || '', corto: corto ? bando(signo(D.apoda(corto)), rivalNom(S)) : '', snap: snapshot(S) });
     if (S._mud && S._mud.length) {
       var ms = S._mud; S._mud = null;
       for (var q = 0; q < ms.length; q++) if (ms[q].c.site >= 0) ev(S, ms[q].c.o, ms[q].c.site, nm(ms[q].c) + ' cobra el porte de la mudanza de ' + ms[q].de + ': 2 más de fuerza.', [ms[q].c.uid], '', ms[q].c.key, nm(ms[q].c) + ' gana 2 de fuerza: ' + ms[q].de + ' ha cambiado de sitio.');
@@ -374,7 +390,7 @@
       var P = S.P[p];
       if (plans[p].sobre && !P.sobreUsed) {
         P.sobreUsed = true; P.sobreNow = true; P.voltio += 2;
-        ev(S, p, -1, 'SOBREVOLTAJE. Dos Voltios de más por la vena. Los ojos, rojos. La boca, a pila.', [], '', '', (p === 0 ? 'Sobrevoltaje: +2 Voltios para ti este turno. ' + (S.turn < S.maxTurn ? 'El turno siguiente: −2 Voltios.' : 'Es el último turno: lo paga con −3 de fuerza tu carta más fuerte de las que bajes ahora.') : 'Sobrevoltaje del rival: +2 Voltios para él este turno. ' + (S.turn < S.maxTurn ? 'El turno siguiente: −2 Voltios.' : 'Es el último turno: lo paga con −3 de fuerza su carta más fuerte de las que baje ahora.')));
+        ev(S, p, -1, 'SOBREVOLTAJE. Dos Voltios de más por la vena. Los ojos, rojos. La boca, a pila.', [], '', '', (p === 0 ? 'Sobrevoltaje: +2 Voltios para ti este turno. ' + (S.turn < S.maxTurn ? 'El turno siguiente: −2 Voltios.' : 'Es el último turno: lo paga con −3 de fuerza tu carta más fuerte de las que bajes ahora.') : 'Sobrevoltaje del rival: +2 Voltios este turno. ' + (S.turn < S.maxTurn ? 'El turno siguiente: −2 Voltios.' : 'Es el último turno: lo paga con −3 de fuerza su carta más fuerte de las que bajen ahora.')));
       }
     }
     for (var o = 0; o < 2; o++) {
@@ -424,7 +440,7 @@
       else {
         var mine = ownBoard(S, p).filter(function (x) { return x.turn === S.turn; });
         var t = strongest(S, mine);
-        if (t && damage(S, t, 3, null, 'acido')) { ev(S, p, t.site, 'No hay mañana para pagar el sobrevoltaje. Lo paga ' + nm(t) + ': escupe ácido y pierde 3 de fuerza.', [t.uid], '', '', nm(t) + ': −3 de fuerza. ' + (p === 0 ? 'Así pagas el sobrevoltaje en el último turno: le toca a tu carta más fuerte de las que has bajado ahora.' : 'Así paga el rival su sobrevoltaje en el último turno: le toca a su carta más fuerte de las que ha bajado ahora.')); reap(S); }
+        if (t && damage(S, t, 3, null, 'acido')) { ev(S, p, t.site, 'No hay mañana para pagar el sobrevoltaje. Lo paga ' + nm(t) + ': escupe ácido y pierde 3 de fuerza.', [t.uid], '', '', nm(t) + ': −3 de fuerza. ' + (p === 0 ? 'Así pagas el sobrevoltaje en el último turno: le toca a tu carta más fuerte de las que has bajado ahora.' : 'Así se paga el sobrevoltaje del rival en el último turno: le toca a su carta más fuerte de las que han bajado ahora.')); reap(S); }
       }
       Q.sobreNow = false;
     }
