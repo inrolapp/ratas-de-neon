@@ -478,3 +478,12 @@ details.rg { border: 1px solid var(--linea); background: var(--chapa); margin: 6
 .tel .placa .relato p.mas + p.mas { border-top: 0; padding-top: 0; margin-top: 4px; }
 .relato .cn { display: inline; font-family: var(--ui); font-size: inherit; font-weight: 800; text-transform: none; color: var(--tinta); margin: 0; }
 .tpie small { display: block; font-size: 12px; font-weight: 600; opacity: .8; }
+
+/* ---------- puesta al día: fecha de la última actualización y lo que ha cambiado ---------- */
+.aldia { font-size: 13px; font-family: var(--maquina); margin: 14px 0 0; }
+.aldia .enlace { text-align: left; line-height: 1.5; }
+.aldia .nuevo { display: inline-block; background: var(--rosa, #ff3d9a); color: #110f1c; font-family: inherit; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 1px 6px; border-radius: 3px; margin-right: 4px; text-decoration: none; }
+.nov-fecha { font-family: var(--maquina); font-size: 13px; color: var(--voltio); text-transform: uppercase; letter-spacing: .04em; margin: 6px 0 8px; }
+.nov { margin: 0 0 6px; padding-left: 1.1em; }
+.nov li { margin: 0 0 10px; line-height: 1.4; }
+.nov li b { color: #fff; }
