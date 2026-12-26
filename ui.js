@@ -11,9 +11,13 @@
   /* página pública: cada manga terminada se apunta, sin nombres, en la dirección RN_APUNTA */
   var APUNTA = window.RN_APUNTA || null;
   /* la versión y lo que ha cambiado en cada una, lo último arriba: se enseña desde la pantalla de inicio */
-  var VERSION = '0.7';
+  var VERSION = '0.8';
   var NOVEDADES = [
-    { v: '0.7', cuando: '26 de diciembre · 21:15', que: [
+    { v: '0.8', cuando: '26 de diciembre · 21:20', que: [
+      ['El turno, de un vistazo', 'Al pulsar Jugar ves de golpe cómo queda la mesa: qué cartas han entrado, quién gana o pierde fuerza, quién palma y por qué.'],
+      ['La explicación, si la quieres', 'Desde ahí eliges: verlo paso a paso o saltar la explicación. Los dos botones son grandes y están siempre abajo.']
+    ] },
+    { v: '0.7', cuando: '26 de diciembre · 21:05', que: [
       ['Tutorial paso a paso', 'Pensado para quien no ha jugado nunca a algo así: Tony explica una cosa cada vez y te señala dónde tocar.'],
       ['La primera vez, el tutorial por delante', 'Al abrir el juego por primera vez te lo ofrece nada más entrar.'],
       ['«Jugar» en vez de «Destapar»', 'El botón del turno se llama ahora Jugar, y las cartas dicen «Al entrar» en lugar de «Al destaparse».']
@@ -178,11 +182,11 @@
      y la que cambia de fuerza enseña cuánto */
   /* durante la crónica: tus cartas de este turno que aún no se han destapado siguen a la vista en su sitio */
   function tapadasEn(i) {
-    var pl = st.play, out = []; if (!pl || !pl.tapadas) return out;
+    var pl = st.play, out = []; if (!pl || !pl.tapadas || pl.evs[pl.i].kind === 'golpe') return out;
     pl.tapadas.forEach(function (t) {
       if (t.site !== i) return; var vista = false;
       for (var j = 0; j <= pl.i && j < pl.evs.length && !vista; j++) {
-        var e = pl.evs[j];
+        var e = pl.evs[j]; if (e.kind === 'golpe') continue;
         if (e.kind !== 'orden' && e.who === 0 && e.key === t.key) vista = true;
         else if (e.snap && e.snap.sites) e.snap.sites.forEach(function (s) { s.rows[0].forEach(function (c) { if (c.uid === t.uid) vista = true; }); });
       }
@@ -242,15 +246,32 @@
       (largo ? '<p class="largo">' + esc(e.text) + '</p>' : '<p>' + (tutoOn() ? (nn > mm ? 'Vas por delante: mandas en ' + nn + (nn === 1 ? ' sitio' : ' sitios') + ' y el rival en ' + mm + '.' : mm > nn ? 'Vas por detrás: el rival manda en ' + mm + (mm === 1 ? ' sitio' : ' sitios') + ' y tú en ' + nn + '. Quedan turnos.' : 'Vais empatados a sitios.') : P[(r.turno || 0) % P.length]) + '</p><div class="rchips">' + chips + '</div>') +
       '<div class="rpie">' + lupa() + '</div></div></div>';
   }
+  function esGolpe() { var pl = st.play; return !!(pl && tel() && pl.evs[pl.i] && pl.evs[pl.i].kind === 'golpe'); }
+  /* nada más jugar el turno: cómo ha quedado la mesa y qué ha pasado, todo de una vez */
+  function vGolpeTel() {
+    var e = st.play.evs[st.play.i], r = e.res, h = '';
+    e.lineas.forEach(function (l) {
+      h += '<li class="q' + (l.q === 0 ? 0 : l.q === 1 ? 1 : 2) + ' ' + l.t + '">' + (l.k && C[l.k] ? '<span class="th" ' + art(l.k) + '></span>' : '<span class="th sin"></span>') +
+        '<span>' + (l.t === 'baja' ? '<b>' + (l.q === 0 ? 'Tú bajas' : 'El rival baja') + '</b> ' + esc(l.txt) : esc(l.txt)) + '</span></li>';
+    });
+    var tit = r.nn > r.mm ? 'Mandas tú' : r.mm > r.nn ? 'Tú no mandas, pringao' : r.nn ? 'Mandáis los dos' : 'Aquí no manda nadie';
+    var chips = r.ultimo ? '' : '<span class="rchip v">' + r.voltio + (r.voltio === 1 ? ' Voltio' : ' Voltios') + ' el turno siguiente</span>' + (r.got ? '<span class="rchip mas">+' + r.got + ' extra</span>' : '') + (r.owed ? '<span class="rchip menos">−' + r.owed + ' que debías</span>' : '') + (r.dosis ? '<span class="rchip menos">−' + r.dosis + ' en dosis</span>' : '');
+    return '<div class="tgolpe"><div class="tg-cab"><b>Turno ' + r.turnoJugado + ': así queda</b><span>' + (e.pri === 0 ? 'Has jugado tú primero' : 'Ha jugado primero el rival') + '</span></div>' +
+      '<ul class="tg-l">' + h + '</ul>' +
+      '<div class="tg-res ' + (r.nn > r.mm ? 'bueno' : r.mm > r.nn ? 'malo' : '') + '"><b>' + tit + ' <i>' + r.nn + ' a ' + r.mm + '</i></b>' + chips + '</div>' +
+      '<div class="tg-bot"><button class="gordo" data-a="sigue">Verlo paso a paso</button><button class="gordo salta" data-a="salta">Saltar explicación</button></div></div>';
+  }
   function vPieCronica() {
     var pl = st.play;
-    if (tutoOn()) { var Tv = TUTO[turnoVisto()], v = Tv && pl.i <= 1 ? Tv.viendo : ''; return '<div class="tpie ttpie">' + (v ? '<p>' + esc(v) + '</p>' : '') + '<button class="gordo tsigue" data-a="sigue">Seguir</button></div>'; }
-    return '<div class="tpie" data-a="sigue" role="button" tabindex="0"><span>' + (pl.i + 1) + ' de ' + pl.evs.length + ' · toca para seguir<small>Toca una carta para verla</small></span><span class="tpie-b"><button data-a="salta">Saltar</button></span></div>';
+    if (tutoOn()) { var Tv = TUTO[turnoVisto()], v = Tv && pl.i <= 2 ? Tv.viendo : ''; return '<div class="tpie ttpie">' + (v ? '<p>' + esc(v) + '</p>' : '') + '<button class="gordo tsigue" data-a="sigue">Seguir</button></div>'; }
+    var hay = pl.evs[0].kind === 'golpe', np = hay ? pl.i - 1 : pl.i + 1, nt = hay ? pl.evs.length - 2 : pl.evs.length;
+    return '<div class="tpie tpie2"><span class="tpie-n">Paso ' + np + ' de ' + nt + (enfocado() ? ' · toca una carta para verla' : '') + '</span><div class="tpie-bb"><button class="gordo" data-a="sigue">Seguir</button><button class="gordo salta" data-a="salta">Saltar explicación</button></div></div>';
   }
   function vMesa() {
     var G = st.G, pl = st.play, snap = snapNow(), hl = pl ? pl.evs[pl.i].hl : [], foco = pl ? pl.evs[pl.i].site : -1, M = mandos(snap);
     var sel = !pl && st.sel ? handCard(st.sel) : null, h = '<main class="mesa"' + (enfocado() ? ' style="grid-template-columns:' + [0, 1, 2].map(function (q) { return q === foco ? 'minmax(0,6.5fr)' : 'minmax(0,1fr)'; }).join(' ') + '"' : '') + '>';
-    var previo = pl && pl.i > 0 && pl.evs[pl.i - 1].snap ? pl.evs[pl.i - 1].snap : null, vivas = {}, fAntes = {};
+    var ea = pl ? pl.evs[pl.i] : null, ep = pl && pl.i > 0 ? pl.evs[pl.i - 1] : null;
+    var previo = (ea && ea.kind === 'golpe' ? ea.antes : ep ? (ep.kind === 'golpe' ? ep.antes : ep.snap) : null) || null, vivas = {}, fAntes = {};
     if (previo) { snap.sites.forEach(function (s) { s.rows.forEach(function (r) { r.forEach(function (c) { vivas[c.uid] = 1; }); }); }); previo.sites.forEach(function (s) { s.rows.forEach(function (r) { r.forEach(function (c) { fAntes[c.uid] = c.p; }); }); }); }
     snap.sites.forEach(function (s, i) {
       var key = G.sites[i].key, d = SI[key], m = M[i];
@@ -579,7 +600,7 @@
       '<button class="flaco" data-a="menu">Menú</button></header>' +
       '<div class="tsub"><span class="tturno">Turno <b>' + tn + '</b> de ' + NT + '</span><span class="tm ' + (a > b ? 'bien' : b > a ? 'mal' : '') + '">' + (a > b ? 'Mandas tú' : b > a ? 'Tú no mandas, pringao' : a ? 'Mandáis los dos' : 'Aquí no manda nadie') + '</span></div>' +
       '<div class="ttira" aria-label="Turno ' + tn + ' de ' + NT + '">' + tira + '</div>' + vMesa() +
-      (st.play ? (enfocado() ? vPieCronica() : esResumen() ? vResumenTel() + vPieCronica() : vFoco().replace('class="foco-velo"', 'class="foco-velo enlinea"')) : vAvisoTel() + vMano() + vBarraTel() + vHoja()) + '</div>';
+      (st.play ? (esGolpe() ? vGolpeTel() : enfocado() ? vPieCronica() : esResumen() ? vResumenTel() + vPieCronica() : vFoco().replace('class="foco-velo"', 'class="foco-velo enlinea"')) : vAvisoTel() + vMano() + vBarraTel() + vHoja()) + '</div>';
   }
   function vAvisoTel() {
     if (tg()) return vTutoCaja();
@@ -683,8 +704,10 @@
   function paso() {
     clearTimeout(timer);
     var pl = st.play; if (!pl) return;
-    if (pl.i >= pl.evs.length - 1) { finPlay(); return; }
-    pl.i++; pl.largo = false; render(); prog();
+    var n = pl.i + 1, hay = pl.evs[0].kind === 'golpe';
+    while (n < pl.evs.length && (pl.evs[n].kind === 'golpe' || (pl.evs[n].kind === 'orden' && hay && tel()))) n++;
+    if (n >= pl.evs.length) { finPlay(); return; }
+    pl.i = n; pl.largo = false; render(); prog();
   }
   function prog() { /* ya no avanza solo: espera al toque */ }
   function cierraManga() {
@@ -714,27 +737,47 @@
     evs.unshift({ who: pri, site: -1, hl: [], kind: 'orden', key: '', snap: antes,
       text: suerte ? (pri === 0 ? 'Vais empatados, se echa a suertes y juegas tú primero.' : 'Vais empatados, se echa a suertes y juega primero el rival.')
         : (pri === 0 ? 'Juegas tú primero, que vas por delante. Tus cartas actúan antes que las suyas.' : 'Juega primero el rival, que va por delante. Sus cartas actúan antes que las tuyas.') });
+    var L = evs.slice(1), fin = RN.snapshot(G), nn = 0, mm = 0, Pm = G.P[0], turnoJugado = ultimo ? NT : G.turn - 1;
+    st.play = { evs: [{ snap: fin }], i: 0 }; mandos(fin).forEach(function (m) { if (m.w > 0) nn++; else if (m.w < 0) mm++; });
     if (!ultimo) {
-      var fin = RN.snapshot(G), nn = 0, mm = 0;
-      st.play = { evs: [{ snap: fin }], i: 0 }; mandos(fin).forEach(function (m) { if (m.w > 0) nn++; else if (m.w < 0) mm++; });
       evs.push({ who: -1, site: -1, hl: [], kind: 'resumen', key: '', snap: fin,
         text: nn > mm ? (nn >= 2 ? 'Mandas tú: ' + nn + ' a ' + mm + '. Si acaba así, la manga es tuya. No te confíes.' : 'Mandas tú, pero por los pelos: 1 a 0. Te falta un sitio para llevártela.')
           : mm > nn ? (mm >= 2 ? 'Tú no mandas, pringao: ' + nn + ' a ' + mm + '. Si acaba así, la manga es suya. Espabila.' : 'Tú no mandas, pringao: 0 a 1. Al rival aún le falta un sitio, así que espabila.')
           : nn ? 'Mandáis los dos: ' + nn + ' a ' + mm + '. El sitio que queda decide.' : 'Aquí no manda nadie todavía. A ver quién se anima.' });
       /* lo que se cobra y lo que se paga al empezar el turno siguiente, dicho bien claro */
-      var Pm = G.P[0], caja = [];
+      var caja = [];
       if (Pm.got) caja.push('cobras ' + Pm.got + (Pm.got === 1 ? ' Voltio extra' : ' Voltios extra'));
       if (Pm.owed) caja.push('te cobran ' + Pm.owed + ' que debías');
       if (Pm.dosis) caja.push('se ' + (Pm.dosis > 1 ? 'van ' : 'va ') + Pm.dosis + ' en dosis');
       if (caja.length) evs[evs.length - 1].text += ' Para el turno que empieza: ' + caja.join(', ') + '. Te quedan ' + Pm.voltio + '.';
       evs[evs.length - 1].res = { nn: nn, mm: mm, got: Pm.got || 0, owed: Pm.owed || 0, dosis: Pm.dosis || 0, voltio: Pm.voltio, turno: G.turn };
     }
-    st.play = { evs: evs, i: st.tuto && evs.length > 2 ? 1 : 0, tapadas: tapadas }; st.tp = 0; render(); prog();
+    /* la vista de golpe: la mesa como ha quedado, con lo que ha cambiado marcado, y una línea por cada cosa que ha pasado */
+    var estaban = {}, nuevas = [], lineas = [];
+    antes.sites.forEach(function (s) { s.rows.forEach(function (r) { r.forEach(function (c) { estaban[c.uid] = 1; }); }); });
+    fin.sites.forEach(function (s) { s.rows.forEach(function (r) { r.forEach(function (c) { if (!estaban[c.uid]) nuevas.push(c.uid); }); }); });
+    var bajan = [[], []];
+    L.forEach(function (e) { if (e.kind === 'baja' && e.key && C[e.key] && (e.who === 0 || e.who === 1)) bajan[e.who].push(e.key); });
+    [pri, 1 - pri].forEach(function (q) {
+      var ns = bajan[q].map(function (k) { return C[k].name; });
+      if (ns.length) lineas.push({ q: q, k: bajan[q][0], t: 'baja', txt: ns.length > 1 ? ns.slice(0, -1).join(', ') + ' y ' + ns[ns.length - 1] : ns[0] });
+    });
+    L.forEach(function (e) {
+      var d = e.key ? C[e.key] : null, c1 = String(e.corto || primera(e.text)).split('\n')[0];
+      if ((e.kind === 'baja' && d) || /^La Picadora abre los rodillos/.test(c1)) return;
+      else if (e.kind === 'muerte' && d) lineas.push({ q: e.who, k: e.key, t: 'muerte', txt: d.name + ' palma. ' + c1 });
+      else if (e.kind === 'veto' && d) lineas.push({ q: e.who, k: e.key, t: 'veto', txt: d.name + ' no baja. ' + c1 });
+      else lineas.push({ q: e.who, k: e.key || '', t: 'x', txt: c1 });
+    });
+    evs.unshift({ who: -1, site: -1, hl: nuevas, kind: 'golpe', key: '', snap: fin, antes: antes, pri: pri, lineas: lineas,
+      text: lineas.map(function (l) { return l.txt; }).join(' '),
+      res: { nn: nn, mm: mm, got: Pm.got || 0, owed: Pm.owed || 0, dosis: Pm.dosis || 0, voltio: Pm.voltio, ultimo: ultimo, turnoJugado: turnoJugado } });
+    st.play = { evs: evs, i: st.tuto ? Math.min(2, evs.length - 1) : tel() ? 0 : 1, tapadas: tapadas }; st.tp = 0; render(); prog();
   }
 
   app.addEventListener('click', function (ev) {
     var el = ev.target.closest('[data-a]');
-    if (!el) { if (st.play && !st.modal && tel() && st.screen === 'partida') paso(); return; }
+    if (!el) { if (st.play && !st.modal && tel() && st.screen === 'partida' && !esGolpe()) paso(); return; }
     var a = el.dataset.a;
     /* tutorial: en cada paso solo responde lo que señala Tony */
     if (tutoOn() && !st.modal && !st.G.over && a !== 'menu' && a !== 'salir') {
@@ -751,7 +794,7 @@
         return;
       }
     }
-    if (st.play && !st.modal && tel() && ['salta', 'sigue', 'menu', 'tony', 'velo', 'cerrar', 'largo', 'mini'].indexOf(a) < 0) { paso(); return; }
+    if (st.play && !st.modal && tel() && ['salta', 'sigue', 'menu', 'tony', 'velo', 'cerrar', 'largo', 'mini'].indexOf(a) < 0) { if (!esGolpe()) paso(); return; }
     if (a === 'velo') { if (ev.target !== el || st.modal === 'final') return; a = 'cerrar'; }
     if (a === 'salta') { ev.stopPropagation(); finPlay(); return; }
     if (a === 'sigue') { paso(); return; }
