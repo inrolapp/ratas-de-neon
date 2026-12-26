@@ -582,3 +582,11 @@ details.rg { border: 1px solid var(--linea); background: var(--chapa); margin: 6
 .tp-bot .gordo.salta { flex: 0 0 40%; min-height: 50px; font-size: 16px; }
 .tel.zoom .tpaso { padding-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .tp-toca, .tp-toca i { animation: none; } }
+
+/* la letra pequeña de la carta en grande */
+.nota-c { margin: 8px 0 0; font: 500 14.5px/1.3 var(--ui); color: var(--tenue); }
+
+/* durante la jugada, si la mesa no cabe entera se encoge el letrero del sitio antes que quitar los nombres de las cartas */
+.tel.viendo.ap1 .placa { padding-top: 4px; padding-bottom: 4px; gap: 2px; } .tel.viendo.ap1 .placa h3 { font-size: 13px; line-height: 1.02; } .tel.viendo.ap1 .tanteo b { font-size: 26px; } .tel.viendo.ap1 .tanteo span { font-size: 9px; }
+.tel.viendo.ap2 .mini span { display: block; } .tel.viendo.ap2 .mini { aspect-ratio: 1 / .88; } .tel.viendo.ap2 .placa h3 { display: none; }
+.tpaso .relato p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; } .tpaso .relato.abierto p { display: block; -webkit-line-clamp: none; overflow: visible; }

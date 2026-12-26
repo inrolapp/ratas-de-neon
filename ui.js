@@ -11,8 +11,12 @@
   /* página pública: cada manga terminada se apunta, sin nombres, en la dirección RN_APUNTA */
   var APUNTA = window.RN_APUNTA || null;
   /* la versión y lo que ha cambiado en cada una, lo último arriba: se enseña desde la pantalla de inicio */
-  var VERSION = '0.13';
+  var VERSION = '0.14';
   var NOVEDADES = [
+    { v: '0.14', cuando: '26 de diciembre · 22:45', que: [
+      ['Las cartas te hablan a ti', 'Lo que hace cada carta sale dicho según de quién es: «las tuyas» si es tuya, «tus cartas» y «las suyas» si es del rival.'],
+      ['Repaso de textos', 'Cartas, sitios y reglas revisados uno a uno contra lo que pasa de verdad en la mesa.']
+    ] },
     { v: '0.13', cuando: '26 de diciembre · 22:20', que: [
       ['Se pasa tocando la pantalla', 'Fuera el botón de siguiente: en la jugada, un toque en cualquier parte pasa a lo siguiente. «Saltar explicación» sigue abajo.'],
       ['La lupa, para el detalle', 'Con «Más detalles» la pantalla se acerca al sitio y lo cuenta todo con calma. Se queda puesta hasta que la quitas.']
@@ -249,9 +253,10 @@
   function lupa() { var on = detalle(); return '<button class="lupa' + (on ? ' on' : '') + '" data-a="largo" aria-pressed="' + on + '">' + LUPA + '<span>' + (on ? 'Menos' : 'Más detalles') + '</span></button>'; }
   /* las cartas que intervienen en un paso (la que actúa y las resaltadas), para explicar el porqué en «Más detalles» */
   function implicadas(e) {
-    var pl = st.play, ks = [], prev = pl.i > 0 ? pl.evs[pl.i - 1].snap : null;
-    function mira(snap) { if (snap && snap.sites) snap.sites.forEach(function (s) { s.rows.forEach(function (r) { r.forEach(function (c) { if (e.hl.indexOf(c.uid) >= 0 && ks.indexOf(c.key) < 0) ks.push(c.key); }); }); }); }
-    if (e.key) ks.push(e.key);
+    var pl = st.play, ks = [], vistos = {}, prev = pl.i > 0 ? pl.evs[pl.i - 1].snap : null;
+    function pon(k, o) { if (!vistos[k + o]) { vistos[k + o] = 1; ks.push({ k: k, o: o }); } }
+    function mira(snap) { if (snap && snap.sites) snap.sites.forEach(function (s) { s.rows.forEach(function (r, o) { r.forEach(function (c) { if (e.hl.indexOf(c.uid) >= 0) pon(c.key, o); }); }); }); }
+    if (e.key && (e.who === 0 || e.who === 1)) pon(e.key, e.who);
     mira(e.snap); mira(prev);
     return ks.slice(0, 4);
   }
@@ -268,10 +273,10 @@
   function relatoCorto(e) {
     var d = e.key ? C[e.key] : null, t = '', tono = '', c = String(e.corto || primera(e.text)).split('\n'), largo = detalle(), cuerpo;
     if (e.kind === 'muerte' && d) { t = d.name + ' palma'; tono = e.who === 0 ? 'malo' : 'bueno'; }
-    else if (e.kind === 'baja' && d) { t = d.name + ' baja'; c = [d.corta || ''];
-      if (tutoOn() && e.snap && e.site >= 0) { var ms = mandos(e.snap)[e.site], lin = 'Fuerza ' + d.pow + '. ' + (e.who === 0 ? 'Tu número en este sitio pasa a ' + ms.a + '.' : 'El número del rival en este sitio pasa a ' + ms.b + '.'); c = turnoVisto() >= 3 ? [d.corta || '', lin] : [lin]; } }
+    else if (e.kind === 'baja' && d) { t = d.name + ' baja'; c = [D.hace(e.key, e.who)];
+      if (tutoOn() && e.snap && e.site >= 0) { var ms = mandos(e.snap)[e.site], lin = 'Fuerza ' + d.pow + '. ' + (e.who === 0 ? 'Tu número en este sitio pasa a ' + ms.a + '.' : 'El número del rival en este sitio pasa a ' + ms.b + '.'); c = turnoVisto() >= 3 ? [D.hace(e.key, e.who), lin] : [lin]; } }
     else if (e.kind === 'veto' && d) { t = d.name + ' no baja'; tono = e.who === 0 ? 'malo' : 'bueno'; }
-    if (largo) cuerpo = '<p class="largo">' + esc(e.text) + '</p>' + implicadas(e).map(function (k) { return '<p class="mas"><b class="cn">' + esc(C[k].name) + ':</b> ' + esc(C[k].corta || C[k].rule) + '</p>'; }).join('');
+    if (largo) cuerpo = '<p class="largo">' + esc(e.text) + '</p>' + implicadas(e).map(function (x) { return '<p class="mas"><b class="cn">' + esc(C[x.k].name) + (x.o === 1 ? ' (del rival)' : ' (tuya)') + ':</b> ' + esc(D.hace(x.k, x.o)) + '</p>'; }).join('');
     else cuerpo = '<p>' + resalta(c[0]) + '</p>' + c.slice(1).map(function (x) { return '<p class="mas">' + resalta(x) + '</p>'; }).join('');
     return '<div class="relato ' + (e.who === 0 ? 'mio' : e.who === 1 ? 'suyo' : 'torre') + (tono ? ' ' + tono : '') + (largo ? ' abierto' : '') + '"><span class="rq">' + (e.who === 0 ? 'Tú' : e.who === 1 ? 'Rival' : 'La torre') + (e.site >= 0 && st.G.sites[e.site] ? ' · ' + esc(SI[st.G.sites[e.site].key].name) : '') + '</span>' +
       (t ? '<b>' + esc(t) + '</b>' : '') + cuerpo + '<div class="rpie">' + lupa() + '</div></div>';
@@ -553,13 +558,13 @@
   function vReglas() {
     function s(t, c, ab) { return '<details class="rg"' + (ab ? ' open' : '') + '><summary>' + t + '</summary><p>' + c + '</p></details>'; }
     return '<h2>Todas las reglas</h2>' +
-      s('Cómo se gana', 'Hay tres sitios. Mandas en un sitio si tus cartas suman más fuerza que las del rival. Quien mande en dos de los tres al acabar el turno ' + NT + ', se lleva la manga. La partida es al mejor de tres mangas. Si empatáis a sitios, gana quien sume más ventaja.', true) +
-      s('Tu turno', 'Toca una carta de tu mano y luego un sitio. Las cartas se pagan en Voltios: cada turno tienes tantos como el número del turno, hasta 6, y lo que no gastes se pierde. Robas una carta por turno. En cada sitio caben cuatro cartas por bando.') +
-      s('Jugar el turno', 'Los dos bajáis cartas boca abajo y, al pulsar Jugar, se dan la vuelta a la vez. Primero actúan las cartas del que va ganando y luego las del otro: por eso a veces tu carta llega tarde.') +
-      s('Morir y cobrar', 'La carta que se queda con fuerza 0, muere. Por cada carta tuya que palme, La Cepa te paga el muerto: 1 Voltio extra el turno siguiente. Los Orcos no entregan a sus muertos: por sus cartas no se cobra.') +
+      s('Cómo se gana', 'Hay tres sitios. Mandas en un sitio si tus cartas suman más fuerza que las del rival. Quien mande en dos de los tres al acabar el turno ' + NT + ', se lleva la manga. La partida es al mejor de tres mangas. Si empatáis a sitios, gana quien saque más ventaja de fuerza sumando los tres.', true) +
+      s('Tu turno', 'Toca una carta de tu mano y luego un sitio. Las cartas se pagan en Voltios: cada turno tienes tantos como el número del turno, hasta 6, y lo que no gastes se pierde. Empiezas con 3 cartas y robas una por turno. En cada sitio caben cuatro cartas tuyas y cuatro del rival.') +
+      s('Jugar el turno', 'Los dos bajáis cartas boca abajo y, al pulsar Jugar, se dan la vuelta a la vez. Primero actúan las cartas del que va ganando y luego las del otro: por eso a veces tu carta llega tarde. Si vais empatados, se echa a suertes.') +
+      s('Morir y cobrar', 'La carta que se queda con fuerza 0, muere. Por cada carta tuya que palme, La Cepa te paga el muerto: 1 Voltio extra el turno siguiente. Las cartas de los Orcos no cobran: ellos no entregan a sus muertos. En el último turno ya no se cobra.') +
       s('Sobrevoltaje', 'Una vez por manga: 2 Voltios más ahora y 2 menos el turno siguiente. En el último turno lo paga la carta más fuerte que bajes ese turno, que pierde 3 de fuerza.') +
-      s('El chute', 'Una vez por turno: con ' + D.TUNE.chute + ' Voltios, 1 más de fuerza a una carta tuya que ya esté en la mesa. Para cuando te sobra Voltio.') +
-      s('La dosis', 'Los Orcos gordos cuestan 1 Voltio cada turno mientras vivan. Si no hay para la dosis, revientan y quitan 2 de fuerza a todas las cartas de su sitio. Si bajan en el último turno, entran con 4 menos de fuerza.') +
+      s('El chute', 'Una vez por turno: con ' + D.TUNE.chute + ' Voltios, 1 más de fuerza a una carta tuya que ya esté en la mesa. Se aplica al jugar el turno, antes de que entren tus cartas. Para cuando te sobra Voltio.') +
+      s('La dosis', 'El Tabique y El Mueve-vigas cuestan 1 Voltio cada turno mientras vivan: se cobra solo al empezar el turno. Si no hay Voltio, revientan: mueren y quitan 2 de fuerza a todas las cartas de su sitio. Si bajan en el último turno, entran con 4 menos de fuerza.') +
       s('Cartas que apuntan solas', 'Van a por la más fuerte o la más floja, según diga cada una. Si hay empate, eliges tú al bajarla.') +
       s('Los sitios', 'Cada sitio tiene su norma, escrita en su letrero. Tócalo para leerla entera. En cada manga salen tres sitios nuevos y te tocan 12 cartas al azar de las 18 de tu facción.');
   }
@@ -617,12 +622,13 @@
     if (m) { chip = '<i class="cuando">' + esc(m[1]) + '</i> '; resto = m[2].charAt(0).toUpperCase() + m[2].slice(1); }
     return chip + esc(resto).replace(/(\d+)/g, '<b class="n">$1</b>');
   }
-  function cartaGrande(key, corta) {
+  function cartaGrande(key, corta, o) {
     var d = C[key];
     return '<div class="grande f-' + d.fac + (corta ? ' corta' : '') + '"><div class="gfoto" ' + art(key) + '><span class="pila">' + d.cost + '</span><span class="fuerza">' + d.pow + '</span></div>' +
-      '<div class="gtxt"><h2>' + esc(d.full || d.name) + '</h2><p class="quien-es">' + esc(d.who) + ' · cuesta ' + d.cost + (d.cost === 1 ? ' Voltio' : ' Voltios') + ' · fuerza ' + d.pow + '</p><p class="regla">' + reglaHtml(d.rule) + '</p>' + (corta ? '' : '<p class="voz">' + esc(d.flavor) + '</p>') + '</div></div>';
+      '<div class="gtxt"><h2>' + esc(d.full || d.name) + '</h2><p class="quien-es">' + (o === 1 ? 'Carta del rival · ' : o === 0 ? 'Carta tuya · ' : '') + esc(d.who) + ' · cuesta ' + d.cost + (d.cost === 1 ? ' Voltio' : ' Voltios') + ' · fuerza ' + d.pow + '</p><p class="regla">' + reglaHtml(D.hace(key, o === 1 ? 1 : 0)) + '</p>' +
+      (d.nota ? '<p class="nota-c">' + esc(d.nota) + '</p>' : '') + (corta ? '' : '<p class="voz">' + esc(d.flavor) + '</p>') + '</div></div>';
   }
-  function vZoom() { return cartaGrande(st.zoom); }
+  function vZoom() { return cartaGrande(st.zoom, false, st.zoomO); }
 
   /* ---------- teléfono: pantalla sencilla, lo demás a un toque ---------- */
   function tel() { return window.innerWidth < 720; }
@@ -896,7 +902,7 @@
     }
     else if (a === 'empezar' || a === 'otra') nueva(false);
     else if (a === 'manga') nueva(true);
-    else if (a === 'zoom') { st.zoom = el.dataset.key; st.modal = 'carta'; }
+    else if (a === 'zoom') { st.zoom = el.dataset.key; st.zoomO = 0; st.modal = 'carta'; }
     else if (a === 'menu' || a === 'tony') st.modal = a;
     else if (a === 'versitio') { st.zoomSite = +el.dataset.i; st.modal = 'sitio'; }
     else if (a === 'suelta') { if (ev.target !== el && !el.dataset.fuera) return; st.sel = null; st.ficha = null; }
@@ -906,7 +912,7 @@
     else if (a === 'reglas' || a === 'cartas' || a === 'cronica') st.modal = a;
     else if (a === 'novedades') { guardalo('ratas-de-neon-visto', VERSION); st.modal = a; }
     else if (a === 'cerrar') st.modal = (st.G && st.G.over && st.screen === 'partida' && st.modal !== 'final' && !st.play) ? 'final' : null;
-    else if (a === 'vercarta') { st.zoom = el.dataset.key; st.modal = 'carta'; }
+    else if (a === 'vercarta') { st.zoom = el.dataset.key; st.zoomO = -1; st.modal = 'carta'; }
     else if (a === 'salir') { clearTimeout(timer); st.play = null; st.modal = null; st.screen = 'inicio'; }
     else if (st.play && a !== 'mini') return;
     else if (a === 'hand') {
@@ -923,7 +929,7 @@
       if (st.sel) colocar(i);
       else if (a === 'mini' && el.dataset.pend) { st.pend = st.pend.filter(function (p) { return p.uid !== +el.dataset.uid; }); st.msg = 'De vuelta a la mano.'; st.ficha = null; while (left() < 0 && st.pend.length) st.pend.pop(); }
       else if (a === 'mini' && st.chuteando && el.closest('.fila.mia')) { st.chute = +el.dataset.uid; st.chuteando = false; st.ficha = null; st.msg = 'Chute para ' + C[el.dataset.key].name + ': 1 más de fuerza al jugar el turno. Si te arrepientes, dale otra vez al botón del chute.'; }
-      else if (a === 'mini') { st.zoom = el.dataset.key; st.modal = 'carta'; }
+      else if (a === 'mini') { st.zoom = el.dataset.key; st.zoomO = el.closest('.fila.suya') ? 1 : 0; st.modal = 'carta'; }
       else st.ficha = (st.ficha && st.ficha.t === 'site' && st.ficha.i === i) ? null : { t: 'site', key: st.G.sites[i].key, i: i };
     }
     else if (a === 'vende') { var tpv = tonyPend(); if (tpv) { tpv.target = +el.dataset.uid; var vv = ventaDe(tpv); st.msg = vv ? D.apoda('Apuntado: Tony vende a ' + C[vv.key].name + '.') : ''; } }
