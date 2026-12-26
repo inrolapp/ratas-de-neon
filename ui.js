@@ -579,7 +579,7 @@
   function vFinTuto() {
     var G = st.G, r = G.result, k = 0, rec = '';
     G.sites.forEach(function (s, i) { var a = RN.sitePow(G, i, 0), b = RN.sitePow(G, i, 1), w = r.per[i]; if (w === 0) k++;
-      rec += '<span>' + esc(SI[s.key].name) + '</span><span class="' + (w === 0 ? 'gana' : '') + '">tú ' + a + '</span><span class="' + (w === 1 ? 'gana' : '') + '">rival ' + b + '</span>'; });
+      rec += '<span>' + esc(SI[s.key].name) + '</span><span class="' + (w === 0 ? 'gana' : '') + '">tú ' + a + '</span><span class="' + (w === 1 ? 'gana' : '') + '">' + esc(rv().corto === 'Rival' ? 'rival' : rv().corto) + ' ' + b + '</span>'; });
     var h = '<h2>Tutorial acabado</h2><p class="veredicto">' + (r.winner === 0 ? 'Has ganado la manga: al acabar el turno 8 mandabas en ' + k + ' de los 3 sitios, y con 2 basta.' : 'Esta manga no ha salido, pero ya sabes cómo va: gana quien manda en 2 de los 3 sitios al acabar el turno 8.') + '</p>' +
       '<div class="recuento">' + rec + '</div><ul class="nov">' +
       '<li><b>Bajas cartas a los sitios</b> y las pagas con Voltios. Cada turno tienes uno más.</li>' +
@@ -730,7 +730,7 @@
     h += '<div class="recuento">';
     G.sites.forEach(function (s, i) {
       var a = RN.sitePow(G, i, 0), b = RN.sitePow(G, i, 1), w = r.per[i];
-      h += '<span>' + esc(SI[s.key].name) + '</span><span class="' + (w === 0 ? 'gana' : '') + '">tú ' + a + '</span><span class="' + (w === 1 ? 'gana' : '') + '">rival ' + b + '</span>';
+      h += '<span>' + esc(SI[s.key].name) + '</span><span class="' + (w === 0 ? 'gana' : '') + '">tú ' + a + '</span><span class="' + (w === 1 ? 'gana' : '') + '">' + esc(rv().corto === 'Rival' ? 'rival' : rv().corto) + ' ' + b + '</span>';
     });
     h += '</div><p>Muertos en la partida: ' + G.deaths + '.</p>';
     return h + '<div class="fila-botones">' + (st.match.fin ? '<button class="gordo" data-a="otra">Otra partida</button>' : '<button class="gordo" data-a="manga">Siguiente manga</button>') + '<button class="flaco" data-a="cronica">Leer la crónica</button><button class="flaco" data-a="salir">Cambiar de facción</button></div>';
