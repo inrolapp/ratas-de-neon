@@ -475,3 +475,6 @@ details.rg { border: 1px solid var(--linea); background: var(--chapa); margin: 6
 .ttuto-cara { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; background-size: cover; background-position: center; border: 2px solid #2a2433; }
 .ttuto p { margin: 0; font: 600 15.5px/1.22 var(--ui); color: var(--tinta); } .ttuto em { display: block; margin-top: 4px; font-style: normal; color: #a3271c; }
 @media (prefers-reduced-motion: reduce) { .carta.tuto-esta, .sitio.tuto-aqui { animation: none; box-shadow: 0 0 0 3px var(--ambar); } }
+.tel .placa .relato p.mas + p.mas { border-top: 0; padding-top: 0; margin-top: 4px; }
+.relato .cn { display: inline; font-family: var(--ui); font-size: inherit; font-weight: 800; text-transform: none; color: var(--tinta); margin: 0; }
+.tpie small { display: block; font-size: 12px; font-weight: 600; opacity: .8; }

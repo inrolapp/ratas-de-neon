@@ -131,21 +131,21 @@
     else {
       var amt = (c.key === 'novato' ? 2 : 1) * (S.sites[i].key === 'tolva' ? 2 : 1); P.bonus += amt;
       tail = S.turn >= S.maxTurn ? ' La Cepa paga la ración, pero ya no queda turno donde gastarla.' : ' La Cepa paga la ración: ' + amt + (amt > 1 ? ' Voltios' : ' Voltio') + ' el turno que viene.';
-      if (S.turn < S.maxTurn) mas.push((c.o === 0 ? 'Cobras ' : 'El rival cobra ') + amt + (amt > 1 ? ' Voltios' : ' Voltio') + ' de ración.');
+      if (S.turn < S.maxTurn) mas.push((c.o === 0 ? 'Cobras ' : 'El rival cobra ') + amt + (amt > 1 ? ' Voltios extra' : ' Voltio extra') + ' el turno siguiente: es la ración por la carta muerta' + (amt > 1 ? (c.key === 'novato' ? ', y Lolo paga doble' : '') + (S.sites[i].key === 'tolva' ? ', y en este sitio se paga doble' : '') : '') + '.');
     }
     var bs = board(S), k, b, hl = [], extra = '';
     for (k = 0; k < bs.length; k++) {
       b = bs[k];
-      if (b.key === 'buitres') { b.pow += T.buitre; hl.push(b.uid); extra += ' ' + nm(b) + ' se relame: ' + T.buitre + ' más de fuerza.'; mas.push(nm(b) + ' gana ' + T.buitre + '.'); }
-      if (b.key === 'puri' && b.o === c.o && P.deck.length && P.hand.length < MAXHAND) { P.hand.push(P.deck.shift()); hl.push(b.uid); tail += ' La Viuda se lleva lo suyo: su bando roba una carta.'; mas.push(c.o === 0 ? 'Robas una carta.' : 'El rival roba una carta.'); }
-      if (b.key === 'orquillo' && b.o !== c.o && b.site === i) { b.pow += 2; b.mote = pick(S, D.MOTES); hl.push(b.uid); extra += ' El Orquillo gana 2 y desde hoy se hace llamar «' + b.mote + '».'; mas.push('El Orquillo gana 2.'); }
+      if (b.key === 'buitres') { b.pow += T.buitre; hl.push(b.uid); extra += ' ' + nm(b) + ' se relame: ' + T.buitre + ' más de fuerza.'; mas.push(CARDS[b.key].name + ' gana ' + T.buitre + ' de fuerza: los gana cada vez que muere una carta.'); }
+      if (b.key === 'puri' && b.o === c.o && P.deck.length && P.hand.length < MAXHAND) { P.hand.push(P.deck.shift()); hl.push(b.uid); tail += ' La Viuda se lleva lo suyo: su bando roba una carta.'; mas.push((c.o === 0 ? 'Robas una carta' : 'El rival roba una carta') + ': Puri la Viuda hace robar cuando muere una carta de su bando.'); }
+      if (b.key === 'orquillo' && b.o !== c.o && b.site === i) { b.pow += 2; b.mote = pick(S, D.MOTES); hl.push(b.uid); extra += ' El Orquillo gana 2 y desde hoy se hace llamar «' + b.mote + '».'; mas.push('Orquillo sin nombre gana 2 de fuerza: los gana cada vez que muere aquí una carta del otro bando.'); }
       if (b.key === 'velatorio' && d.fac === 'O' && b.o === c.o) {
         var own = ownBoard(S, b.o);
         for (var q = 0; q < own.length; q++) if (CARDS[own[q].key].fac === 'O') own[q].pow += 1;
-        hl.push(b.uid); extra += ' La Chelo monta el velatorio: cada Orco suyo de la mesa gana 1.'; mas.push('Los Orcos de su bando ganan 1.');
+        hl.push(b.uid); extra += ' La Chelo monta el velatorio: cada Orco suyo de la mesa gana 1.'; mas.push('Los Orcos de su bando ganan 1 de fuerza: Chelo, la del velatorio, se lo da cuando muere uno de los suyos.');
       }
     }
-    ev(S, c.o, i, nm(c) + (DEATH[why] || ' palma.') + tail + extra, hl, 'muerte', c.key, (CAUSA[why] || 'Se queda a 0.') + (mas.length ? '\n' + mas.join(' ') : ''));
+    ev(S, c.o, i, nm(c) + (DEATH[why] || ' palma.') + tail + extra, hl, 'muerte', c.key, (CAUSA[why] || 'Se queda a 0.') + (mas.length ? '\n' + mas.join('\n') : ''));
   }
   function kill(S, c, src, why) {
     if (c.site < 0) return false;
