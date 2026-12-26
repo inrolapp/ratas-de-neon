@@ -11,11 +11,13 @@
   /* página pública: cada manga terminada se apunta, sin nombres, en la dirección RN_APUNTA */
   var APUNTA = window.RN_APUNTA || null;
   /* la versión y lo que ha cambiado en cada una, lo último arriba: se enseña desde la pantalla de inicio */
-  var VERSION = '0.8';
+  var VERSION = '0.9';
   var NOVEDADES = [
-    { v: '0.8', cuando: '26 de diciembre · 21:20', que: [
+    { v: '0.9', cuando: '26 de diciembre · 21:35', que: [
       ['El turno, de un vistazo', 'Al pulsar Jugar ves de golpe cómo queda la mesa: qué cartas han entrado, quién gana o pierde fuerza, quién palma y por qué.'],
-      ['La explicación, si la quieres', 'Desde ahí eliges: verlo paso a paso o saltar la explicación. Los dos botones son grandes y están siempre abajo.']
+      ['La explicación, si la quieres', 'Desde ahí eliges: verlo paso a paso o saltar la explicación. Los dos botones son grandes y están siempre abajo.'],
+      ['La carta en grande se cierra tocándola', 'Ya no hace falta buscar el botón de cerrar.'],
+      ['El final del tutorial, mejor contado', 'Tony repasa sitio por sitio por qué ganas y explica que una partida es al mejor de 3 mangas.']
     ] },
     { v: '0.7', cuando: '26 de diciembre · 21:05', que: [
       ['Tutorial paso a paso', 'Pensado para quien no ha jugado nunca a algo así: Tony explica una cosa cada vez y te señala dónde tocar.'],
@@ -357,7 +359,23 @@
   };
   function tutoOn() { return !!(st.tuto && st.G && st.screen === 'partida'); }
   /* el paso del tutorial en el que estamos, o nada si no toca guiar */
-  function tg() { if (!tutoOn() || st.G.over || st.play) return null; var T = TUTO[st.G.turn]; return T ? T.pasos[Math.min(st.tp || 0, T.pasos.length - 1)] : null; }
+  /* al acabar el último turno: qué ha pasado y por qué se gana, sitio a sitio, antes de la ventana final */
+  function tutoFinPasos() {
+    var G = st.G, r = G.result, mios = [], suyos = [], out = [];
+    G.sites.forEach(function (s, i) {
+      var a = RN.sitePow(G, i, 0), b = RN.sitePow(G, i, 1), n = SI[s.key].name, o = '.sitio[data-i="' + i + '"]';
+      if (r.per[i] === 0) mios.push(I('En ' + n + ' sumas ' + a + ' y el rival ' + b + ': mandas tú.', o));
+      else if (r.per[i] === 1) suyos.push(I('En ' + n + ' suma más el rival, ' + b + ' a ' + a + ': manda él.' + (r.winner === 0 ? ' No pasa nada: lo dejaste perder para meter tu fuerza en los otros dos.' : ''), o));
+      else suyos.push(I('En ' + n + ' no manda nadie: ' + a + ' a ' + b + '.', o));
+    });
+    out = mios.concat(suyos);
+    if (out.length) out[0] = I('Se acabó el turno 8 y ahora se cuenta, sitio por sitio. ' + out[0].txt, out[0].ojo);
+    out.push(I(r.winner === 0 ? 'Mandas en ' + mios.length + ' de los 3 sitios, y con 2 basta: esta manga es tuya.' : r.winner === 1 ? 'El rival manda en más sitios que tú: esta manga es suya.' : 'Empate a sitios: esta manga no es de nadie.', '.mesa'));
+    out.push(I('Esto ha sido una manga. Una partida de verdad es al mejor de 3 mangas: gana quien se lleve 2. En cada manga salen 3 sitios nuevos y te tocan otras cartas.'));
+    return out;
+  }
+  function tg() { if (tutoOn() && st.G.over && st.tutoFin && !st.play) { var F = tutoFinPasos(); return F[Math.min(st.tp || 0, F.length - 1)]; }
+    if (!tutoOn() || st.G.over || st.play) return null; var T = TUTO[st.G.turn]; return T ? T.pasos[Math.min(st.tp || 0, T.pasos.length - 1)] : null; }
   function tutoTxt() { var g = tg(); return g ? g.txt : ''; }
   /* lo único que se puede tocar en este paso */
   function tutoSel() {
@@ -377,12 +395,15 @@
       (g.t === 'info' ? '<button class="gordo tsigue" data-a="tuto-sigue">Seguir</button>' : '') + '</div></div>';
   }
   function vFinTuto() {
-    var r = st.G.result, h = '<h2>Tutorial acabado</h2><p class="veredicto">' + (r.winner === 0 ? 'Has acabado mandando en 2 de los 3 sitios: la manga es tuya.' : 'Esta vez no ha salido, pero ya sabes cómo va.') + '</p><ul class="nov">' +
+    var G = st.G, r = G.result, k = 0, rec = '';
+    G.sites.forEach(function (s, i) { var a = RN.sitePow(G, i, 0), b = RN.sitePow(G, i, 1), w = r.per[i]; if (w === 0) k++;
+      rec += '<span>' + esc(SI[s.key].name) + '</span><span class="' + (w === 0 ? 'gana' : '') + '">tú ' + a + '</span><span class="' + (w === 1 ? 'gana' : '') + '">rival ' + b + '</span>'; });
+    var h = '<h2>Tutorial acabado</h2><p class="veredicto">' + (r.winner === 0 ? 'Has ganado la manga: al acabar el turno 8 mandabas en ' + k + ' de los 3 sitios, y con 2 basta.' : 'Esta manga no ha salido, pero ya sabes cómo va: gana quien manda en 2 de los 3 sitios al acabar el turno 8.') + '</p>' +
+      '<div class="recuento">' + rec + '</div><ul class="nov">' +
       '<li><b>Bajas cartas a los sitios</b> y las pagas con Voltios. Cada turno tienes uno más.</li>' +
-      '<li><b>En cada sitio manda quien suma más fuerza.</b></li>' +
-      '<li><b>Gana quien manda en 2 de los 3</b> al acabar el turno 8.</li>' +
-      '<li><b>Cada carta y cada sitio hacen algo.</b> Tócalos y te lo dicen.</li></ul>' +
-      '<p>Una partida de verdad son hasta tres mangas como esta. Lo demás se aprende palmando.</p>';
+      '<li><b>En cada sitio manda quien suma más fuerza.</b> No hace falta ganar los tres: con dos basta.</li>' +
+      '<li><b>Cada carta y cada sitio hacen algo.</b> Tócalos y te lo dicen.</li>' +
+      '<li><b>Una partida es al mejor de 3 mangas.</b> Gana quien se lleve 2. En cada manga cambian los sitios y tus cartas.</li></ul>';
     return h + '<div class="fila-botones"><button class="gordo" data-a="salir">Jugar una partida</button><button class="flaco" data-a="tutorial">Repetir el tutorial</button></div>';
   }
   function planTuto(G, t) { var c = null; G.P[1].hand.forEach(function (x) { if (x.key === t.el[0]) c = x; }); return c ? { cards: [{ uid: c.uid, site: t.el[1] }], sobre: false, chutes: [] } : RN.aiPlan(G, 1, { noise: 1.2, sinChute: true, sinSobre: true }); }
@@ -636,7 +657,7 @@
   function vModal() {
     if (!st.modal) return '';
     var body = st.modal === 'pasar' ? vPasar() : st.modal === 'sitio' ? vSitio() : st.modal === 'menu' ? vMenu() : st.modal === 'tony' ? vTony() : st.modal === 'mote' ? vMote() : st.modal === 'reglas' ? vReglas() : st.modal === 'novedades' ? vNovedades() : st.modal === 'cartas' ? vCartas() : st.modal === 'cronica' ? vCronica() : st.modal === 'carta' ? vZoom() : vFinal();
-    return '<div class="velo" data-a="velo"><div class="ventana" role="dialog" aria-modal="true">' + body +
+    return '<div class="velo" data-a="velo"><div class="ventana' + (st.modal === 'carta' ? ' toca-cierra" data-a="cerrar' : '') + '" role="dialog" aria-modal="true">' + body +
       (st.modal === 'final' || st.modal === 'pasar' || st.modal === 'mote' ? '' : '<div class="fila-botones"><button class="flaco" data-a="cerrar">Cerrar</button></div>') + '</div></div>';
   }
 
@@ -683,7 +704,7 @@
       mazos: [['novato', 'mudanzas', 'chato', 'veterana', 'libreta', 'sole', 'blas', 'kilo', 'nido', 'fiador', 'buitres', 'puri'], ['orquillo', 'rapero', 'saltadientes', 'madre', 'carne', 'cobrador', 'sacudidas', 'cazador', 'bidon', 'estiron', 'velatorio', 'familia']] })
       : RN.newGame({ factions: [st.fac, st.riv], seed: (Date.now() ^ (Math.random() * 1e9)) | 0, extra: st.dif === 'facil' ? [1, 0] : st.dif === 'cabron' ? [0, 1] : null });
     st.guardado = ''; abreDiario(); if (st.tuto) diario = null; var primera = !sigue && !st.tuto;
-    st.pend = []; st.chute = null; st.chuteando = false; st.sobre = false; st.sel = null; st.ficha = null; st.msg = ''; st.play = null; st.modal = primera && tel() ? 'tony' : null; st.screen = 'partida'; st.tp = 0;
+    st.pend = []; st.chute = null; st.chuteando = false; st.sobre = false; st.sel = null; st.ficha = null; st.msg = ''; st.play = null; st.modal = primera && tel() ? 'tony' : null; st.screen = 'partida'; st.tp = 0; st.tutoFin = false;
   }
   function colocar(i) {
     var c = handCard(st.sel); if (!c) return;
@@ -719,7 +740,8 @@
   }
   function finPlay() {
     clearTimeout(timer); st.play = null; st.msg = '';
-    if (st.G.over) { cierraManga(); st.modal = 'final'; }
+    if (st.G.over && st.tuto && !st.G.contada) { st.tutoFin = true; st.tp = 0; }
+    else if (st.G.over) { cierraManga(); st.modal = 'final'; }
     render();
   }
   function destapar() {
@@ -780,7 +802,7 @@
     if (!el) { if (st.play && !st.modal && tel() && st.screen === 'partida' && !esGolpe()) paso(); return; }
     var a = el.dataset.a;
     /* tutorial: en cada paso solo responde lo que señala Tony */
-    if (tutoOn() && !st.modal && !st.G.over && a !== 'menu' && a !== 'salir') {
+    if (tutoOn() && !st.modal && (!st.G.over || st.tutoFin) && a !== 'menu' && a !== 'salir') {
       if (st.play) { paso(); return; }
       var g = tg(), T = TUTO[st.G.turn], bien = false, np = st.pend.length;
       if (g) {
@@ -790,7 +812,7 @@
         else if (g.t === 'chute') { bien = a === 'chute'; if (bien) st.chuteando = true; }
         else if (g.t === 'mini') { bien = a === 'mini' && el.dataset.key === g.key && !!el.closest('.fila.mia'); if (bien) { st.chute = +el.dataset.uid; st.chuteando = false; } }
         else if (g.t === 'destapar' && a === 'destapar') { st.msg = ''; destapar(); return; }
-        if (bien) { st.tp = (st.tp || 0) + 1; st.msg = ''; render(); } else dedoNo();
+        if (bien) { st.tp = (st.tp || 0) + 1; st.msg = ''; if (st.G.over && st.tp >= tutoFinPasos().length) { st.tutoFin = false; st.tp = 0; cierraManga(); st.modal = 'final'; } render(); } else dedoNo();
         return;
       }
     }
@@ -905,7 +927,7 @@
     if (!arrancar.hecho) { arrancar.hecho = true; if (INV || (d.G && d.screen === 'partida')) recuerda.listo = true; else { st.buscando = true; recuperaNube(); } }
     if (d.fac) st.fac = d.fac; if (d.riv) st.riv = d.riv; if (d.dif && DIF[d.dif]) st.dif = d.dif;
     /* una partida guardada con las reglas de la versión anterior no se puede seguir: se vuelve al inicio */
-    if (d.v === 3 && d.G && d.screen === 'partida') { st.G = d.G; st.screen = 'partida'; if (d.match) st.match = d.match; st.tuto = !!d.tuto; st.tp = 0; if (d.final) st.modal = 'final'; if (d.diario) diario = d.diario; st.guardado = d.guardado || '';
+    if (d.v === 3 && d.G && d.screen === 'partida') { st.G = d.G; st.screen = 'partida'; if (d.match) st.match = d.match; st.tuto = !!d.tuto; st.tp = 0; st.tutoFin = false; if (d.final) st.modal = 'final'; if (d.diario) diario = d.diario; st.guardado = d.guardado || '';
       if (d.play && d.play.evs && d.play.evs.length && d.play.evs[Math.min(d.play.i || 0, d.play.evs.length - 1)].snap) { st.play = { evs: d.play.evs, i: Math.min(d.play.i || 0, d.play.evs.length - 1), tapadas: d.play.tapadas || [] }; st.modal = null; } }
     try { render(); }
     catch (e) { /* una partida guardada que esta versión ya no entiende: se tira y se vuelve al inicio */
