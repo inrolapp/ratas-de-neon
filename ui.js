@@ -11,8 +11,13 @@
   /* página pública: cada manga terminada se apunta, sin nombres, en la dirección RN_APUNTA */
   var APUNTA = window.RN_APUNTA || null;
   /* la versión y lo que ha cambiado en cada una, lo último arriba: se enseña desde la pantalla de inicio */
-  var VERSION = '0.18';
+  var VERSION = '0.19';
   var NOVEDADES = [
+    { v: '0.19', cuando: '27 de diciembre · 00:50', que: [
+      ['Siempre hay jugada en el turno 1', 'En tu mano inicial va siempre una carta de coste 1. Se acabó empezar la manga pasando.'],
+      ['El titular del turno', 'Al acabar cada turno, Tony cuenta lo más sonado en una frase y te dice cómo vas. Fuera la cuenta de Voltios, que ya la ves al empezar el turno.'],
+      ['El parte del barrio', 'Al acabar la manga, un titular con lo que se va a contar mañana en el bar.']
+    ] },
     { v: '0.18', cuando: '27 de diciembre · 00:15', que: [
       ['Tus cartas, en lista y con su texto', 'En el teléfono la mano es una lista: cada carta lleva escrito lo que hace, con lo importante en negrita.'],
       ['Orcos y Correcables, por su nombre', 'El juego ya no dice «el rival»: dice «los Orcos» o «los Correcables», también en el marcador.'],
@@ -338,15 +343,77 @@
     var pl = st.play, e = pl.evs[pl.i], r = e.res, nn = r.nn, mm = r.mm, largo = detalle(), lista = '';
     if (largo && e.lineas) { e.lineas.forEach(function (l) { lista += '<li class="q' + (l.q === 0 ? 0 : l.q === 1 ? 1 : 2) + ' ' + l.t + '"><span>' + (l.t === 'baja' ? '<b>' + (l.q === 0 ? 'Tú bajas' : esc(rv().Los) + ' bajan') + '</b> ' : '') + lados(resalta(l.txt)) + '</span></li>'; }); lista = '<ul class="tg-l">' + lista + '</ul>'; }
     var tit = nn > mm ? 'Mandas tú' : mm > nn ? 'Tú no mandas, pringao' : nn ? 'Mandáis los dos' : 'Aquí no manda nadie';
-    var P = nn > mm ? ['No te confíes.', 'Aprovecha, que dura poco.', 'Que no se te suba.']
-      : mm > nn ? ['Espabila, piltrafa.', 'Así no te fía ni tu madre.', 'La Cepa ya te está tomando medidas.', 'Das pena hasta en el Sumidero.']
-      : nn ? ['El sitio que queda decide.', 'Aquí sobra uno de los dos.'] : ['A ver quién se anima.'];
+    var los = rv().los, Los = rv().Los;
+    var P = nn > mm ? ['Vas ganando, ' + nn + ' a ' + mm + '. No te confíes.', 'Mandas tú, ' + nn + ' a ' + mm + '. Aprovecha, que dura poco.', 'Vas por delante, ' + nn + ' a ' + mm + '. Que no se te suba.']
+      : mm > nn && !nn ? ['No mandas en ningún sitio, pringao.', 'Cero sitios. Así no te fía ni tu madre.', 'Ni un sitio. La Cepa ya te está tomando medidas.']
+      : mm > nn ? ['Vas perdiendo, ' + nn + ' a ' + mm + '. Espabila, piltrafa.', 'Mandan ' + los + ', ' + mm + ' a ' + nn + '. Das pena hasta en el Sumidero.', 'Vas por detrás, ' + nn + ' a ' + mm + '. Así no te fía ni tu madre.']
+      : nn ? ['Empate a ' + nn + '. El sitio que queda decide.', 'Empate a ' + nn + '. Aquí sobra uno de los dos.'] : ['Aquí no manda nadie. A ver quién se anima.'];
     var chips = r.ultimo ? '' : '<span class="rchip v">' + r.voltio + (r.voltio === 1 ? ' Voltio' : ' Voltios') + ' el turno siguiente</span>' +
       (r.got ? '<span class="rchip mas">+' + r.got + ' extra</span>' : '') + (r.owed ? '<span class="rchip menos">−' + r.owed + ' que debías</span>' : '') + (r.dosis ? '<span class="rchip menos">−' + r.dosis + ' en dosis</span>' : '');
-    return '<div class="tres ' + (nn > mm ? 'bueno' : mm > nn ? 'malo' : '') + '" data-a="sigue" role="button" tabindex="0"><div class="tres-cara" style="background-image:url(img/tonycara.jpg)"></div><div class="tres-txt">' +
-      '<span class="rq">Tony el Rata</span><b>' + tit + ' <i>' + nn + ' a ' + mm + '</i></b>' +
-      (largo ? (lista || '<p class="largo">' + esc(e.text) + '</p>') : '<p>' + (tutoOn() ? (nn > mm ? 'Vas por delante: mandas en ' + nn + (nn === 1 ? ' sitio' : ' sitios') + ' y ' + rv().los + ' en ' + mm + '.' : mm > nn ? 'Vas por detrás: ' + rv().los + ' mandan en ' + mm + (mm === 1 ? ' sitio' : ' sitios') + ' y tú en ' + nn + '. Quedan turnos.' : 'Vais empatados a sitios.') : P[(r.turno || 0) % P.length]) + '</p><div class="rchips">' + chips + '</div>') +
+    var cabeza = tutoOn() || !r.titular ? '<span class="rq">Tony el Rata</span><b>' + tit + ' <i>' + nn + ' a ' + mm + '</i></b>'
+      : '<span class="rq">Turno ' + r.turnoJugado + ' · lo cuenta Tony</span><b class="titu">' + esc(r.titular) + '</b>';
+    return '<div class="tres ' + (nn > mm ? 'bueno' : mm > nn ? 'malo' : '') + '" data-a="sigue" role="button" tabindex="0"><div class="tres-cara" style="background-image:url(img/tonycara.jpg)"></div><div class="tres-txt">' + cabeza +
+      (largo ? (lista || '<p class="largo">' + esc(e.text) + '</p>')
+        : tutoOn() ? '<p>' + (nn > mm ? 'Vas por delante: mandas en ' + nn + (nn === 1 ? ' sitio' : ' sitios') + ' y ' + los + ' en ' + mm + '.' : mm > nn ? 'Vas por detrás: ' + los + ' mandan en ' + mm + (mm === 1 ? ' sitio' : ' sitios') + ' y tú en ' + nn + '. Quedan turnos.' : 'Vais empatados a sitios.') + '</p><div class="rchips">' + chips + '</div>'
+        : '<p class="comova">' + esc(P[(r.turno || 0) % P.length]) + '</p>') +
       '<div class="rpie">' + lupa() + '</div></div></div>';
+  }
+  /* ---------- el titular: lo más sonado del turno (o de la manga), dicho como en el periódico del barrio ---------- */
+  /* el nombre de un sitio dentro de una frase: a los que no llevan artículo se les pone */
+  function elSitio(n) { return /^(El|La|Los|Las|Un|Una) /.test(n) ? n : (/^Muelles/.test(n) ? 'los ' : 'la ') + n; }
+  function muerteDicha(e, pasado) {
+    var G = st.G, n = C[e.key].name, c = String(e.corto || '').split('\n')[0], m, s = e.site >= 0 && G.sites[e.site] ? elSitio(SI[G.sites[e.site].key].name) : '';
+    function v(pres, pas) { return pasado ? pas : pres; }
+    if (/^Tony el Rata le vende/.test(c)) return 'Tony el Rata ' + v('vende ', 'vendió ') + aNom(n);
+    if (/^Ha reventado/.test(c)) return n + v(' revienta', ' reventó') + (s ? ' en ' + s : '');
+    if (/^Los rodillos/.test(c)) return 'La Picadora se ' + v('traga ', 'tragó ') + aNom(n);
+    if (/^El Bloque:/.test(c)) return n + v(' entra en El Bloque y no sale', ' entró en El Bloque y no salió');
+    if (/^Las esporas/.test(c)) return 'Las esporas se ' + v('comen ', 'comieron ') + aNom(n);
+    if (/^El ácido/.test(c)) return 'El ácido ' + v('deshace ', 'deshizo ') + aNom(n);
+    if (/^El reventón de al lado/.test(c)) return 'El reventón se ' + v('lleva ', 'llevó ') + aNom(n);
+    if (/^Entra después del Carnes/.test(c)) return 'El Carnes ' + v('acaba con ', 'acabó con ') + n;
+    if (/le da caza/.test(c)) return 'El Deportista ' + v('caza ', 'cazó ') + aNom(n);
+    if (/le remata/.test(c)) return 'El Tasador ' + v('remata ', 'remató ') + aNom(n);
+    if ((m = /^(.+?): −\d+ de fuerza/.exec(c))) return m[1] + v(' se carga ', ' se cargó ') + aNom(n);
+    return n + v(' palma', ' palmó');
+  }
+  function esMuerte(e) { return e.kind === 'muerte' && e.key && C[e.key]; }
+  function titularTurno(L, antes, fin) {
+    var G = st.G, M = L.filter(esMuerte), k, t = '';
+    var venta = M.filter(function (e) { return /^Tony el Rata le vende/.test(e.corto || ''); })[0];
+    var rev = M.filter(function (e) { return /^Ha reventado/.test(e.corto || ''); })[0];
+    var salp = M.filter(function (e) { return /^El reventón de al lado/.test(e.corto || ''); }).length;
+    if (rev) return muerteDicha(rev) + (salp ? ' y se lleva ' + (salp === 1 ? 'a otra' : 'a otras ' + salp) + ' por delante' : '');
+    if (venta) return muerteDicha(venta);
+    if (M.length >= 3) return 'Carnicería: palman ' + M.length + ' cartas';
+    if (M.length === 2) return 'Caen ' + C[M[0].key].name + ' y ' + C[M[1].key].name;
+    if (M.length === 1) return muerteDicha(M[0]);
+    var a = antes ? mandos(antes) : null, b = mandos(fin), gano = [], pierdo = [];
+    b.forEach(function (x, i) { var w0 = a ? a[i].w : 0, n = elSitio(SI[G.sites[i].key].name); if (x.w === 1 && w0 !== 1) gano.push(n); if (x.w === -1 && w0 !== -1) pierdo.push({ n: n, era: w0 === 1 }); });
+    if (gano.length && pierdo.length) return 'Te quedas con ' + gano[0] + ' y pierdes ' + pierdo[0].n;
+    if (gano.length) return 'Te quedas con ' + gano.join(' y con ');
+    if (pierdo.length) return rv().Los + (pierdo[0].era ? ' te quitan ' : ' se quedan con ') + pierdo.map(function (x) { return x.n; }).join(' y ');
+    for (k = 0; k < L.length; k++) { t = String(L[k].corto || '').split('\n')[0]; if (/ manda (a|al) .+ a /.test(t)) return t.replace(/\.$/, ''); }
+    for (k = 0; k < L.length; k++) if (L[k].kind === 'veto' && L[k].key && C[L[k].key]) return C[L[k].key].name + ' se queda sin entrar';
+    var gorda = null; L.forEach(function (e) { if (e.kind === 'baja' && e.key && C[e.key] && C[e.key].cost >= 5 && (!gorda || C[e.key].cost > C[gorda.key].cost)) gorda = e; });
+    if (gorda) return (gorda.who === 0 ? 'Sacas ' : rv().Los + ' sacan ') + aNom(C[gorda.key].name);
+    return ['Turno tranquilo. Demasiado', 'Nadie palma. Qué raro', 'Aquí no ha pasado nada. De momento'][G.turn % 3];
+  }
+  function titularManga() {
+    var G = st.G, r = G.result, M = G.log.filter(esMuerte), fin = RN.snapshot(G), mm = mandos(fin), k;
+    var rev = M.filter(function (e) { return /^Ha reventado/.test(e.corto || ''); });
+    var venta = M.filter(function (e) { return /^Tony el Rata le vende/.test(e.corto || ''); });
+    for (k = 0; k < rev.length; k++) { var salp = M.filter(function (e) { return e.turn === rev[k].turn && /^El reventón de al lado/.test(e.corto || ''); }).length; if (salp) return muerteDicha(rev[k], true) + ' y se llevó ' + (salp === 1 ? 'a otra' : 'a otras ' + salp) + ' por delante'; }
+    if (venta.length) return muerteDicha(venta[venta.length - 1], true);
+    if (r.byMargin) return 'Empate a sitios: la manga se decidió por fuerza';
+    var justo = null; mm.forEach(function (x, i) { var d = Math.abs(x.a - x.b); if (G.sites[i].key !== 'pozo' && x.w && d <= 2 && (!justo || d < justo.d)) justo = { d: d, n: elSitio(SI[G.sites[i].key].name) }; });
+    if (justo) return justo.n.charAt(0).toUpperCase() + justo.n.slice(1) + (/^(los|Los|las|Las) /.test(justo.n) ? ' se decidieron por ' : ' se decidió por ') + justo.d + ' de fuerza';
+    if (rev.length) return muerteDicha(rev[0], true);
+    if (M.length >= 5) return 'Carnicería en la torre: ' + M.length + ' muertos';
+    var gorda = null; fin.sites.forEach(function (s) { s.rows.forEach(function (row) { row.forEach(function (c) { if (!gorda || c.p > gorda.p) gorda = c; }); }); });
+    if (gorda && gorda.p >= 12) return C[gorda.key].name + ' acabó con fuerza ' + gorda.p;
+    if (M.length) return muerteDicha(M[M.length - 1], true);
+    return 'Ni un muerto en toda la manga. Qué vergüenza';
   }
   function esGolpe() { var pl = st.play; return !!(pl && tel() && pl.evs[pl.i] && pl.evs[pl.i].kind === 'golpe'); }
   /* nada más jugar el turno: cómo ha quedado la mesa y qué ha pasado, todo de una vez */
@@ -649,14 +716,14 @@
     if (st.tuto) return vFinTuto();
     var G = st.G, r = G.result, mt = st.match, h;
     if (!mt.fin) {
-      h = '<h2>Manga ' + mt.n + ': ' + (r.winner === 0 ? 'para ti' : r.winner === 1 ? 'para el rival' : 'para nadie') + '</h2><p class="veredicto">' +
+      h = '<p class="parte"><span>El parte del barrio</span>' + esc(titularManga()) + '</p><h2>Manga ' + mt.n + ': ' + (r.winner === 0 ? 'para ti' : r.winner === 1 ? 'para ' + esc(rv().los) : 'para nadie') + '</h2><p class="veredicto">' +
         (r.winner === 0 ? 'Esta es tuya. No cantes victoria, que quedan mangas y aquí se muere uno muy rápido.' : r.winner === 1 ? 'Esta se la llevan ' + rv().los + '. Sécate la sangre, que hay otra.' : 'Tablas. Nadie cobra y se sigue jugando.') +
-        '</p><p class="mangas">Mangas: tú ' + mt.yo + ' · rival ' + mt.el + '. Gana la partida quien se lleve dos.</p>';
+        '</p><p class="mangas">Mangas: tú ' + mt.yo + ' · ' + esc(rv().corto.toLowerCase() === 'rival' ? 'rival' : rv().corto) + ' ' + mt.el + '. Gana la partida quien se lleve dos.</p>';
     } else {
       var gano = mt.yo > mt.el, pierdo = mt.el > mt.yo;
-      h = '<h2>' + (gano ? 'La partida es tuya' : pierdo ? 'La partida es del rival' : 'Partida en tablas') + '</h2><p class="veredicto">' +
+      h = '<p class="parte"><span>El parte del barrio</span>' + esc(titularManga()) + '</p><h2>' + (gano ? 'La partida es tuya' : pierdo ? 'La partida es de ' + esc(rv().los) : 'Partida en tablas') + '</h2><p class="veredicto">' +
         (gano ? 'Has ganado. No te emociones: aquí ganar es que hoy le toca palmar a otro.' : pierdo ? 'Has perdido. La Cepa agradece tu generosa aportación. Que aproveche.' : 'Empate. Nadie cobra y todos deben. Un martes cualquiera en la Cuna.') +
-        '</p><p class="mangas">Mangas: tú ' + mt.yo + ' · rival ' + mt.el + '.</p>';
+        '</p><p class="mangas">Mangas: tú ' + mt.yo + ' · ' + esc(rv().corto.toLowerCase() === 'rival' ? 'rival' : rv().corto) + ' ' + mt.el + '.</p>';
     }
     if (!INV) h += '<p class="diario">' + (st.guardado === 'ok' ? 'Manga apuntada en el diario.' : st.guardado === 'guardando' ? 'Apuntando la manga en el diario…' : st.guardado ? 'La manga no se ha podido apuntar en el diario (' + esc(st.guardado) + ').' : 'Esta manga no se apunta en el diario: empezó antes de que existiera.') + '</p>';
     if (r.byMargin) h += '<p>Empate a sitios: se ha decidido por la ventaja sumada entre los tres.</p>';
@@ -910,7 +977,7 @@
     });
     evs.push({ who: -1, site: -1, hl: nuevas, kind: 'golpe', key: '', snap: fin, antes: antes, pri: pri, lineas: lineas,
       text: lineas.map(function (l) { return l.txt; }).join(' '),
-      res: { nn: nn, mm: mm, got: Pm.got || 0, owed: Pm.owed || 0, dosis: Pm.dosis || 0, voltio: Pm.voltio, ultimo: ultimo, turnoJugado: turnoJugado, turno: turnoJugado } });
+      res: { nn: nn, mm: mm, got: Pm.got || 0, owed: Pm.owed || 0, dosis: Pm.dosis || 0, voltio: Pm.voltio, ultimo: ultimo, turnoJugado: turnoJugado, turno: turnoJugado, titular: titularTurno(L, antes, fin) } });
     st.play = { evs: evs, i: 0, tapadas: tapadas }; st.play.i = st.tuto && !tel() ? 1 : pasosVis(st.play)[0]; st.tp = 0; render(); prog();
   }
 

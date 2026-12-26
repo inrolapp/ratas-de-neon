@@ -530,7 +530,17 @@
     var keys = o.sites ? o.sites.slice() : shuffle(S, Object.keys(SITES)).slice(0, 3);
     S.sites = keys.map(function (k) { return { key: k, closed: false, rows: [[], []] }; });
     for (var p = 0; p < 2; p++) {
-      var deck = (o.mazos ? o.mazos[p].slice() : shuffle(S, D.DECKS[o.factions[p]].slice()).slice(0, T.mazo)).map(function (k) { return mk(S, k, p); });
+      var ks;
+      if (o.mazos) ks = o.mazos[p].slice();
+      else {
+        /* para que el primer turno no sea de trámite: en la mano inicial va siempre una carta de coste 1 */
+        var todas = shuffle(S, D.DECKS[o.factions[p]].slice()), i1 = -1, q;
+        ks = todas.slice(0, T.mazo);
+        for (q = 0; q < ks.length; q++) if (CARDS[ks[q]].cost === 1) { i1 = q; break; }
+        if (i1 < 0) for (q = T.mazo; q < todas.length; q++) if (CARDS[todas[q]].cost === 1) { ks[ks.length - 1] = todas[q]; i1 = ks.length - 1; break; }
+        if (i1 > 2) { var tmp = ks[2]; ks[2] = ks[i1]; ks[i1] = tmp; }
+      }
+      var deck = ks.map(function (k) { return mk(S, k, p); });
       S.P.push({ fac: o.factions[p], deck: deck, hand: deck.splice(0, 3 + ((o.extra && o.extra[p]) || 0)), voltio: 0, bonus: 0, resaca: 0, got: 0, owed: 0, dosis: 0, sobreUsed: false, sobreNow: false, dead: 0, grave: [] });
     }
     startTurn(S);

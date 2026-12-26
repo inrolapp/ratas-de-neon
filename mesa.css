@@ -635,3 +635,10 @@ em.neg, em.pos, em.volt { font-style: normal; font-weight: 800; white-space: now
 .relato p.hz { font-weight: 500; color: #3a3446; } .relato p.hz .ef { color: #000; font-weight: 800; }
 
 .tel .tanteo span.lg { font-size: 7.5px; letter-spacing: 0; }
+
+/* el titular del turno y cómo vas */
+.tres b.titu { font-size: 22px; line-height: 1.04; color: var(--tinta) !important; text-transform: uppercase; }
+.tres p.comova { font-weight: 700; } .tres.malo p.comova { color: #a3271c; } .tres.bueno p.comova { color: #12688c; }
+/* el parte del barrio, al acabar la manga */
+.parte { margin: 0 0 10px; padding: 8px 10px; background: var(--papel); color: var(--tinta); border-left: 6px solid var(--ambar); font: 400 21px/1.06 var(--titulo); text-transform: uppercase; }
+.parte span { display: block; margin-bottom: 3px; font: 700 11px/1 var(--ui); letter-spacing: .12em; color: #6a6276; }
