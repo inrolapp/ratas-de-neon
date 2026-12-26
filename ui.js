@@ -98,7 +98,7 @@
     h += '<span class="dif-txt">' + DIF[st.dif].t + '</span>';
     h += '</div>';
     if (APUNTA) h += '<p class="apunte">Esta versión de prueba apunta tus partidas, sin nombres, para afinar el juego.' + (mote() !== null ? ' <button class="enlace" data-a="mote">' + (mote() ? 'Tu mote: ' + esc(mote()) : 'Sin mote') + ' · cambiar</button>' : '') + '</p>';
-    h += '<div class="fila-botones">' + (guardadito('ratas-de-neon-tuto') ? '<button class="gordo" data-a="empezar">Bajar a la mesa</button><button class="flaco" data-a="tutorial">Aprende con Tony</button>'
+    h += '<div class="fila-botones">' + (guardadito('ratas-de-neon-tuto') ? '<button class="gordo" data-a="empezar">Bajar a la mesa</button><button class="flaco" data-a="tutorial">Tutorial: aprende con Tony</button>'
       : '<button class="gordo" data-a="tutorial">Aprende con Tony · 3 min</button><button class="flaco" data-a="empezar">Ya sé jugar: a la mesa</button>') +
       '<button class="flaco" data-a="reglas">Todas las reglas</button><button class="flaco" data-a="cartas">Ver las cartas</button></div></div>';
     return h;
@@ -244,7 +244,7 @@
     1: { carta: 'novato', sitio: 0, el: ['orquillo', 2], txt: 'Aquí gana quien mande en 2 de los 3 sitios: quien sume más fuerza en cada uno. Baja a Lolo el Pagaré al puesto de La Cepa: toca la carta y luego el sitio.' },
     2: { carta: 'mudanzas', sitio: 1, el: ['rapero', 1], txt: 'Cada turno tienes un Voltio más para pagar cartas. Y cada sitio tiene su norma: en El Bloque, quien entra con fuerza 2 o menos, palma. Rula tiene 3: métela ahí.' },
     3: { carta: 'chato', sitio: 2, el: ['saltadientes', 0], txt: 'Ojo: destapa primero el que va ganando, y ahora es el rival. Sus cartas actúan antes que las tuyas. Baja a Chato el Remiendos al Zoco y mira lo que pasa.' },
-    4: { carta: 'veterana', sitio: 1, el: ['madre', 1], chute: true, txt: 'Se te murió Lolo y La Cepa te paga la ración: por eso tienes tantos Voltios. Pulsa Chute y toca a Rula: 2 Voltios, 1 más de fuerza. Luego baja a Loli al Bloque.' }
+    4: { carta: 'veterana', sitio: 1, el: ['madre', 1], chute: true, txt: 'Cuando muere una carta tuya cobras la ración: 1 Voltio extra. Lolo paga doble, y este sitio también: por eso tienes 8. Pulsa Chute y toca a Rula: 2 Voltios, 1 más de fuerza. Luego baja a Loli al Bloque.' }
   };
   var TUTO_FIN = 'Ya sabes lo justo. Quedan cuatro turnos y son tuyos. Lo demás se aprende palmando.';
   function tutoPaso() { return st.tuto && st.G && !st.G.over && !st.play && TUTO[st.G.turn] ? TUTO[st.G.turn] : null; }
