@@ -606,3 +606,10 @@ details.rg { border: 1px solid var(--linea); background: var(--chapa); margin: 6
 /* ordenador con pantalla alta: en la mano se lee lo que hace la carta; si no hay altura, el lema de siempre */
 .carta .pista.larga { display: none; }
 @media (min-width: 720px) and (min-height: 760px) { .carta .pista.lema { display: none; } .carta .pista.larga { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; font-size: 12.5px; line-height: 1.14; color: #cfc8dc; padding-top: 1px; } .carta.cara .pista.larga { color: var(--tenue); } }
+
+/* la norma de color en cualquier parte: rojo lo que quita, verde lo que da, azul los Voltios sin signo */
+em.neg, em.pos, em.volt { font-style: normal; font-weight: 800; white-space: nowrap; } em.neg { color: #ff7466; } em.pos { color: #5fe39a; } em.volt { color: var(--voltio); }
+.relato em.neg, .tres em.neg { color: #a3271c; } .relato em.pos, .tres em.pos { color: #1c6b2c; } .relato em.volt, .tres em.volt { color: #0f6f96; }
+.carta.cara .pista em { color: inherit; }
+
+.ttuto em.neg, .ttuto em.pos, .ttuto em.volt { display: inline; margin: 0; } .ttuto em.neg { color: #a3271c; } .ttuto em.pos { color: #1c6b2c; } .ttuto em.volt { color: #0f6f96; }

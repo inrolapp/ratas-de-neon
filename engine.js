@@ -58,9 +58,33 @@
   function snapshot(S) {
     return { sites: S.sites.map(function (s) { return { closed: s.closed, rows: s.rows.map(function (r) { return r.map(function (c) { return { uid: c.uid, key: c.key, o: c.o, p: eff(S, c), mote: c.mote }; }); }) }; }) };
   }
+  /* NORMA DE ESCRITURA de las frases cortas: todo cambio de fuerza o de Voltios va con su signo («−2 de fuerza», «+1 Voltio»)
+     y la frase empieza por quién actúa: «El Saltadientes: −2 de fuerza al Pagaré». Aquí se pasa cada frase a esa forma. */
+  function signo(t) {
+    return t.split('\n').map(function (l) {
+      return l
+        .replace(/: quitan? (\d+) de fuerza /g, ': −$1 de fuerza ')
+        .replace(/ se quita (\d+) de fuerza a sí mismo/g, ': −$1 de fuerza a sí mismo')
+        .replace(/ (?:le )?quitan? (\d+) de fuerza (al?) /g, ': −$1 de fuerza $2 ')
+        .replace(/ ganan? (\d+) de fuerza: (.)/g, function (m, n, c) { return ': +' + n + ' de fuerza. ' + c.toUpperCase(); })
+        .replace(/ ganan? (\d+) de fuerza por /g, ': +$1 de fuerza por ')
+        .replace(/ dan? (\d+) de fuerza (al?) /g, ': +$1 de fuerza $2 ')
+        .replace(/ pierden? (\d+) de fuerza: (.)/g, function (m, n, c) { return ': −' + n + ' de fuerza. ' + c.toUpperCase(); })
+        .replace(/ pierden? (\d+) de fuerza por /g, ': −$1 de fuerza por ')
+        .replace(/ con (\d+) menos de fuerza/g, ' con −$1 de fuerza')
+        .replace(/^Cobras (\d+ Voltios?) extra el turno siguiente: /, '+$1 para ti el turno siguiente: ')
+        .replace(/^El rival cobra (\d+ Voltios?) extra el turno siguiente: /, '+$1 para el rival el turno siguiente: ')
+        .replace(/ te da (\d+ Voltios?) extra: (.)/g, function (m, n, c) { return ': +' + n + ' para ti. ' + c.toUpperCase(); })
+        .replace(/ te da (\d+ Voltios?) extra por /g, ': +$1 para ti, por ')
+        .replace(/ da (\d+ Voltios?) extra al rival: (.)/g, function (m, n, c) { return ': +' + n + ' para el rival. ' + c.toUpperCase(); })
+        .replace(/ da (\d+ Voltios?) extra al rival por /g, ': +$1 para el rival, por ')
+        .replace(/El turno siguiente tienes (\d+ Voltios?) menos\./g, 'El turno siguiente: −$1 para ti.')
+        .replace(/El turno siguiente, el rival tiene (\d+ Voltios?) menos\./g, 'El turno siguiente: −$1 para el rival.');
+    }).join('\n');
+  }
   function ev(S, who, site, text, hl, kind, key, corto) {
     if (S.quiet) return;
-    S.log.push({ turn: S.turn, who: who, site: site, text: D.apoda(text), hl: hl || [], kind: kind || '', key: key || '', corto: corto ? D.apoda(corto) : '', snap: snapshot(S) });
+    S.log.push({ turn: S.turn, who: who, site: site, text: D.apoda(text), hl: hl || [], kind: kind || '', key: key || '', corto: corto ? signo(D.apoda(corto)) : '', snap: snapshot(S) });
     if (S._mud && S._mud.length) {
       var ms = S._mud; S._mud = null;
       for (var q = 0; q < ms.length; q++) if (ms[q].c.site >= 0) ev(S, ms[q].c.o, ms[q].c.site, nm(ms[q].c) + ' cobra el porte de la mudanza de ' + ms[q].de + ': 2 más de fuerza.', [ms[q].c.uid], '', ms[q].c.key, nm(ms[q].c) + ' gana 2 de fuerza: ' + ms[q].de + ' ha cambiado de sitio.');
@@ -103,14 +127,14 @@
   /* el porqué de cada muerte, en corto, para la crónica enfocada del teléfono */
   var CAUSA = {
     rodillos: 'Los rodillos de la Picadora: era la carta más floja.', revienta: 'Ha reventado.', apoderado: 'Tony el Rata le vende.',
-    acido: 'El ácido le quita {n} de fuerza y le deja a 0.', frio: 'El Termostato le quita {n} de fuerza y le deja a 0.', caza: 'El Deportista le da caza.', subasta: 'El Tasador le remata.',
-    dientes: 'El Saltadientes le quita {n} de fuerza y le deja a 0.', bloque: 'El Bloque: entró con fuerza 2 o menos.', risa: 'Entra después del Carnes, pierde {n} de fuerza y se queda a 0.',
-    esporas: 'Las esporas del Sumidero le quitan {n} de fuerza y le dejan a 0.', salpica: 'Le pilla el reventón de al lado: pierde {n} de fuerza y se queda a 0.', quema: 'El Bidón le quita {n} de fuerza y le deja a 0.', sacude: 'La Sacudidas le quita {n} de fuerza y le deja a 0.'
+    acido: 'El ácido: −{n} de fuerza. Se queda a 0.', frio: 'El Termostato: −{n} de fuerza. Se queda a 0.', caza: 'El Deportista le da caza.', subasta: 'El Tasador le remata.',
+    dientes: 'El Saltadientes: −{n} de fuerza. Se queda a 0.', bloque: 'El Bloque: entró con fuerza 2 o menos.', risa: 'Entra después del Carnes: −{n} de fuerza. Se queda a 0.',
+    esporas: 'Las esporas del Sumidero: −{n} de fuerza. Se queda a 0.', salpica: 'El reventón de al lado: −{n} de fuerza. Se queda a 0.', quema: 'El Bidón: −{n} de fuerza. Se queda a 0.', sacude: 'La Sacudidas: −{n} de fuerza. Se queda a 0.'
   };
   /* la causa con su número, si la muerte vino de un golpe; si no se sabe cuánto fue, sin número */
   function causa(why, n) {
     var t = CAUSA[why] || 'Se queda sin fuerza.';
-    return n ? t.replace('{n}', n) : t.replace(/le quitan? \{n\} de fuerza y /, '').replace(/pierde \{n\} de fuerza y /, '');
+    return n ? t.replace('{n}', n) : t.replace(/: −\{n\} de fuerza\. Se queda a 0\./, ': se queda a 0.');
   }
   var DEATH = {
     rodillos: ' se va por los rodillos. El público, de pie.',
@@ -350,7 +374,7 @@
       var P = S.P[p];
       if (plans[p].sobre && !P.sobreUsed) {
         P.sobreUsed = true; P.sobreNow = true; P.voltio += 2;
-        ev(S, p, -1, 'SOBREVOLTAJE. Dos Voltios de más por la vena. Los ojos, rojos. La boca, a pila.', [], '', '', (p === 0 ? 'Sobrevoltaje: tienes 2 Voltios más este turno. ' + (S.turn < S.maxTurn ? 'El turno siguiente tendrás 2 menos.' : 'Es el último turno y no hay otro para devolverlos: lo pagará tu carta más fuerte de las que bajes ahora, que pierde 3 de fuerza.') : 'Sobrevoltaje: el rival tiene 2 Voltios más este turno. ' + (S.turn < S.maxTurn ? 'El turno siguiente tendrá 2 menos.' : 'Es el último turno y no hay otro para devolverlos: lo pagará su carta más fuerte de las que baje ahora, que pierde 3 de fuerza.')));
+        ev(S, p, -1, 'SOBREVOLTAJE. Dos Voltios de más por la vena. Los ojos, rojos. La boca, a pila.', [], '', '', (p === 0 ? 'Sobrevoltaje: +2 Voltios para ti este turno. ' + (S.turn < S.maxTurn ? 'El turno siguiente: −2 Voltios.' : 'Es el último turno: lo paga con −3 de fuerza tu carta más fuerte de las que bajes ahora.') : 'Sobrevoltaje del rival: +2 Voltios para él este turno. ' + (S.turn < S.maxTurn ? 'El turno siguiente: −2 Voltios.' : 'Es el último turno: lo paga con −3 de fuerza su carta más fuerte de las que baje ahora.')));
       }
     }
     for (var o = 0; o < 2; o++) {
@@ -400,7 +424,7 @@
       else {
         var mine = ownBoard(S, p).filter(function (x) { return x.turn === S.turn; });
         var t = strongest(S, mine);
-        if (t && damage(S, t, 3, null, 'acido')) { ev(S, p, t.site, 'No hay mañana para pagar el sobrevoltaje. Lo paga ' + nm(t) + ': escupe ácido y pierde 3 de fuerza.', [t.uid], '', '', nm(t) + ' pierde 3 de fuerza: ' + (p === 0 ? 'así pagas el sobrevoltaje, porque es el último turno. Le toca a tu carta más fuerte de las que has bajado ahora.' : 'así paga el rival su sobrevoltaje, porque es el último turno. Le toca a su carta más fuerte de las que ha bajado ahora.')); reap(S); }
+        if (t && damage(S, t, 3, null, 'acido')) { ev(S, p, t.site, 'No hay mañana para pagar el sobrevoltaje. Lo paga ' + nm(t) + ': escupe ácido y pierde 3 de fuerza.', [t.uid], '', '', nm(t) + ': −3 de fuerza. ' + (p === 0 ? 'Así pagas el sobrevoltaje en el último turno: le toca a tu carta más fuerte de las que has bajado ahora.' : 'Así paga el rival su sobrevoltaje en el último turno: le toca a su carta más fuerte de las que ha bajado ahora.')); reap(S); }
       }
       Q.sobreNow = false;
     }
@@ -423,7 +447,7 @@
       if (site.key === 'sumidero') {
         var per = [], hlS = [];
         for (p = 0; p < 2; p++) { var s = strongest(S, site.rows[p]); if (s && damage(S, s, 1, null, 'esporas')) { per.push(nm(s)); hlS.push(s.uid); } }
-        if (per.length) ev(S, -1, i, 'Nube de esporas en el Sumidero: se ceba con el más fuerte de cada bando. ' + per.join(' pierde 1 de fuerza y ') + ' pierde 1 de fuerza.', hlS, '', '', 'Las esporas quitan 1 de fuerza a la carta más fuerte de cada bando: ' + per.join(' y ') + '.');
+        if (per.length) ev(S, -1, i, 'Nube de esporas en el Sumidero: se ceba con el más fuerte de cada bando. ' + per.join(' pierde 1 de fuerza y ') + ' pierde 1 de fuerza.', hlS, '', '', 'Las esporas quitan 1 de fuerza a la carta más fuerte de cada bando (' + per.join(' y ') + ').');
         reap(S);
       }
       if (site.key === 'esclusa' && S.turn === T.cierre && !site.closed) {
