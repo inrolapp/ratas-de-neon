@@ -251,7 +251,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .placa .precio, .placa .veto { order: -1; align-self: flex-start; }
   /* si aun así la mesa no cabe, se va quitando lo accesorio (lo decide la página al dibujar) */
   .ap1 .carta .pista, .ap1 .guia:not(.elegida) .voz.habla, .ap1 .guia .thumb.cara { display: none; } .ap1 .carta .foto { height: 42px; } .ap1 .mano { padding-top: 4px; }
-  .ap2 .guia:not(.elegida) .estado, .ap2 .tira b { display: none; } .ap2 .placa p { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; } .ap2 .carta .nombre { -webkit-line-clamp: 1; } .ap2 .carta .foto { height: 36px; }
+  .ap2 .guia:not(.elegida) .estado, .ap2 .tira b { display: none; } .ap2 .placa > p { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; } .ap2 .carta .nombre { -webkit-line-clamp: 1; } .ap2 .carta .foto { height: 36px; }
   .mini span { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 1px 2px 2px; } .mini b { font-size: 17px; min-width: 19px; }
   .sitio { padding: 3px; gap: 3px; border-width: 2px; } .sitio.gano { box-shadow: 0 0 10px rgba(69,210,255,.25); } .sitio.pierdo { box-shadow: 0 0 10px rgba(217,96,63,.22); }
   .carta { border-radius: 2px; } .carta.sel { transform: translateY(-3px); }
@@ -327,7 +327,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .tel .tbarra .voltios { flex: 0 0 auto; flex-direction: column; justify-content: center; gap: 0; padding: 2px 9px 3px; } .tel .tbarra .voltios b { font-size: 26px; } .tel .tbarra .voltios span { font-size: 9.5px; }
 .tel .tbarra .sobre { flex: 0 1 auto; min-width: 0; font-size: 12px; line-height: 1.1; padding: 3px 7px; text-align: center; }
 .tel .tbarra .gordo { flex: 1 1 70px; padding: 8px 6px; font-size: 21px; white-space: nowrap; }
-.tel.ap1 .placa p { display: none; } .tel.ap2 .carta .foto { height: 46px; } .tel.ap2 .mini span { display: none; }
+.tel.ap1 .placa > p { display: none; } .tel.ap2 .carta .foto { height: 46px; } .tel.ap2 .mini span { display: none; }
 /* hojas: carta al centro con el fondo oscurecido */
 .velo.hoja { align-items: center; background: rgba(8,6,14,.9); padding: 12px; }
 .thoja { gap: 10px; padding: 12px 12px 14px; }
@@ -487,3 +487,34 @@ details.rg { border: 1px solid var(--linea); background: var(--chapa); margin: 6
 .nov { margin: 0 0 6px; padding-left: 1.1em; }
 .nov li { margin: 0 0 10px; line-height: 1.4; }
 .nov li b { color: #fff; }
+
+/* ---------- tutorial guiado (26-12, noche): un paso cada vez y una sola cosa que tocar ---------- */
+#dedo { position: fixed; z-index: 60; left: 0; top: 0; transform: translate(-50%, -100%); display: none; pointer-events: none; background: var(--rosa); color: #110f1c; font: 700 14px var(--ui); text-transform: uppercase; letter-spacing: .04em; padding: 4px 10px 5px; border-radius: 4px; white-space: nowrap; box-shadow: 0 3px 12px rgba(0,0,0,.65); animation: dedobota .8s ease-in-out infinite; }
+#dedo::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: var(--rosa); }
+#dedo.on, #dedo.no { display: block; }
+#dedo.dentro { transform: translate(-50%, 0); } #dedo.dentro::after { display: none; }
+#dedo.no { animation: dedono .36s linear 1; }
+@keyframes dedobota { 0%, 100% { margin-top: 0; } 50% { margin-top: -7px; } }
+@keyframes dedono { 0%, 100% { margin-left: 0; } 25% { margin-left: -9px; } 75% { margin-left: 9px; } }
+.tuto-ojo { animation: tutolate 1s ease-in-out infinite; z-index: 2; }
+.tuto-mira { outline: 3px solid var(--voltio); outline-offset: -3px; box-shadow: 0 0 18px rgba(69,210,255,.55); }
+.voltios.tuto-mira, .primero.tuto-mira { outline-offset: 2px; }
+.ttuto { align-items: center; } .ttuto-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.tutoria .ttuto p { font-size: 16.5px; line-height: 1.24; }
+.tsigue { align-self: flex-end; padding: 7px 22px; font-size: 20px; animation: tutolate 1s ease-in-out infinite; }
+.ttpie { flex-direction: column; align-items: stretch; gap: 8px; padding: 8px 10px 12px; }
+.ttpie p { margin: 0; padding: 7px 10px; background: var(--papel); color: var(--tinta); border-left: 6px solid var(--ambar); font: 600 15.5px/1.22 var(--ui); }
+.ttpie .tsigue { align-self: stretch; padding: 11px; font-size: 24px; }
+.tpie.ttpie button.tsigue { background: var(--rosa); border: 0; color: #110f1c; font-family: var(--titulo); font-weight: 400; }
+.tutoria .barra .sobre:not(.chute), .tutoria .rpie, .tutoria .tres [data-a="largo"] { display: none; }
+.tutoria.tt1 .barra .chute, .tutoria.tt2 .barra .chute, .tutoria.tt3 .barra .chute, .tutoria.tt1 .barra .primero, .tutoria.tt2 .barra .primero { display: none; }
+.tutoria .tony-b { pointer-events: none; }
+.tutoria:not(.tg-destapar):not(.tg-viendo) .barra [data-a="destapar"] { opacity: .3; }
+.tutoria:not(.tg-chute):not(.tg-mini) .barra .chute { opacity: .45; }
+.tutoria.tg-sitio .sitio:not(.tuto-ojo) { opacity: .35; } .tutoria.tg-sitio .sitio:not(.tuto-ojo) .precio, .tutoria.tg-sitio .sitio:not(.tuto-ojo) .veto, .tutoria.tg-sitio .sitio:not(.tuto-ojo) .ojo-palma { display: none; }
+.tutoria.tg-carta .sitio, .tutoria.tg-destapar .mano { opacity: .55; }
+.tmarc.ttit b { font-family: var(--titulo); font-weight: 400; font-size: 26px; letter-spacing: .04em; color: var(--ambar); text-transform: uppercase; } .tmarc.ttit { display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+.bienvenida .bien { background: var(--chapa); border: 1px solid var(--linea); border-left: 6px solid var(--rosa); padding: 16px 16px 18px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.bienvenida .bien h2 { margin: 0; } .bienvenida .bien p { margin: 0; font-size: 17px; line-height: 1.35; }
+.bienvenida .bien .gordo { align-self: stretch; padding: 14px; font-size: 26px; } .bienvenida .bien .enlace { font-size: 14px; color: var(--tenue); padding: 6px 0; }
+@media (prefers-reduced-motion: reduce) { #dedo, .tuto-ojo, .tsigue { animation: none; } .tuto-ojo { box-shadow: 0 0 0 3px var(--ambar); } }

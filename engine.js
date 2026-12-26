@@ -190,7 +190,7 @@
     var ref = fuerte ? strongest(S, a) : weakest(S, a), w = c.want; delete c.want;
     if (!ref || w === undefined || w === null) return ref;
     for (var k = 0; k < a.length; k++) if (a[k].uid === w && eff(S, a[k]) === eff(S, ref)) return a[k];
-    if (ref.uid !== w) ev(S, c.o, c.site, nm(c) + ' traía a otra carta apuntada, pero al destapar ya no hay empate: va a por ' + nm(ref) + ', que es la que toca.', [ref.uid], '', c.key, 'Ya no hay empate: va a por ' + nm(ref) + '.');
+    if (ref.uid !== w) ev(S, c.o, c.site, nm(c) + ' traía a otra carta apuntada, pero al jugar ya no hay empate: va a por ' + nm(ref) + ', que es la que toca.', [ref.uid], '', c.key, 'Ya no hay empate: va a por ' + nm(ref) + '.');
     return ref;
   }
   /* a quién puede apuntar cada carta que apunta sola: la lista y si busca a la más fuerte o a la más floja */
@@ -299,7 +299,7 @@
     S.sites[i].rows[c.o].push(c);
     ev(S, c.o, i, nm(c) + ' baja a ' + sname(S, i) + '.', [c.uid], 'baja', c.key);
     if (S.sites[i].key === 'bloque' && CARDS[c.key].fac !== 'O' && eff(S, c) <= 2) { if (kill(S, c, null, 'bloque')) { reap(S); return; } }
-    if (n && damage(S, c, n, 1 - c.o, 'risa')) { reap(S); if (c.site < 0) return; ev(S, c.o, i, nm(c) + ' se ríe del Carnes. Error: pierde ' + n + ' de fuerza.', [c.uid], '', '', nm(c) + ' pierde ' + n + ' de fuerza por destaparse después de El Carnes.'); }
+    if (n && damage(S, c, n, 1 - c.o, 'risa')) { reap(S); if (c.site < 0) return; ev(S, c.o, i, nm(c) + ' se ríe del Carnes. Error: pierde ' + n + ' de fuerza.', [c.uid], '', '', nm(c) + ' pierde ' + n + ' de fuerza por entrar después de El Carnes.'); }
     if (T.dosisFinal && CARDS[c.key].dosis && S.turn >= S.maxTurn && !S.sites[i].rows[c.o].concat(ownBoard(S, c.o)).some(function (x) { return x.key === 'jessi'; })) {
       if (damage(S, c, T.dosisFinal, null, 'revienta')) { ev(S, c.o, i, 'Último turno: ya no hay mañana para pagarle la dosis a ' + nm(c) + '. La paga el cuerpo: entra con ' + T.dosisFinal + ' menos de fuerza.', [c.uid], '', '', nm(c) + ' entra con ' + T.dosisFinal + ' menos de fuerza: es el último turno y va sin dosis.'); reap(S); if (c.site < 0) return; }
     }

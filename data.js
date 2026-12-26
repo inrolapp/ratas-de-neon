@@ -1,4 +1,4 @@
-/* Ratas de Neón, el juego de cartas. Prototipo 0.6: cartas, sitios y textos.
+/* Ratas de Neón, el juego de cartas. Prototipo 0.7: cartas, sitios y textos.
    Todo lo de este archivo es propuesta de trabajo: números y textos se cambian aquí. */
 (function (root) {
   var CARDS = {
@@ -25,7 +25,7 @@
       flavor: 'Lleva la libreta. Nombre, cifra y fecha. Cada tachón es uno que no tuvo tiempo de pagar.' },
     jeta: { fac: 'C', who: 'Correcable', name: 'Chispa el Salpicaduras', short: 'Salpicaduras', cost: 2, pow: 2, ord: 5,
       tag: 'Trae a tu más fuerte',
-      rule: 'Al destaparse: se trae aquí de paquete a tu carta más fuerte de otro sitio. Si hay empate, eliges tú.',
+      rule: 'Al entrar: se trae aquí de paquete a tu carta más fuerte de otro sitio. Si hay empate, eliges tú.',
       flavor: 'Te lleva a donde haga falta. El barro va incluido en el precio.' },
     sobrevoltado: { fac: 'C', who: 'Correcable', name: 'Rayo el Sobrevoltado', short: 'Rayo', cost: 3, pow: 6,
       tag: 'Escupe ácido al azar',
@@ -33,19 +33,19 @@
       flavor: 'Ojos rojos, implantes al doble y la boca hecha un cenicero.' },
     fiador: { fac: 'C', who: 'Correcable', name: 'Arturo el Fiador', short: 'El Fiador', cost: 3, pow: 3, ord: 8,
       tag: 'Fía +4 y te lo cobra',
-      rule: 'Al destaparse: fía 4 de fuerza a tu carta más fuerte de aquí. El turno siguiente te cobra 1 Voltio. Si hay empate, eliges tú.',
+      rule: 'Al entrar: fía 4 de fuerza a tu carta más fuerte de aquí. El turno siguiente te cobra 1 Voltio. Si hay empate, eliges tú.',
       flavor: 'Aquí ningún trato es para perder. El suyo, menos.' },
     apoderado: { fac: 'C', who: 'Correcable', name: 'Tony el Rata', short: 'Tony el Rata', cost: 4, pow: 4, ord: 9,
       tag: 'Vende a uno de los tuyos',
-      rule: 'Al destaparse: vende a una carta tuya, la que tú le señales, esté en el sitio que esté (si no señalas a nadie, a la más floja). Muere, y Tony gana el doble de la fuerza que tenía.',
+      rule: 'Al entrar: vende a una carta tuya, la que tú le señales, esté en el sitio que esté (si no señalas a nadie, a la más floja). Muere, y Tony gana el doble de la fuerza que tenía.',
       flavor: 'Vendería a su madre por dos metidas de Voltio barato.' },
     subastador: { fac: 'C', who: 'Correcable', name: 'Ojo el Tasador', short: 'El Tasador', cost: 4, pow: 5, ord: 6,
       tag: 'Remata y cobra',
-      rule: 'Al destaparse: remata a la carta rival más floja de aquí, si tiene fuerza 3 o menos, y la vende por piezas: 1 Voltio extra el turno siguiente. Si hay empate, eliges tú.',
+      rule: 'Al entrar: remata a la carta rival más floja de aquí, si tiene fuerza 3 o menos, y la vende por piezas: 1 Voltio extra el turno siguiente. Si hay empate, eliges tú.',
       flavor: 'El implante, el arma, la moto. A veces antes de que termine de morirse.' },
     veterana: { fac: 'C', who: 'Correcable', name: 'Loli, la camarera', short: 'La camarera', cost: 5, pow: 8, ord: 6,
       tag: 'Echa a su más fuerte',
-      rule: 'Al destaparse: echa del sitio a la carta rival más fuerte. Acaba en otro, al azar. Si hay empate, eliges tú.',
+      rule: 'Al entrar: echa del sitio a la carta rival más fuerte. Acaba en otro, al azar. Si hay empate, eliges tú.',
       flavor: 'Tira cañas con un brazo y borrachos con el otro.' },
     nido: { fac: 'C', who: 'Correcables', name: 'Todo el Nido te debe', short: 'Todo el Nido', cost: 6, pow: 4,
       tag: '+2 por carta tuya',
@@ -58,7 +58,7 @@
       flavor: 'Cobra por todos sus difuntos. Va por el cuarto marido.' },
     chato: { fac: 'C', who: 'Correcable', name: 'Chato el Remiendos', short: 'El Remiendos', cost: 3, pow: 4, ord: 7,
       tag: 'Devuelve a un muerto',
-      rule: 'Al destaparse: remienda a tu última carta muerta y la devuelve aquí, con fuerza 1.',
+      rule: 'Al entrar: remienda a tu última carta muerta y la devuelve aquí, con fuerza 1.',
       flavor: 'Lo recoge antes de que llegue La Cepa. Lo que le falte, se lo grapa.' },
     mudanzas: { fac: 'C', who: 'Correcable', name: 'Rula la Mudanzas', short: 'La Mudanzas', cost: 2, pow: 3,
       tag: '+2 si alguien se muda',
@@ -74,7 +74,7 @@
       flavor: 'Solo apuesta a caballo ganador. Luego dice que lo sabía.' },
     kilo: { fac: 'C', who: 'Correcable', name: 'Kika la Desguaces', short: 'La Desguaces', cost: 5, pow: 5, ord: 7,
       tag: '+2 por cada muerto',
-      rule: 'Al destaparse: gana 2 de fuerza por cada carta que haya muerto en la partida, de quien sea.',
+      rule: 'Al entrar: gana 2 de fuerza por cada carta que haya muerto en la partida, de quien sea.',
       flavor: 'Para ella un muerto es un despiece con papeleo.' },
 
     /* ---------- ORCOS ---------- */
@@ -96,11 +96,11 @@
       flavor: 'Clank, clank, boom. Significa que el barrio está despierto.' },
     carne: { fac: 'O', who: 'Orco de color carne', name: 'El Carnes', short: 'El Carnes', cost: 2, pow: 3,
       tag: 'Quien entra pierde 1',
-      rule: 'Cada carta rival que se destape aquí después que él pierde 1 de fuerza. Se ha reído.',
+      rule: 'Cada carta rival que entre aquí después que él pierde 1 de fuerza. Se ha reído.',
       flavor: 'Los suyos se ríen de él. Ellos pueden. Tú no.' },
     saltadientes: { fac: 'O', who: 'Orco', name: 'Chema el Saltadientes', short: 'Saltadientes', cost: 3, pow: 5, ord: 6,
       tag: '−2 al más flojo',
-      rule: 'Al destaparse: quita 2 de fuerza a la carta rival más floja de aquí. Si la mata, se queda los dientes y gana 2 de fuerza. Si hay empate, eliges tú.',
+      rule: 'Al entrar: quita 2 de fuerza a la carta rival más floja de aquí. Si la mata, se queda los dientes y gana 2 de fuerza. Si hay empate, eliges tú.',
       flavor: 'Si te pones chulo te saltan los dientes por diversión. Este los colecciona.' },
     muro: { fac: 'O', who: 'Orco', name: 'Ramón el Tabique', short: 'El Tabique', cost: 3, pow: 9, dosis: true,
       tag: 'Dosis: 1 Voltio por turno',
@@ -112,7 +112,7 @@
       flavor: 'Los Orcos no entregan a sus muertos. Los lloran, los entierran y luego van a por ti.' },
     cazador: { fac: 'O', who: 'Orco', name: 'Rubén el Deportista', short: 'El Deportista', cost: 4, pow: 6, ord: 6,
       tag: 'Mata al más flojo',
-      rule: 'Al destaparse: mata a la carta rival más floja de toda la mesa, si tiene fuerza 3 o menos. Si hay empate, eliges tú.',
+      rule: 'Al entrar: mata a la carta rival más floja de toda la mesa, si tiene fuerza 3 o menos. Si hay empate, eliges tú.',
       flavor: 'Si corres, te cazan por deporte. Si no corres también, pero se aburren antes.' },
     vigas: { fac: 'O', who: 'Orco', name: 'Benito el Mueve-vigas', short: 'Mueve-vigas', cost: 5, pow: 13, dosis: true,
       tag: 'Dosis: 1 Voltio por turno',
@@ -124,7 +124,7 @@
       flavor: 'La Familia se hereda por la madre. Las hostias, también.' },
     termostato: { fac: 'O', who: 'Orco', name: 'La mano en el termostato', short: 'El termostato', cost: 5, pow: 7, ord: 6,
       tag: '−1 a todo el rival',
-      rule: 'Al destaparse: apaga la calefacción. Quita 1 de fuerza a todas las cartas rivales de la mesa.',
+      rule: 'Al entrar: apaga la calefacción. Quita 1 de fuerza a todas las cartas rivales de la mesa.',
       flavor: 'Ellos deciden si los de arriba duermen calentitos. Hoy han decidido que tú no.' },
     jessi: { fac: 'O', who: 'Orca', name: 'Jessi la Farmacia', short: 'La Farmacia', cost: 2, pow: 1,
       tag: 'Dosis gratis',
@@ -140,7 +140,7 @@
       flavor: 'Eran de alguien. Ese alguien ya no las necesita.' },
     sacudidas: { fac: 'O', who: 'Orca', name: 'Toñi la Sacudidas', short: 'La Sacudidas', cost: 3, pow: 2, ord: 6,
       tag: 'Roba 2 de fuerza',
-      rule: 'Al destaparse: sacude a la carta rival más fuerte de aquí. Le quita 2 de fuerza y se los queda ella. Si hay empate, eliges tú.',
+      rule: 'Al entrar: sacude a la carta rival más fuerte de aquí. Le quita 2 de fuerza y se los queda ella. Si hay empate, eliges tú.',
       flavor: 'Te pone boca abajo y espera a ver qué cae.' },
     bidon: { fac: 'O', who: 'El Bloque', name: 'El bidón de la esquina', short: 'El bidón', cost: 4, pow: 3,
       tag: 'Quema al rival: −1',
@@ -148,7 +148,7 @@
       flavor: 'Calienta al barrio y a quien se arrime sin permiso.' },
     familia: { fac: 'O', who: 'Orcos', name: 'La Familia entera', short: 'La Familia', cost: 6, pow: 6, ord: 6,
       tag: '+1 a todos tus Orcos',
-      rule: 'Al destaparse: cada otro Orco tuyo de la mesa gana 1 de fuerza.',
+      rule: 'Al entrar: cada otro Orco tuyo de la mesa gana 1 de fuerza.',
       flavor: 'No vienen a hablar. Hablar ya se habló.' }
   };
 
@@ -172,7 +172,7 @@
     esclusa: { name: 'Esclusa del Sindicato', brief: 'Entrar cuesta 1 Voltio más. Cierra tras el turno 5',
       rule: 'Tarifa: bajar aquí cuesta 1 Voltio más. Al acabar el turno 5 cae la compuerta y ya no entra ni sale nadie.' },
     bloque: { name: 'El Bloque', brief: 'Con fuerza 2 o menos, mueres al entrar',
-      rule: 'Quien entre con fuerza 2 o menos, no sale: muere al destaparse. Los Orcos están en su casa y a ellos no les pasa.' },
+      rule: 'Quien entre con fuerza 2 o menos, no sale: muere al entrar. Los Orcos están en su casa y a ellos no les pasa.' },
     sumidero: { name: 'El Sumidero', brief: 'La más fuerte de cada bando pierde 1 de fuerza por turno',
       rule: 'Nube de esporas: al acabar cada turno, la carta más fuerte de cada bando pierde 1 de fuerza.' },
     nutri: { name: 'Planta de Nutri-Pasta', brief: 'Cada carta vale +1 de fuerza por muerto',
@@ -193,7 +193,7 @@
   var TUNE = { buitre: 2, libreta: 2, nido: 2, madre: 2, fia: 4, splash: 2, burst: 7, turnos: 8, vmax: 6, cierre: 5, mazo: 12, kilo: 2, dosisFinal: 4, chute: 2, chuteMax: 1, animo: 1 };
 
   /* texto corto de cada carta (el largo sale con la lupa) y «rival» dicho de forma que valga para los dos bandos */
-  var CORTA = { "novato": "Si muere: da 2 Voltios extra el turno siguiente, en vez de 1.", "malnegocio": "Mientras esté: el otro bando no puede tocar a las cartas de su bando de aquí.", "buitres": "Gana 2 de fuerza cada vez que muere una carta, la que sea.", "perro": "Al acabar el turno: se muda al sitio donde su bando va más flojo.", "libreta": "Vale 2 más de fuerza por cada carta muerta de su bando.", "jeta": "Al destaparse: se trae aquí a la carta más fuerte de su bando.", "sobrevoltado": "Al acabar el turno: quita 1 de fuerza a una carta de aquí, al azar.", "fiador": "Al destaparse: da 4 de fuerza a la más fuerte de su bando de aquí. Cuesta 1 Voltio el turno siguiente.", "apoderado": "Al destaparse: vende a una carta de su bando. Muere, y Tony gana el doble de su fuerza.", "subastador": "Al destaparse: mata a la más floja del otro bando de aquí, si tiene fuerza 3 o menos. Da 1 Voltio extra el turno siguiente.", "veterana": "Al destaparse: echa a otro sitio a la más fuerte del otro bando de aquí.", "nido": "Vale 2 más de fuerza por cada otra carta de su bando en la mesa.", "puri": "Cada vez que muere una carta de su bando, se roba una carta del mazo.", "chato": "Al destaparse: devuelve aquí a la última muerta de su bando, con fuerza 1.", "mudanzas": "Gana 2 de fuerza cada vez que una carta de su bando cambia de sitio.", "blas": "Al acabar el turno: si aquí manda el otro bando, da 1 Voltio extra el turno siguiente.", "sole": "Al acabar el turno: gana 1 de fuerza si su bando manda aquí.", "kilo": "Al destaparse: gana 2 de fuerza por cada carta muerta en la partida.", "orquillo": "Gana 2 de fuerza cada vez que muere aquí una carta del otro bando.", "cobrador": "Mientras esté: al otro bando le cuesta 1 Voltio más bajar aquí.", "estiron": "Al acabar el turno: gana 1 de fuerza. Si llega a 7, revienta: muere y quita 2 de fuerza a todas las cartas de aquí.", "rapero": "Mientras esté: los otros Orcos de su bando de aquí valen 1 más de fuerza.", "carne": "Mientras esté: cada carta del otro bando que se destape aquí después pierde 1 de fuerza.", "saltadientes": "Al destaparse: quita 2 de fuerza a la más floja del otro bando de aquí. Si la mata, gana 2.", "muro": "La dosis: cuesta 1 Voltio cada turno. Si no se paga, revienta.", "velatorio": "Cada vez que muere un Orco de su bando, los demás ganan 1 de fuerza.", "cazador": "Al destaparse: mata a la más floja del otro bando de toda la mesa, si tiene fuerza 3 o menos.", "vigas": "La dosis: cuesta 1 Voltio cada turno. Si no se paga, revienta.", "madre": "Vale 2 más de fuerza por cada otro Orco de su bando de aquí.", "termostato": "Al destaparse: quita 1 de fuerza a todas las cartas del otro bando.", "jessi": "Mientras esté: el Tabique y el Mueve-vigas no cuestan Voltios de dosis.", "pintada": "Mientras esté: los Orcos de su bando de los otros sitios valen 1 más de fuerza.", "zapas": "Mientras esté: el otro bando no baja aquí cartas de coste 2 o menos.", "sacudidas": "Al destaparse: quita 2 de fuerza a la más fuerte del otro bando de aquí y se los queda.", "bidon": "Al acabar el turno: quita 1 de fuerza a cada carta del otro bando de aquí.", "familia": "Al destaparse: da 1 de fuerza a cada otro Orco de su bando." };
+  var CORTA = { "novato": "Si muere: da 2 Voltios extra el turno siguiente, en vez de 1.", "malnegocio": "Mientras esté: el otro bando no puede tocar a las cartas de su bando de aquí.", "buitres": "Gana 2 de fuerza cada vez que muere una carta, la que sea.", "perro": "Al acabar el turno: se muda al sitio donde su bando va más flojo.", "libreta": "Vale 2 más de fuerza por cada carta muerta de su bando.", "jeta": "Al entrar: se trae aquí a la carta más fuerte de su bando.", "sobrevoltado": "Al acabar el turno: quita 1 de fuerza a una carta de aquí, al azar.", "fiador": "Al entrar: da 4 de fuerza a la más fuerte de su bando de aquí. Cuesta 1 Voltio el turno siguiente.", "apoderado": "Al entrar: vende a una carta de su bando. Muere, y Tony gana el doble de su fuerza.", "subastador": "Al entrar: mata a la más floja del otro bando de aquí, si tiene fuerza 3 o menos. Da 1 Voltio extra el turno siguiente.", "veterana": "Al entrar: echa a otro sitio a la más fuerte del otro bando de aquí.", "nido": "Vale 2 más de fuerza por cada otra carta de su bando en la mesa.", "puri": "Cada vez que muere una carta de su bando, se roba una carta del mazo.", "chato": "Al entrar: devuelve aquí a la última muerta de su bando, con fuerza 1.", "mudanzas": "Gana 2 de fuerza cada vez que una carta de su bando cambia de sitio.", "blas": "Al acabar el turno: si aquí manda el otro bando, da 1 Voltio extra el turno siguiente.", "sole": "Al acabar el turno: gana 1 de fuerza si su bando manda aquí.", "kilo": "Al entrar: gana 2 de fuerza por cada carta muerta en la partida.", "orquillo": "Gana 2 de fuerza cada vez que muere aquí una carta del otro bando.", "cobrador": "Mientras esté: al otro bando le cuesta 1 Voltio más bajar aquí.", "estiron": "Al acabar el turno: gana 1 de fuerza. Si llega a 7, revienta: muere y quita 2 de fuerza a todas las cartas de aquí.", "rapero": "Mientras esté: los otros Orcos de su bando de aquí valen 1 más de fuerza.", "carne": "Mientras esté: cada carta del otro bando que entre aquí después pierde 1 de fuerza.", "saltadientes": "Al entrar: quita 2 de fuerza a la más floja del otro bando de aquí. Si la mata, gana 2.", "muro": "La dosis: cuesta 1 Voltio cada turno. Si no se paga, revienta.", "velatorio": "Cada vez que muere un Orco de su bando, los demás ganan 1 de fuerza.", "cazador": "Al entrar: mata a la más floja del otro bando de toda la mesa, si tiene fuerza 3 o menos.", "vigas": "La dosis: cuesta 1 Voltio cada turno. Si no se paga, revienta.", "madre": "Vale 2 más de fuerza por cada otro Orco de su bando de aquí.", "termostato": "Al entrar: quita 1 de fuerza a todas las cartas del otro bando.", "jessi": "Mientras esté: el Tabique y el Mueve-vigas no cuestan Voltios de dosis.", "pintada": "Mientras esté: los Orcos de su bando de los otros sitios valen 1 más de fuerza.", "zapas": "Mientras esté: el otro bando no baja aquí cartas de coste 2 o menos.", "sacudidas": "Al entrar: quita 2 de fuerza a la más fuerte del otro bando de aquí y se los queda.", "bidon": "Al acabar el turno: quita 1 de fuerza a cada carta del otro bando de aquí.", "familia": "Al entrar: da 1 de fuerza a cada otro Orco de su bando." };
   Object.keys(CARDS).forEach(function (k) {
     if (!CORTA[k]) throw new Error('falta el texto corto de ' + k);
     CARDS[k].corta = CORTA[k];
