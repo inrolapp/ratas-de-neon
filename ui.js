@@ -8,6 +8,19 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   /* versión para invitados: sin diario ni guardado en la base de datos; y si las imágenes vienen dentro del archivo, se usan esas */
   var INV = !!window.RN_INVITADO, IMG = window.RN_IMG || null;
+  /* página pública: cada manga terminada se apunta, sin nombres, en la dirección RN_APUNTA */
+  var APUNTA = window.RN_APUNTA || null;
+  function guardadito(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function guardalo(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+  function mote() { return guardadito('ratas-de-neon-mote'); }   /* null: aún no se le ha preguntado */
+  function quien() { var q = guardadito('ratas-de-neon-quien'); if (!q) { q = 'j' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); guardalo('ratas-de-neon-quien', q); } return q; }
+  function envia(d) {
+    try {
+      var m = { jugador: quien(), mote: mote() || '', version: d.version, dif: d.dif, yo: d.yo, rival: d.rival, manga: d.manga, gana: d.gana, tanteoAntes: d.tanteoAntes, muertes: d.muertes, sitios: d.sitios, final: d.final, turnos: d.turnos };
+      var txt = JSON.stringify(m); if (txt.length > 9000) { m.turnos = null; txt = JSON.stringify(m); }
+      window.fetch(APUNTA, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: txt, keepalive: true }).catch(function () {});
+    } catch (e) {}
+  }
   function fix(h) { return IMG ? h.replace(/img\/([a-z0-9_]+\.jpg)/g, function (m, n) { return IMG[n] || m; }) : h; }
   function art(k) { return 'style="background-image:url(img/c_' + k + '.jpg)"'; }
   function me() { return st.G.P[0]; }
@@ -83,7 +96,9 @@
     h += '</div>' + (st.buscando ? '<p class="buscando">Mirando si dejaste una partida a medias…</p>' : '') + '<div class="rival-pick"><span>Dificultad:</span>';
     ['facil', 'normal', 'dificil', 'cabron'].forEach(function (k) { h += '<button class="chip" data-a="dif" data-d="' + k + '" aria-pressed="' + (st.dif === k) + '">' + DIF[k].n + '</button>'; });
     h += '<span class="dif-txt">' + DIF[st.dif].t + '</span>';
-    h += '</div><div class="fila-botones"><button class="gordo" data-a="empezar">Bajar a la mesa</button>' +
+    h += '</div>';
+    if (APUNTA) h += '<p class="apunte">Esta versión de prueba apunta tus partidas, sin nombres, para afinar el juego.' + (mote() !== null ? ' <button class="enlace" data-a="mote">' + (mote() ? 'Tu mote: ' + esc(mote()) : 'Sin mote') + ' · cambiar</button>' : '') + '</p>';
+    h += '<div class="fila-botones"><button class="gordo" data-a="empezar">Bajar a la mesa</button>' +
       '<button class="flaco" data-a="reglas">Todas las reglas</button><button class="flaco" data-a="cartas">Ver las cartas</button></div></div>';
     return h;
   }
@@ -120,6 +135,7 @@
     d.turnos.forEach(function (t, i) { if (t.despues === undefined) t.despues = null; });
     d.gana = G.result.winner === 0 ? 'yo' : G.result.winner === 1 ? 'rival' : 'empate';
     d.cronica = G.log.map(function (e) { return 'T' + e.turn + ' ' + (e.who === 0 ? 'yo' : e.who === 1 ? 'rival' : 'torre') + ': ' + e.text.slice(0, 220); }).join('\n'); d.final = fuerzas(RN.snapshot(G)); d.muertes = G.deaths;
+    if (APUNTA) envia(d);
     st.guardado = 'guardando';
     base().then(function (db) { if (!db) throw new Error('sin base de datos'); return db.doc('partidas/' + d.id).set(d).catch(function (e) { var corto = JSON.parse(JSON.stringify(d)); corto.cronica = ''; corto.aviso = 'sin crónica: ' + String((e && e.message) || e).slice(0, 80); return db.doc('partidas/' + d.id).set(corto); }); })
       .then(function () { st.guardado = 'ok'; if (st.modal === 'final') render(); })
@@ -355,6 +371,11 @@
     return '<h2>Menú</h2><p class="nota">Manga ' + mt.n + ' de 3 · tú ' + mt.yo + ' · rival ' + mt.el + ' · nivel ' + DIF[st.dif].n.toLowerCase() + '</p>' +
       '<div class="tmenu"><button class="flaco" data-a="tony">Qué dice Tony</button><button class="flaco" data-a="cronica">Crónica de la manga</button><button class="flaco" data-a="reglas">Todas las reglas</button><button class="flaco" data-a="salir">Salir al inicio</button></div>';
   }
+  function vMote() {
+    return '<h2>¿Cómo te llaman?</h2><p class="regla-p">Un mote, para saber de quién es cada partida. Si no quieres, déjalo en blanco. Solo te lo pregunto esta vez.</p>' +
+      '<input id="mote" class="mote-caja" type="text" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="Tu mote" value="' + esc(mote() || '') + '">' +
+      '<div class="fila-botones"><button class="gordo" data-a="mote-ok">Vale, a jugar</button><button class="flaco" data-a="mote-no">Sin mote</button></div>';
+  }
   function vTony() {
     var G = st.G, n = mandos(snapNow()).filter(function (m) { return m.w > 0; }).length;
     return '<div class="ttony"><span class="thumb cara" style="background-image:url(img/tonycara.jpg)"></span><div><h2>Tony el Rata</h2><p class="voz habla">' + esc(LECCION[Math.min(G.turn, NT)] || '') + '</p>' +
@@ -403,9 +424,9 @@
   }
   function vModal() {
     if (!st.modal) return '';
-    var body = st.modal === 'pasar' ? vPasar() : st.modal === 'sitio' ? vSitio() : st.modal === 'menu' ? vMenu() : st.modal === 'tony' ? vTony() : st.modal === 'reglas' ? vReglas() : st.modal === 'cartas' ? vCartas() : st.modal === 'cronica' ? vCronica() : st.modal === 'carta' ? vZoom() : vFinal();
+    var body = st.modal === 'pasar' ? vPasar() : st.modal === 'sitio' ? vSitio() : st.modal === 'menu' ? vMenu() : st.modal === 'tony' ? vTony() : st.modal === 'mote' ? vMote() : st.modal === 'reglas' ? vReglas() : st.modal === 'cartas' ? vCartas() : st.modal === 'cronica' ? vCronica() : st.modal === 'carta' ? vZoom() : vFinal();
     return '<div class="velo" data-a="velo"><div class="ventana" role="dialog" aria-modal="true">' + body +
-      (st.modal === 'final' || st.modal === 'pasar' ? '' : '<div class="fila-botones"><button class="flaco" data-a="cerrar">Cerrar</button></div>') + '</div></div>';
+      (st.modal === 'final' || st.modal === 'pasar' || st.modal === 'mote' ? '' : '<div class="fila-botones"><button class="flaco" data-a="cerrar">Cerrar</button></div>') + '</div></div>';
   }
 
   function render() {
@@ -505,6 +526,12 @@
     if (a === 'fac') { st.fac = el.dataset.f; st.riv = st.fac === 'C' ? 'O' : 'C'; }
     else if (a === 'dif') st.dif = el.dataset.d;
     else if (a === 'riv') st.riv = el.dataset.f;
+    else if (a === 'empezar' && APUNTA && mote() === null) { st.modal = 'mote'; st.trasMote = true; }
+    else if (a === 'mote') { st.modal = 'mote'; st.trasMote = false; }
+    else if (a === 'mote-ok' || a === 'mote-no') {
+      var caja = document.getElementById('mote'); guardalo('ratas-de-neon-mote', a === 'mote-ok' && caja ? caja.value.replace(/\s+/g, ' ').trim().slice(0, 20) : '');
+      st.modal = null; if (st.trasMote) { st.trasMote = false; nueva(false); }
+    }
     else if (a === 'empezar' || a === 'otra') nueva(false);
     else if (a === 'manga') nueva(true);
     else if (a === 'zoom') { st.zoom = el.dataset.key; st.modal = 'carta'; }
@@ -552,7 +579,8 @@
     else if (a === 'pasa-si') { st.modal = null; destapar(); return; }
     render();
   });
-  app.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.dataset && ev.target.dataset.a === 'sigue') { ev.preventDefault(); paso(); } });
+  app.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && ev.target.id === 'mote') { ev.preventDefault(); var b = app.querySelector('[data-a="mote-ok"]'); if (b) b.click(); return; }
+    if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.dataset && ev.target.dataset.a === 'sigue') { ev.preventDefault(); paso(); } });
   document.addEventListener('keydown', function (ev) {
     if (ev.key === 'Escape' && st.modal && st.modal !== 'final') { st.modal = null; render(); }
     else if (st.play && !st.modal && (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'ArrowRight')) { ev.preventDefault(); paso(); }

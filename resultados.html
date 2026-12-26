@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ratas de Neón · Cómo le va a la gente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@400;500;600;700&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root { color-scheme: dark; --fondo: #110f1c; --chapa: #1c192b; --linea: #3b3653; --texto: #eee8f4; --tenue: #a29ab6; --rosa: #ff3d8b; --voltio: #45d2ff; --ambar: #ffb54a; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fondo); color: var(--texto); font: 17px/1.35 'Barlow Condensed', 'Arial Narrow', sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 18px 14px 60px; }
+.ceja { font: 13px 'Special Elite', monospace; color: var(--voltio); letter-spacing: .08em; text-transform: uppercase; margin: 0; }
+h1 { font: 44px/1 Anton, Impact, sans-serif; color: #ffd9e8; text-shadow: 0 0 14px var(--rosa); text-transform: uppercase; margin: 6px 0 4px; }
+h2 { font: 24px/1.1 Anton, Impact, sans-serif; color: var(--ambar); text-transform: uppercase; margin: 30px 0 8px; }
+.nota { color: var(--tenue); font-size: 15px; margin: 0 0 6px; }
+.cifras { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 16px; }
+.cifra { background: var(--chapa); border: 1px solid var(--linea); border-left: 5px solid var(--voltio); padding: 10px 12px; }
+.cifra b { display: block; font: 38px/1 Anton, Impact, sans-serif; font-variant-numeric: tabular-nums; }
+.cifra span { color: var(--tenue); font-size: 15px; }
+table { width: 100%; border-collapse: collapse; background: var(--chapa); border: 1px solid var(--linea); }
+th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+th { font-weight: 600; color: var(--tenue); font-size: 14px; text-transform: uppercase; letter-spacing: .04em; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.caja { overflow-x: auto; }
+.gana { color: #7be38f; } .pierde { color: #ff8a8a; } .tablas { color: var(--tenue); }
+.peq { color: var(--tenue); font-size: 14px; }
+@media (max-width: 480px) { th, td { padding: 6px 6px; font-size: 15px; } th { font-size: 12px; letter-spacing: 0; } h1 { font-size: 36px; } }
+button { font: 600 16px 'Barlow Condensed', sans-serif; color: var(--texto); background: var(--chapa); border: 1px solid var(--linea); padding: 8px 14px; cursor: pointer; margin-top: 12px; }
+</style>
+</head>
+<body>
+<main>
+<p class="ceja">Ratas de Neón · el juego de cartas</p>
+<h1>Cómo le va a la gente</h1>
+<p class="nota" id="estado">Mirando el diario…</p>
+<div id="cuerpo"></div>
+<button id="otra" hidden>Volver a mirar</button>
+</main>
+<script>
+(function () {
+  var URL_DIARIO = "https://rymnrrizrjrlxvjpeeaz.supabase.co/functions/v1/ratas";
+  var NIVEL = { facil: "Fácil", normal: "Normal", dificil: "Difícil", cabron: "Cabrón" };
+  var FAC = { C: "Correcables", O: "Orcos" };
+  var cuerpo = document.getElementById("cuerpo"), estado = document.getElementById("estado"), otra = document.getElementById("otra");
+  function el(t, txt, cls) { var e = document.createElement(t); if (txt !== undefined && txt !== null) e.textContent = String(txt); if (cls) e.className = cls; return e; }
+  function fecha(s) { if (!s) return "—"; try { return new Date(s).toLocaleString("es-ES", { timeZone: "Europe/Madrid", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); } catch (e) { return String(s).slice(0, 16); } }
+  function pct(a, b) { return b ? Math.round(100 * a / b) + " %" : "—"; }
+  function tabla(cab, filas) {
+    var caja = el("div", null, "caja"), t = el("table"), tr = el("tr");
+    cab.forEach(function (c) { var th = el("th", c[0]); if (c[1]) th.className = "n"; tr.appendChild(th); }); t.appendChild(tr);
+    filas.forEach(function (f) { var r = el("tr"); f.forEach(function (v, i) { var obj = v && typeof v === "object"; var td = el("td", obj ? v.t : v); var cl = (cab[i][1] ? "n " : "") + (obj && v.c ? v.c : ""); if (cl.trim()) td.className = cl.trim(); r.appendChild(td); }); t.appendChild(r); });
+    caja.appendChild(t); return caja;
+  }
+  function pinta(r) {
+    cuerpo.textContent = "";
+    if (!r.mangas) { cuerpo.appendChild(el("p", "Todavía no ha terminado nadie una manga en la página pública. En cuanto alguien acabe una, sale aquí.")); return; }
+    var c = el("div", null, "cifras");
+    [[r.mangas, "mangas jugadas"], [r.jugadores, "jugadores distintos"], [r.hoy, "mangas en las últimas 24 horas"], [r.semana, "mangas en los últimos 7 días"]].forEach(function (x) { var d = el("div", null, "cifra"); d.appendChild(el("b", x[0])); d.appendChild(el("span", x[1])); c.appendChild(d); });
+    cuerpo.appendChild(c);
+    cuerpo.appendChild(el("p", "Primera manga: " + fecha(r.primera) + " · Última: " + fecha(r.ultima), "peq"));
+
+    cuerpo.appendChild(el("h2", "Por nivel"));
+    cuerpo.appendChild(el("p", "Si en Normal la gente gana cerca de la mitad, está bien medido.", "nota"));
+    var orden = ["facil", "normal", "dificil", "cabron"];
+    var pn = (r.por_nivel || []).slice().sort(function (a, b) { return orden.indexOf(a.nivel) - orden.indexOf(b.nivel); });
+    cuerpo.appendChild(tabla([["Nivel"], ["Mangas", 1], ["Gana la gente", 1], ["Gana la máquina", 1], ["Empates", 1]],
+      pn.map(function (x) { return [NIVEL[x.nivel] || x.nivel || "—", x.mangas, x.gana_jugador + " (" + pct(x.gana_jugador, x.mangas) + ")", x.gana_maquina, x.empates]; })));
+
+    cuerpo.appendChild(el("h2", "Por facción"));
+    cuerpo.appendChild(tabla([["La gente lleva"], ["Contra"], ["Mangas", 1], ["Gana la gente", 1]],
+      (r.por_faccion || []).map(function (x) { return [FAC[x.faccion] || x.faccion || "—", FAC[x.rival] || x.rival || "—", x.mangas, x.gana_jugador + " (" + pct(x.gana_jugador, x.mangas) + ")"]; })));
+
+    cuerpo.appendChild(el("h2", "Quién juega"));
+    cuerpo.appendChild(tabla([["Mote"], ["Mangas", 1], ["Ganadas", 1], ["Última vez", 1]],
+      (r.por_jugador || []).map(function (x) { return [x.mote, x.mangas, x.gana_jugador + " (" + pct(x.gana_jugador, x.mangas) + ")", fecha(x.ultima)]; })));
+
+    cuerpo.appendChild(el("h2", "Últimas mangas"));
+    cuerpo.appendChild(tabla([["Cuándo"], ["Quién"], ["Partida"], ["Resultado"]],
+      (r.ultimas || []).map(function (x) {
+        var res = x.gana === "yo" ? { t: "Ganó", c: "gana" } : x.gana === "rival" ? { t: "Perdió", c: "pierde" } : { t: "Tablas", c: "tablas" };
+        var fin = Array.isArray(x.final) ? x.final.map(function (f) { return String(f).replace("yo ", "").replace(" · rival ", "–"); }).join(" / ") : "";
+        res = { t: res.t + (fin ? " · " + fin : ""), c: res.c };
+        return [fecha(x.creada), x.mote, (NIVEL[x.nivel] || x.nivel || "—") + " · " + (FAC[x.faccion] || "—") + " contra " + (FAC[x.rival] || "—") + " · manga " + (x.manga || "?"), res];
+      })));
+    cuerpo.appendChild(el("p", "En el resultado, los números son la fuerza en cada uno de los tres sitios: la de la persona y, tras el guion, la de la máquina.", "peq"));
+  }
+  function mira() {
+    estado.textContent = "Mirando el diario…"; otra.hidden = true;
+    fetch(URL_DIARIO, { cache: "no-store" }).then(function (x) { return x.json(); }).then(function (j) {
+      if (!j || !j.ok) throw new Error("respuesta rara");
+      estado.textContent = "Mirado el " + fecha(new Date().toISOString()) + ". Solo cuenta la página pública del juego, no tus partidas en Claude.";
+      pinta(j.resumen || {}); otra.hidden = false;
+    }).catch(function () { estado.textContent = "No se ha podido leer el diario. Puede que la base de datos esté dormida o que no haya red."; otra.hidden = false; });
+  }
+  otra.addEventListener("click", mira); mira();
+})();
+</script>
+</body>
+</html>

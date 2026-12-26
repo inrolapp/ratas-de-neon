@@ -47,6 +47,10 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--voltio
 .chip { background: transparent; border: 1px solid var(--linea); padding: 5px 12px; font-weight: 600; }
 .chip[aria-pressed="true"] { border-color: var(--ambar); color: var(--ambar); }
 .dif-txt { flex: 1 1 100%; font-size: 15px; color: var(--tenue); max-width: 46em; }
+.apunte { font-size: 13px; color: var(--tenue); font-family: var(--maquina); margin: 14px 0 0; max-width: 46em; }
+.enlace { background: none; border: 0; padding: 0; color: var(--voltio); font: inherit; text-decoration: underline; cursor: pointer; }
+.mote-caja { display: block; width: 100%; max-width: 20em; margin: 4px 0 14px; padding: 10px 12px; font: 600 20px var(--ui); color: var(--texto); background: var(--fondo); border: 1px solid var(--linea); border-bottom: 3px solid var(--voltio); border-radius: 0; }
+.mote-caja:focus { outline: 2px solid var(--voltio); outline-offset: 2px; }
 .cabecera .nivel { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--tenue); border: 1px solid var(--linea); padding: 3px 7px; align-self: center; }
 .fila-botones { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 6px; }
 .gordo { background: var(--rosa); color: #1a0410; border: 0; padding: 12px 22px; font-family: var(--titulo); font-size: 22px; text-transform: uppercase; letter-spacing: .02em; box-shadow: 0 0 18px rgba(255,61,139,.5); }
