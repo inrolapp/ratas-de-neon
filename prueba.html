@@ -1,9 +1,0 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Prueba del diario</title></head>
-<body style="font:18px sans-serif;background:#111;color:#eee;padding:20px"><h1>Prueba del diario</h1><pre id="s">Enviando una manga de prueba…</pre>
-<script>
-var m = { jugador: "prueba-claude", mote: "PRUEBA de Claude", version: "0.5", dif: "normal", yo: "C", rival: "O", manga: 1, gana: "yo", tanteoAntes: "tú 0 · rival 0", muertes: 3,
-  sitios: ["zoco", "picadora", "esclusa"], final: ["yo 12 · rival 9", "yo 4 · rival 14", "yo 8 · rival 7"], turnos: [{ t: 1, primero: "yo", voltio: 1, mano: ["novato"], yo: ["novato>0"], rival: [] }] };
-fetch("https://rymnrrizrjrlxvjpeeaz.supabase.co/functions/v1/ratas", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(m), keepalive: true })
-  .then(function (r) { return r.text().then(function (t) { document.getElementById("s").textContent = "Respuesta " + r.status + ": " + t; }); })
-  .catch(function (e) { document.getElementById("s").textContent = "FALLO: " + e; });
-</script></body></html>
