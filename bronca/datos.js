@@ -30,7 +30,7 @@
       mia: 'No pega. **Cada vez que muere otra carta tuya: −2 de vida a {J}.** Se lo apunta.',
       suya: 'No pega. **Cada vez que muere otra carta de {R}: −2 de vida a {J}.** Te lo apunta.',
       amb: 'Lleva la libreta. Nombre, cifra y fecha. Cada tachón es uno que no tuvo tiempo de pagar.' },
-    jeta: { fac: 'C', nom: 'El Salpicaduras', full: 'Chispa el Salpicaduras', quien: 'Correcable', coste: 2, peg: 2, vida: 2, modo: 'D',
+    jeta: { fac: 'C', nom: 'El Salpicaduras', full: 'Chispa el Salpicaduras', quien: 'Correcable', coste: 2, peg: 2, vida: 3, modo: 'D',
       lema: 'Da la vuelta a una columna',
       mia: '**Al entrar: da la vuelta a la columna de {R} que tenga enfrente.** La carta de delante pasa atrás y la de atrás, delante.',
       suya: '**Al entrar: da la vuelta a tu columna de enfrente.** Tu carta de delante pasa atrás y la de atrás, delante.',
@@ -62,8 +62,8 @@
       amb: 'Una panda de colgados para quienes la velocidad es una religión y el casco, una opinión.' },
     puri: { fac: 'C', nom: 'La Viuda', full: 'Puri la Viuda', quien: 'Piltrafa de barrio', coste: 2, peg: 1, vida: 3, modo: 'L',
       lema: 'Muere uno tuyo: robas',
-      mia: '**Cada vez que muere otra carta tuya: robas una carta.**',
-      suya: '**Cada vez que muere otra carta de {R}: roban una carta.**',
+      mia: '**Cuando muere otra carta tuya: robas una carta.** Una por ronda, como mucho.',
+      suya: '**Cuando muere otra carta de {R}: roban una carta.** Una por ronda, como mucho.',
       amb: 'Cobra por todos sus difuntos. Va por el cuarto marido.' },
     chato: { fac: 'C', nom: 'El Remiendos', full: 'Chato el Remiendos', quien: 'Correcable', coste: 3, peg: 2, vida: 3, modo: 'F',
       lema: 'Devuelve a un muerto',
@@ -176,7 +176,93 @@
       lema: '+1 y +1 a todos los tuyos',
       mia: '**Al entrar: +1 de pegada y +1 de vida a todas tus otras cartas.**',
       suya: '**Al entrar: +1 de pegada y +1 de vida a todas las otras cartas de {R}.**',
-      amb: 'No vienen a hablar. Hablar ya se habló.' }
+      amb: 'No vienen a hablar. Hablar ya se habló.' },
+    /* ---------- Aether: pocos, caros y finos. Pegan desde detrás, saben qué llevas y limpian de golpe ---------- */
+    paseo: { fac: 'A', nom: 'El Cara de Paseo', full: 'El de la cara de paseo', quien: 'Aether', coste: 1, peg: 1, vida: 2, modo: 'F',
+      lema: 'Si muere, robas',
+      mia: '**Si muere, robas una carta.** Consta como baja voluntaria.',
+      suya: '**Si muere, {R} roban una carta.** Consta como baja voluntaria.',
+      amb: 'Baja por vicio, con una cara fea de diseño. Se le pilla porque da las gracias.' },
+    mudado: { fac: 'A', nom: 'El Mudado', full: 'El que se mudó', quien: 'Aether', coste: 1, peg: 1, vida: 3, modo: 'F',
+      lema: 'Aguanta, que no es poco',
+      mia: 'No hace nada especial. **Aguanta,** que ya es más de lo que esperaban de él.',
+      suya: 'No hace nada especial. **Aguanta,** que ya es más de lo que esperaban de él.',
+      amb: 'Dice que viene de arriba. En su bar le piden que lo cuente otra vez, para echarse unas risas.' },
+    catador: { fac: 'A', nom: 'El Catador', full: 'El Catador', quien: 'Aether', coste: 1, peg: 1, vida: 2, modo: 'L',
+      lema: '+1 por carta en su columna',
+      mia: '**+1 de pegada por cada carta de {R} en su columna.** Distingue el barrio por el olor.',
+      suya: '**+1 de pegada por cada carta tuya en su columna.** Distingue el barrio por el olor.',
+      amb: 'Sobaco de la Colmena, casco de motero, portal meado. Distingue el barrio.' },
+    miron: { fac: 'A', nom: 'El Mirón', full: 'El Mirón', quien: 'Aether', coste: 2, peg: 1, vida: 3, modo: 'L',
+      lema: 'Ve 2 cartas de su mano',
+      mia: 'Mientras esté en la mesa, **ves las 2 cartas más caras de la mano de {R}.**',
+      suya: 'Mientras esté en la mesa, **{R} ven las 2 cartas más caras de tu mano.**',
+      amb: 'Lleva veinte años dentro del mismo motero. Sabe cómo ronca y qué canta borracho.' },
+    piropo: { fac: 'A', nom: 'La Piropos', full: '«Te veo descansada»', quien: 'Aether', coste: 2, peg: 1, vida: 3, modo: 'L',
+      lema: '−3 de pegada a la que más pega',
+      mia: 'Al entrar: **−3 de pegada a la carta de {R} que más pega.**',
+      suya: 'Al entrar: **−3 de pegada a tu carta que más pega.**',
+      amb: 'Arriba nadie levanta la voz. Se destrozan con piropos.' },
+    caldera: { fac: 'A', nom: 'El del Departamento', full: 'El del Departamento de la Caldera', quien: 'Aether', coste: 2, peg: 0, vida: 7, modo: 'N',
+      lema: 'No hace nada',
+      mia: '**No hace nada.** Pero ocupa un hueco y aguanta lo que le echen.',
+      suya: '**No hace nada.** Pero ocupa un hueco y aguanta lo que le eches.',
+      amb: 'A los suyos los echaron a patadas hace generaciones. Nadie ha avisado al departamento.' },
+    prueba: { fac: 'A', nom: 'El de la Prueba', full: 'El de la prueba', quien: 'Aether', coste: 2, peg: 2, vida: 3, modo: 'F',
+      lema: 'Cada ronda: +2 o −1, a suertes',
+      mia: 'Cada ronda, a suertes: **+2 de pegada o −1 de vida.**',
+      suya: 'Cada ronda, a suertes: **+2 de pegada o −1 de vida.**',
+      amb: 'Estrena un implante sin probar. Si funciona, lo venden. Si no, lo subastan por piezas.' },
+    manten: { fac: 'A', nom: 'La de Mantenimiento', full: 'La de Mantenimiento', quien: 'Aether', coste: 3, peg: 0, vida: 4, modo: 'N',
+      lema: 'Quita el aire a los grandes',
+      mia: 'Cada ronda: **−1 de vida a cada carta de {R} que tenga 5 o más de vida.** Los grandes respiran más.',
+      suya: 'Cada ronda: **−1 de vida a cada carta tuya que tenga 5 o más de vida.** Los grandes respiran más.',
+      amb: 'Mira qué zona se ha ido de madre, corta y pide disculpas por las molestias.' },
+    ascenso: { fac: 'A', nom: 'El del Ascenso', full: 'El del Ascenso', quien: 'Aether', coste: 3, peg: 2, vida: 3, modo: 'L',
+      lema: 'Se lleva a una carta floja',
+      mia: 'Al entrar: **se lleva a la carta de {R} con menos vida, si tiene 2 o menos.** Desaparece sin dejar muerto.',
+      suya: 'Al entrar: **se lleva a tu carta con menos vida, si tiene 2 o menos.** Desaparece sin dejar muerto.',
+      amb: '«Mi primo subió en el Ascenso. De eso hace once años. Digo yo que estará liado.»' },
+    escudo: { fac: 'A', nom: 'El Escudo', full: 'El Escudo', quien: 'Aether', coste: 3, peg: 1, vida: 9, modo: 'F', come: true,
+      lema: 'Aguanta. Come Voltio',
+      mia: 'Aguanta mucho, pero **come 1 Voltio tuyo cada ronda.** Si no hay Voltio, se apaga y lo pierdes.',
+      suya: 'Aguanta mucho, pero **come 1 Voltio de {R} cada ronda.** Si no hay Voltio, se apaga.',
+      amb: 'Para balas, no para siempre: come Voltio a lo bestia.' },
+    agua: { fac: 'A', nom: 'La del Agua', full: 'La del agua limpia', quien: 'Aether', coste: 3, peg: 1, vida: 4, modo: 'L',
+      lema: '+1 Voltio cada ronda',
+      mia: 'Cada ronda: **+1 Voltio para ti.**',
+      suya: 'Cada ronda: **+1 Voltio para {R}.**',
+      amb: 'El agua limpia no llueve. Se trafica.' },
+    rifle: { fac: 'A', nom: 'La del Rifle', full: 'La del rifle voltaico', quien: 'Aether', coste: 4, peg: 5, vida: 3, modo: 'R',
+      lema: 'Fríe a la que más pega',
+      mia: '**Pega a la carta de {R} que más pega,** esté donde esté.',
+      suya: '**Pega a tu carta que más pega,** esté donde esté.',
+      amb: 'Un chasquido azul y casi sin ruido. Fríe todo lo que lleves enchufado.' },
+    holo: { fac: 'A', nom: 'El Holotraje', full: 'El Holotraje', quien: 'Aether', coste: 4, peg: 3, vida: 6, modo: 'F',
+      lema: 'Ningún golpe le quita más de 2',
+      mia: 'El traje bueno: **ningún golpe le quita más de 2 de vida.**',
+      suya: 'El traje bueno: **ningún golpe le quita más de 2 de vida.**',
+      amb: 'A uno de Aether se le reconoce bajo la lluvia porque está seco.' },
+    noche: { fac: 'A', nom: 'La Noche Colmena', full: 'La Noche Colmena', quien: 'Aether', coste: 4, peg: 5, vida: 6, modo: 'F',
+      lema: 'Cesa tu carta más floja',
+      mia: 'Al entrar: **cesa tu otra carta con menos vida.** Muere.',
+      suya: 'Al entrar: **cesa la otra carta de {R} con menos vida.** Muere.',
+      amb: 'Se visten de pobres y apagan la ventilación veinte minutos. Se mean de risa. El año pasado cesaron tres.' },
+    trato: { fac: 'A', nom: 'El del Trato', full: 'El del trato con sonrisa', quien: 'Aether', coste: 4, peg: 3, vida: 5, modo: 'L',
+      lema: 'Cierra un trato: mata mañana',
+      mia: 'Al entrar: **cierra un trato con la carta de {R} que más pega. Palma al acabar la ronda siguiente.**',
+      suya: 'Al entrar: **cierra un trato con tu carta que más pega. Palma al acabar la ronda siguiente.**',
+      amb: 'Te sonríe, cierra un trato contigo y ya estás muerto. Huele a perfume caro.' },
+    orconuevo: { fac: 'A', nom: 'El Orco Nuevo', full: 'El Orco nuevo', quien: 'Aether', coste: 5, peg: 5, vida: 9, modo: 'F',
+      lema: 'Sin dosis. Obedece',
+      mia: 'No pide dosis ni hace preguntas. **Obedece.**',
+      suya: 'No pide dosis ni hace preguntas. **Obedece.**',
+      amb: 'Uno que obedece. Los otros Orcos no saben que existe.' },
+    fregonas: { fac: 'A', nom: 'Los Fregonas', full: 'Los Fregonas', quien: 'Aether', coste: 6, peg: 4, vida: 6, modo: 'F',
+      lema: 'Limpian la columna de enfrente',
+      mia: 'Al entrar: **limpian la columna de enfrente: desaparecen las cartas de {R} que haya en ella.** Sin muertos: nadie cobra nada.',
+      suya: 'Al entrar: **limpian la columna de enfrente: desaparecen tus cartas de esa columna.** Sin muertos: no cobras nada.',
+      amb: 'Armadura blanca, casco cerrado y música de ascensor. Después huele a limón.' }
   };
 
   var MODOS = {
@@ -185,6 +271,7 @@
     B: { nom: 'Barrido', que: 'Pega a la primera carta de las tres columnas, la suya y las de al lado: la de delante y, si no hay, la de detrás. Donde la columna esté vacía, pega al jefe (una vez).' },
     L: { nom: 'De lejos', que: 'Se salta a la de delante: pega solo a la carta de detrás de su columna. Si detrás no hay nadie, pega al jefe, aunque delante haya una carta. Pega también desde detrás.' },
     C: { nom: 'Caza', que: 'Pega a la carta con menos vida, esté donde esté. Si no hay cartas, pega al jefe. Pega también desde detrás.' },
+    R: { nom: 'Al más fuerte', que: 'Pega a la carta que más pega, esté donde esté. Si no hay cartas, pega al jefe. Pega también desde detrás.' },
     N: { nom: 'No pega', que: 'Esta carta no pega. Está para otra cosa.' }
   };
 
@@ -200,7 +287,14 @@
         cargo: 'La madre de la Familia.',
         jefada: 'Collejas', jefadaQue: 'Una vez por partida: **todas tus cartas pegan con +2 esta ronda.**',
         amb: 'La Familia se hereda por la madre. Las hostias, también.' },
-      idea: 'Grandes, caros y brutos. Los gordos piden su dosis cada ronda, y si no la hay, revientan.' }
+      idea: 'Grandes, caros y brutos. Los gordos piden su dosis cada ronda, y si no la hay, revientan.' },
+    A: { nom: 'Aether', los: 'los de Aether', Los: 'Los de Aether', color: 'a',
+      jefe: { id: 'primero', nom: 'Uno de los Primeros', corto: 'El Primero', img: 'c_primeros', a: 'al Primero', el: 'El Primero', vida: 30,
+        cargo: 'La Dirección. Lleva aquí desde antes de la torre.',
+        jefada: 'Cortar el aire', jefadaQue: 'Una vez por partida: **todas las cartas de la otra banda se quedan con la mitad de la vida.** Disculpen las molestias.',
+        amb: 'Se acuerda del sol. Todas las mañanas pregunta qué tiempo hace.' },
+      idea: 'Pocos, caros y finos. Pegan desde detrás y limpian de golpe. Llevan holotraje: ningún golpe les quita más de 3 de vida.',
+      traje: 'Lleva holotraje: **ningún golpe le quita más de 3 de vida.**' }
   };
 
   var MOTES = ['El Mediahostia', 'El Grifos', 'El Dospuertas', 'El Tresmuelas', 'El Cuñas', 'El Portazo', 'El Persianas', 'El Radiador'];
@@ -209,12 +303,24 @@
   var AJUSTE = {
     mano: 4,          /* cartas al empezar */
     manoMax: 7,
+    roba: 1,          /* cartas que se roban por ronda */
+    robaDesde: 99,    /* ronda desde la que se roban roba2 */
+    roba2: 1,
+    manoMin: 0,       /* si al empezar la ronda tienes menos, robas hasta llegar */
+    recicla: true,    /* al acabarse el mazo, los muertos vuelven a él, barajados */
+    viuda: 1,         /* cartas que roba La Viuda por ronda, como mucho (0 = sin tope) */
+    robaVeces: 0,     /* veces por ronda que se puede robar pagando (0 = sin tope) */
+    robaCuesta: 0,    /* Voltios que cuesta robar una carta de más (0 = no se puede) */
     voltMax: 6,       /* tope de Voltios por ronda */
     guarda: 1,        /* Voltios que se guardan para la ronda siguiente */
     chute: 2,         /* lo que cuesta el chute */
     chuteDa: 2,       /* pegada que da, esa ronda */
     colleja: 2,       /* la jefada de La Madre */
     venta: 3,         /* la jefada de Tony: Voltios que cobra */
+    gordo: 5,         /* vida desde la que Mantenimiento te quita el aire */
+    tope: 3,          /* el holotraje: lo más que le quita un golpe a una carta de Aether */
+    holo: 2,          /* lo más que le quita un golpe al Holotraje */
+    piropo: 3,        /* pegada que quita la Piropos */
     boom: 2,          /* lo que quita un reventón */
     estiron: 5,       /* pegada a la que revienta el Estirón */
     calor: 10         /* ronda desde la que la bronca se calienta */

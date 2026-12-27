@@ -1,11 +1,11 @@
 /* Ratas de Neón: Bronca. Prototipo 0.1: la pantalla (pensada para el teléfono). */
 (function () {
   var D = window.BRONCA_DATOS, B = window.BRONCA, C = D.CARTAS, AJ = D.AJUSTE, FACS = D.FACS;
-  var VERSION = '0.8', LLAVE = 'ratas-bronca-partida';
+  var VERSION = '0.13', LLAVE = 'ratas-bronca-partida';
   var app = document.getElementById('app');
   var NIVELES = { facil: { nom: 'Fácil', que: 'La máquina juega a lo loco', ia: 'facil' }, normal: { nom: 'Normal', que: 'Piensa antes de colocar', ia: 'normal' }, cabron: { nom: 'Cabrón', que: 'Y además con ventaja', ia: 'normal', cartas: 1, vida: 4 } };
 
-  var st = { pant: 'inicio', fac: 'C', nivel: 'normal', S: null, sel: null, modo: null, modal: null, cine: null, resumen: null, aviso: '', ojo: false, deshacer: [], hechas: 0, cron: [], auto: true, antes: null, guardado: '', id: '', flash: null, buscando: false, tuto: null, esTuto: false, flechas: 'mias', nuevas: {} };
+  var st = { pant: 'inicio', fac: 'C', nivel: 'normal', S: null, sel: null, modo: null, modal: null, cine: null, resumen: null, aviso: '', ojo: false, deshacer: [], hechas: 0, cron: [], auto: true, antes: null, guardado: '', id: '', flash: null, buscando: false, tuto: null, esTuto: false, flechas: 'mias', nuevas: {}, riv: 'O' };
   var S = null;
 
   /* ---------- utilidades de texto ---------- */
@@ -18,7 +18,11 @@
       .replace(/(\+\d+ Voltios?|\+\d+(?: de (?:vida|pegada))?)/g, '<span class="mas">$1</span>')
       .replace(/(^|[^+−\d>])(\d+ Voltios?)/g, '$1<span class="volt">$2</span>');
   }
-  function rival() { return st.fac === 'C' ? 'O' : 'C'; }
+  function rival() { return S && st.pant === 'mesa' ? S.P[1].fac : st.riv; }
+  function otras(f) { return ['C', 'O', 'A'].filter(function (x) { return x !== f; }); }
+  function cuadra() { if (!FACS[st.riv] || st.riv === st.fac) st.riv = otras(st.fac)[0]; }
+  /* el nombre corto que cabe en un hueco: sin «El de la», «La del»… */
+  function corto(n) { var t = n.replace(/^(El del |El de la |El de |La del |La de |El |La |Las |Los )/, ''); return t.charAt(0).toUpperCase() + t.slice(1); }
   function hace(id, mia) {
     var t = mia ? C[id].mia : C[id].suya;
     return t.replace(/\{R\}/g, FACS[rival()].los).replace(/\{J\}/g, mia ? FACS[rival()].jefe.corto : FACS[st.fac].jefe.corto).replace(/^(\*\*)?([a-zñ])/, function (m, x, y) { return (x || '') + y.toUpperCase(); });
@@ -32,6 +36,7 @@
   function icono(m, alreves) {
     var cerca = alreves ? 0 : 7, lejos = alreves ? 7 : 0, on = [], x = [0, 6.5, 13], s = '';
     if (m === 'N') return '<svg viewBox="0 0 18 12" aria-hidden="true"><rect x="3" y="5" width="12" height="2" rx="1" fill="rgba(255,255,255,.4)"/></svg>';
+    if (m === 'R') return '<svg viewBox="0 0 18 12" aria-hidden="true"><path d="M9 1l2.2 3.6 4.1.6-3 2.8.8 4L9 10.1 4.9 12l.8-4-3-2.8 4.1-.6z" fill="#ffb54a"/></svg>';
     if (m === 'C') return '<svg viewBox="0 0 18 12" aria-hidden="true"><circle cx="9" cy="6" r="4.2" fill="none" stroke="#ffb54a" stroke-width="1.6"/><path d="M9 0v4M9 8v4M2 6h4M12 6h4" stroke="#ffb54a" stroke-width="1.6"/></svg>';
     if (m === 'F') on = [[1, cerca]]; else if (m === 'D') on = [[0, cerca], [2, cerca]]; else if (m === 'B') on = [[0, cerca], [1, cerca], [2, cerca]]; else if (m === 'L') on = [[1, lejos]];
     for (var r = 0; r < 2; r++) for (var c = 0; c < 3; c++) { var y = r * 7, lit = on.some(function (o) { return o[0] === c && o[1] === y; }); s += '<rect x="' + x[c] + '" y="' + y + '" width="5" height="5" rx="1" fill="' + (lit ? '#ffb54a' : 'rgba(255,255,255,.22)') + '"/>'; }
@@ -44,7 +49,7 @@
   (function () { var f = guardadito('ratas-bronca-flechas'); if (f === 'mias' || f === 'todas' || f === 'no') st.flechas = f; })();
   var baseP = null;
   function base() { if (!baseP) baseP = (window.claude && window.claude.use ? window.claude.use('db') : Promise.resolve(null)).catch(function () { return null; }); return baseP; }
-  function paquete() { return { v: 2, pant: st.pant, fac: st.fac, nivel: st.nivel, S: S, cron: st.cron.slice(-260), id: st.id, auto: st.auto, hechas: st.hechas, tuto: st.tuto, esTuto: st.esTuto }; }
+  function paquete() { return { v: 2, pant: st.pant, fac: st.fac, riv: st.riv, nivel: st.nivel, S: S, cron: st.cron.slice(-260), id: st.id, auto: st.auto, hechas: st.hechas, tuto: st.tuto, esTuto: st.esTuto }; }
   function recuerda(nube) {
     var txt = ''; try { txt = JSON.stringify(paquete()); guardalo(LLAVE, txt); } catch (e) {}
     if (!nube || !txt) return;
@@ -53,7 +58,7 @@
   }
   function retoma(d) {
     if (!d || d.v !== 2) return false;
-    if (d.fac && FACS[d.fac]) st.fac = d.fac; if (d.nivel && NIVELES[d.nivel]) st.nivel = d.nivel; if (d.auto === false) st.auto = false;
+    if (d.fac && FACS[d.fac]) st.fac = d.fac; if (d.riv && FACS[d.riv]) st.riv = d.riv; if (d.S && d.S.P && d.pant === 'mesa') { st.fac = d.S.P[0].fac; st.riv = d.S.P[1].fac; } cuadra(); if (d.nivel && NIVELES[d.nivel]) st.nivel = d.nivel; if (d.auto === false) st.auto = false;
     if (d.S && d.S.v === 2 && d.pant === 'mesa') { S = d.S; S.ev = []; st.S = S; st.pant = 'mesa'; st.cron = d.cron || []; st.id = d.id || ('b' + Date.now()); st.hechas = d.hechas || 0; st.deshacer = []; st.cine = null; st.resumen = null; st.sel = null; st.modo = null; st.modal = S.fin !== null ? 'fin' : null; st.esTuto = !!d.esTuto; st.tuto = d.tuto || null; if (st.tuto && !TUTO[st.tuto.r]) st.tuto = null;
       if (st.tuto && st.tuto.espera) { st.tuto.espera = false; st.tuto.fase = 'luego'; st.tuto.i = 0; if (!TUTO[st.tuto.r].luego.length) avanzaTuto(); }
       else if (st.tuto) { /* lo que estaba a medio tocar (carta elegida, chute, venta) se pierde al recargar: se vuelve al primer toque de ese gesto */
@@ -90,7 +95,7 @@
   function suena(k) { if (!SON.on || !k || !EFECTO[k]) return; try { EFECTO[k](); } catch (e) {} }
   function sonidoDe(e) {
     if (e.k === 'pega' || e.k === 'fin') return ''; if (e.k === 'muere') return 'muerte'; if (e.k === 'boom') return 'reventon'; if (e.k === 'baja') return 'carta';
-    if (e.k === 'mueve' || e.k === 'echa') return 'mueve'; if (e.k === 'choque' || e.k === 'ronda') return 'sello'; if (e.k === 'chute') return 'voltio'; if (e.k === 'jefada') return 'sobre';
+    if (e.k === 'mueve' || e.k === 'echa' || e.k === 'borra') return 'mueve'; if (e.k === 'choque' || e.k === 'ronda') return 'sello'; if (e.k === 'chute') return 'voltio'; if (e.k === 'jefada') return 'sobre';
     if (e.k === 'efecto') return /−\d+ de vida/.test(e.txt) ? 'golpe' : /Voltio/.test(e.txt) ? 'voltio' : /\+\d/.test(e.txt) ? 'sube' : '';
     return '';
   }
@@ -233,8 +238,9 @@
   function nueva(tuto) {
     var n = NIVELES[st.nivel];
     st.esTuto = !!tuto; st.tuto = tuto ? { r: 1, fase: 'antes', i: 0, espera: false } : null;
-    if (tuto) { st.fac = 'C'; guardalo('ratas-bronca-visto', '1'); S = B.nueva({ facs: ['C', 'O'], yo: 0, primero: 0, mazos: TUTO_MAZOS }); }
-    else S = B.nueva({ facs: [st.fac, rival()], yo: 0, cartasMas: [0, n.cartas || 0], vidaMas: [0, n.vida || 0] });
+    cuadra();
+    if (tuto) { st.fac = 'C'; st.riv = 'O'; guardalo('ratas-bronca-visto', '1'); S = B.nueva({ facs: ['C', 'O'], yo: 0, primero: 0, mazos: TUTO_MAZOS }); }
+    else S = B.nueva({ facs: [st.fac, st.riv], yo: 0, cartasMas: [0, n.cartas || 0], vidaMas: [0, n.vida || 0] });
     st.S = S;
     st.pant = 'mesa'; st.cron = []; st.id = 'b' + Date.now(); st.deshacer = []; st.hechas = 0; st.sel = null; st.modo = null; st.modal = null; st.resumen = null; st.aviso = ''; st.ojo = false; st.guardado = '';
     st.antes = B.foto(S); st.antes.P.forEach(function (P) { P.mesa = [null, null, null, null, null, null]; });
@@ -246,7 +252,7 @@
     if (err) { st.aviso = err; st.ojo = true; suena('no'); return false; }
     var evs = S.ev.splice(0); apunta(evs); st.hechas++;
     if (S.P[0].mazo.length !== mz) st.deshacer = []; else st.deshacer.push({ s: antes, nc: nc });
-    st.aviso = evs.map(function (e) { return e.txt; }).join(' '); st.ojo = false; st.sel = null; st.modo = null;
+    st.aviso = evs.filter(function (e) { return e.k !== 'baja' && e.k !== 'mueve'; }).map(function (e) { return e.txt; }).join(' '); st.ojo = false; st.sel = null; st.modo = null;
     st.flash = evs.length ? evs[0].de : null;
     suena(evs.length ? sonidoDe(evs[evs.length - 1]) || sonidoDe(evs[0]) : '');
     if (S.fin !== null) { cierraPartida(); st.modal = 'fin'; }
@@ -284,7 +290,19 @@
 
   /* ---------- la jugada paso a paso ---------- */
   var reloj = null;
-  function dura(e) { var b = e.k === 'ronda' ? 1900 : e.k === 'coloca' ? 1700 : e.k === 'baja' ? 2000 : e.k === 'muere' || e.k === 'boom' ? 1300 : e.k === 'fin' ? 3600 : e.k === 'choque' ? 1100 : e.k === 'pega' ? 2300 : 1200; return Math.min(5200, Math.max(b, 800 + 30 * (e.txt || '').length)); }
+  /* lo que se lee abajo en cada paso de la jugada: solo lo que no se ve ya en la mesa o en el cartel del centro.
+     Quién coloca, qué carta baja, los Voltios y la mano ya se ven; «Ronda N» y «¡A hostias!» ya los dice el cartel. */
+  function dice(e) {
+    if (!e || !e.txt) return '';
+    if (e.k === 'coloca' || e.k === 'baja') return '';
+    if (e.k === 'choque') return /^¡A hostias/.test(e.txt) ? '' : e.txt;
+    if (e.k === 'ronda') {   /* los Voltios y la carta robada ya se ven; solo se avisa de que un mazo se ha rehecho */
+      var m = e.txt.match(/Se te acabó el mazo[^.]*\./), n = e.txt.match(/[^.]*vuelven a barajar a sus muertos\./);
+      return ((m ? m[0] : '') + (n ? ' ' + n[0].replace(/^\s+/, '') : '')).replace(/^\s+/, '');
+    }
+    return e.txt;
+  }
+  function dura(e) { var b = e.k === 'ronda' ? 1900 : e.k === 'coloca' ? 1700 : e.k === 'baja' ? 2000 : e.k === 'muere' || e.k === 'boom' ? 1300 : e.k === 'fin' ? 3600 : e.k === 'choque' ? 1100 : e.k === 'pega' ? 2300 : 1200; return Math.min(5200, Math.max(b, 800 + 30 * dice(e).length)); }
   function cineDe(evs) {
     clearTimeout(reloj);
     if (!evs.length) { st.cine = null; pinta(); return; }
@@ -319,9 +337,10 @@
     }
     st.resumen = null; st.nuevas = {};
     evs.forEach(function (e) { if (e.k === 'baja' && e.p === 1 && e.t === S.ronda && S.cur === 0) st.nuevas[e.de] = 1; });
-    /* al devolverte el turno, la tira dice lo que acaban de hacer ellos; si no han hecho nada, a quién le toca colocar */
-    var suyo = evs.filter(function (e) { return e.t === S.ronda && e.p === 1 && (e.k === 'baja' || e.k === 'mueve' || e.k === 'chute' || e.k === 'jefada'); }), toca = evs.filter(function (e) { return e.t === S.ronda && e.k === 'coloca'; });
-    st.aviso = suyo.length ? suyo.map(function (e) { return e.txt; }).slice(-3).join(' ') : toca.length ? toca[toca.length - 1].txt : ''; if (S.fin !== null) st.modal = 'fin';
+    /* al devolverte el turno, la tira recuerda solo lo que no se ve en la mesa: un movimiento, un chute o la jefada de ellos.
+       Sus cartas nuevas ya llevan la chapa «Recién bajada» y quién coloca primero lo dice la cabecera. */
+    var suyo = evs.filter(function (e) { return e.t === S.ronda && e.p === 1 && (e.k === 'mueve' || e.k === 'chute' || e.k === 'jefada'); });
+    st.aviso = suyo.length ? suyo.map(function (e) { return e.txt; }).slice(-3).join(' ') : ''; if (S.fin !== null) st.modal = 'fin';
     pinta();
   }
   function hazResumen(evs) {
@@ -376,13 +395,14 @@
       return '<button class="' + cls.join(' ') + '" data-a="hueco" data-p="' + p + '" data-i="' + i + '" aria-label="Hueco vacío">' + pista + mira + '</button>';
     }
     var Z = X || fant, c = C[Z.id], peg = Z.peg, base = c.peg, chapas = '', ant = null;
-    if (fant) { cls.push('fantasma'); extra += '<span class="sello' + (e && e.k === 'echa' ? ' calle' : '') + '">' + (e && e.k === 'echa' ? 'A la calle' : e && e.k === 'boom' ? 'Reventó' : e && e.txt && /vende/.test(e.txt) ? 'Vendido' : 'Palmó') + '</span>'; }
+    if (fant) { cls.push('fantasma'); extra += '<span class="sello' + (e && e.k === 'echa' ? ' calle' : '') + '">' + (e && e.k === 'echa' ? 'A la calle' : e && e.k === 'borra' ? 'Ni rastro' : e && e.k === 'boom' ? 'Reventó' : e && e.txt && /vende/.test(e.txt) ? 'Vendido' : 'Palmó') + '</span>'; }
     if (vivo) {
       peg = B.pegada(S, p, i);
       if (B.tapada(S, p, i)) { cls.push('tapada'); chapas += '<span class="chapa">Tapada: no pega</span>'; }
       else if (Z.ch) chapas += '<span class="chapa chu">Chute</span>';
       else if (Z.id === 'estiron' && Z.peg >= AJ.estiron - 1) chapas += '<span class="chapa rev">¡Revienta!</span>';
       else if (c.dosis && !B.tiene(S, p, 'jessi')) chapas += '<span class="chapa dos">Dosis</span>';
+      else if (c.come) chapas += '<span class="chapa dos">Come Voltio</span>';
       if (p === 1 && st.nuevas && st.nuevas[Z.u] && !chapas) chapas = '<span class="chapa nueva">Recién bajada</span>';
       if (Z.id === 'malnegocio') { var solo = B.cuantas(S, p) < 2; chapas = '<span class="chapa nadie ' + (solo ? 'solo' : 'salvo') + '">' + (solo ? 'Solo: le pegan' : 'No le pegan') + '</span>'; }
       if (st.sel && st.sel.t === 'mesa' && st.sel.p === p && st.sel.i === i) cls.push('sel');
@@ -402,10 +422,11 @@
         if (dp) extra += '<span class="flota pg ' + (dp < 0 ? 'menos' : 'mas') + '">' + (dp < 0 ? '−' + (-dp) : '+' + dp) + ' pegada</span>';
       }
     }
-    var nombre = (Z.mote || c.nom).replace(/^(El|La|Las) /, '');
+    if (Z.trato && !fant) chapas = '<span class="chapa rev">Trato: palma</span>';
+    var nombre = corto(Z.mote || c.nom);
     return '<button class="' + cls.join(' ') + '" data-a="hueco" data-p="' + p + '" data-i="' + i + '" data-u="' + Z.u + '">' +
       '<span class="foto" style="background-image:url(' + imgC(Z.id) + ')"></span>' + chapas +
-      '<span class="nomb">' + esc(nombre.charAt(0).toUpperCase() + nombre.slice(1)) + '</span>' +
+      '<span class="nomb">' + esc(nombre) + '</span>' +
       (c.modo === 'N' ? '<span class="peg">' + icono('N') + '</span>' : '<span class="peg' + (peg > base ? ' sube' : '') + '">' + icono(c.modo, p === 1) + peg + '</span>') +
       '<span class="vid' + (Z.vida < Z.max ? ' herida' : '') + '"' + (ant !== null ? ' data-ant="' + ant + '" data-new="' + Math.max(0, Z.vida) + '"' : '') + '><i>♥</i><span class="n">' + Math.max(0, Z.vida) + '</span></span>' + extra + '</button>';
   }
@@ -427,7 +448,7 @@
       der += '<button class="jefada' + (st.modo === 'vende' ? ' on' : '') + '" data-a="jefada"' + (P.jefada && !o.cine ? '' : ' disabled') + '>' + esc(J.jefada) + '</button>';
     } else der = '<span class="vj">' + P.volt + '<small>Voltios</small></span>';
     return '<div class="' + cls.join(' ') + '" data-a="jefe" data-p="' + p + '"><span class="cara" style="background-image:url(' + imgJ(P.fac) + ')"></span>' +
-      '<span class="jn"><b>' + esc(J.nom) + '</b><span>' + (p === 0 ? 'Tu jefe' : P.mano + ' en mano' + (P.jefada ? '' : ' · sin jefada')) + '</span></span>' +
+      '<span class="jn"><b>' + esc(J.nom.length > 14 ? J.corto : J.nom) + '</b><span>' + (p === 0 ? 'Tu jefe' : P.mano + ' en mano' + (P.jefada ? '' : ' · sin jefada')) + '</span></span>' +
       der + '<span class="vidaj"' + (jant !== null ? ' data-ant="' + jant + '" data-new="' + Math.max(0, P.jv) + '"' : '') + '><i>♥</i><span class="n">' + Math.max(0, P.jv) + '</span></span>' + fl + (caido ? '<span class="tumbado">Al suelo</span>' : '') + '</div>';
   }
   function consejo() {
@@ -438,7 +459,7 @@
     if (r === 4) return '¿Te sobran Voltios? Chute: 2 Voltios y una carta tuya pega con +2 de pegada esta ronda.';
     if (r === 5 && P.jefada) return 'La jefada de ' + FACS[st.fac].jefe.corto + ' es una vez por partida. Guárdala para cuando duela.';
     if (S.ronda >= AJ.calor - 1) return 'Desde la ronda ' + AJ.calor + ' los dos jefes pierden vida solos, cada ronda más. Remata.';
-    return S.ini === 0 ? 'Colocas tú primero: ' + FACS[rival()].los + ' verán lo tuyo antes de colocar.' : 'Colocas después: lo que ves enfrente es lo que hay.';
+    return '';   /* quién coloca primero ya lo dice la cabecera */
   }
   function aQuien(p, i) {
     var X = S.P[p].mesa[i], m = C[X.id].modo, q = 1 - p, c = i % 3, Q = S.P[q].mesa, J = FACS[q === 0 ? st.fac : rival()].jefe;
@@ -450,6 +471,7 @@
     if (m === 'F') por = aJ ? 'columna vacía' : cartas[0] >= 3 ? 'delante no hay nadie' : '';
     else if (m === 'L') por = aJ ? (Q[c] ? 'detrás no hay nadie; a la de delante se la salta' : 'detrás no hay nadie') : Q[c] ? 'se salta a la de delante' : '';
     else if (m === 'C') por = aJ ? 'no hay cartas enfrente' : 'la que menos vida tiene';
+    else if (m === 'R') por = aJ ? 'no hay cartas enfrente' : 'la que más pega';
     else if (aJ) por = cartas.length ? 'al jefe, por la columna vacía' : 'no hay nadie en esas columnas';
     var txt = n.length > 1 ? n.slice(0, -1).join(', ') + ' y ' + n[n.length - 1] : n[0];
     return '<span class="ahora">Ahora pega ' + esc(txt) + '</span>' + (por ? ' (' + por + ')' : '') + '. ';
@@ -460,19 +482,36 @@
     else if (st.modo === 'vende') t = '<span class="tn">' + esc(FACS[st.fac].jefe.jefada) + '.</span> Toca la carta tuya que vende Tony: muere y cobras ' + AJ.venta + ' Voltios ya.';
     else if (st.sel && st.sel.t === 'mano') { var id = P.mano[st.sel.i]; t = '<span class="tn">' + esc(C[id].nom) + (C[id].modo === 'N' ? '' : ' · ' + esc(D.MODOS[C[id].modo].nom)) + '.</span> ' + colores(hace(id, true)); ver = '<button class="ver" data-a="ver">Ver</button>'; }
     else if (st.sel && st.sel.t === 'mesa') { var X = S.P[st.sel.p].mesa[st.sel.i]; if (X) { t = '<span class="tn">' + esc(C[X.id].nom) + (C[X.id].modo === 'N' ? '' : ' · ' + esc(D.MODOS[C[X.id].modo].nom)) + '.</span> ' + aQuien(st.sel.p, st.sel.i) + colores(hace(X.id, st.sel.p === 0)); ver = '<button class="ver" data-a="ver">Ver</button>'; } }
-    if (!t) t = st.aviso ? colores(st.aviso) : '<span class="tn">Tony:</span> ' + colores(consejo());
+    if (!t) { var cj = st.aviso ? '' : consejo(); t = st.aviso ? colores(st.aviso) : cj ? '<span class="tn">Tony:</span> ' + colores(cj) : '<span class="pista">Toca una carta para ver qué hace y a quién pega.</span>'; }
     return '<div class="tira' + (st.ojo && !st.sel && !st.modo ? ' ojo' : '') + '"><p>' + t + '</p>' + ver + '</div>';
+  }
+  /* con tu Mirón en la mesa, las 2 cartas más caras de la mano de ellos se ven como cartas, encima de la tuya */
+  function vMiron() {
+    if (!S || S.fin !== null || !B.tiene(S, 0, 'miron') || !S.P[1].mano.length) return '';
+    var m = S.P[1].mano.slice().sort(function (a, b) { return C[b].coste - C[a].coste; }).slice(0, 2);
+    return '<div class="miron"><span class="ml">El Mirón ve:</span>' + m.map(function (id) { return '<button class="mcarta" data-a="vermano" data-id="' + id + '"><span class="foto" style="background-image:url(' + imgC(id) + ')"></span><span class="cst">' + C[id].coste + '</span><span class="mn">' + esc(corto(C[id].nom)) + '</span></button>'; }).join('') + '</div>';
   }
   function vMano() {
     var P = S.P[0], s = '';
     P.mano.forEach(function (id, i) {
       var c = C[id], barato = false; for (var k = 0; k < 6; k++) if (!B.porque(S, { t: 'baja', i: i, a: k })) { barato = true; break; }
       s += '<button class="naipe' + (st.sel && st.sel.t === 'mano' && st.sel.i === i ? ' sel' : '') + (barato ? '' : ' caro') + '" data-a="naipe" data-i="' + i + '" data-id="' + id + '">' +
-        '<span class="foto" style="background-image:url(' + imgC(id) + ')"></span><span class="cst">' + c.coste + '</span><span class="nn">' + esc(c.nom) + '</span>' +
+        '<span class="foto" style="background-image:url(' + imgC(id) + ')"></span><span class="cst">' + c.coste + '</span><span class="nn">' + esc(c.nom.length > 12 ? corto(c.nom) : c.nom) + '</span>' +
         '<span class="st"><span class="p">' + icono(c.modo) + (c.modo === 'N' ? '' : c.peg) + '</span><span class="v"><i>♥</i>' + c.vida + '</span></span><span class="lm">' + esc(lema(id)) + '</span></button>';
     });
-    if (!s) s = '<span class="vaciam">No te quedan cartas en la mano. Mueve, métete un chute o tira de jefada.</span>';
-    return '<div class="mano">' + s + '</div>';
+    if (!s) s = '<span class="vaciam">No te quedan cartas en la mano. Mueve, métete un chute o tira de jefada.' + (S.P[0].mazo.length || S.P[0].muertos.length ? ' La ronda que viene robas otra.' : '') + '</span>';
+    return '<div class="manow"><div class="mano">' + s + '</div><span class="mas izq"><b></b></span><span class="mas der"><b></b></span></div>';
+  }
+  /* cartas de la mano que quedan fuera de la pantalla, a cada lado: un «+2 ›» discreto en el borde */
+  function masCartas() {
+    var man = app.querySelector('.mano'), w = app.querySelector('.manow'); if (!man || !w) return;
+    var a = man.scrollLeft, b = a + man.clientWidth, izq = 0, der = 0, ns = man.querySelectorAll('.naipe');
+    for (var i = 0; i < ns.length; i++) { var c = ns[i].offsetLeft - man.offsetLeft + ns[i].offsetWidth / 2; if (c < a) izq++; else if (c > b) der++; }
+    var I = w.querySelector('.mas.izq'), D = w.querySelector('.mas.der');
+    I.className = 'mas izq' + (izq ? ' hay' : ''); I.firstChild.textContent = izq ? '‹ +' + izq : '';
+    /* el aviso de la derecha da un toque una sola vez por ronda, no cada vez que se repinta */
+    var clave = S ? S.ronda + ':' + ns.length : '', late = der && S && S.cur === 0 && !st.cine && st.masVisto !== clave; if (late) st.masVisto = clave;
+    D.className = 'mas der' + (der ? ' hay' : '') + (late ? ' late' : ''); D.firstChild.textContent = der ? '+' + der + ' ›' : '';
   }
   function vBarra() {
     var P = S.P[0];
@@ -483,7 +522,8 @@
   }
   function vRelato() {
     var c = st.cine, e = c.evs[c.i], quien = e.k === 'ronda' ? 'Ronda ' + e.t : e.k === 'choque' || e.k === 'pega' || e.k === 'muere' || e.k === 'boom' ? 'Ronda ' + e.t + ' · a hostias' : e.p === 0 ? 'Ronda ' + e.t + ' · tú' : e.p === 1 ? 'Ronda ' + e.t + ' · ' + FACS[rival()].los : 'Ronda ' + e.t;
-    return '<div class="relato"><p class="rq">' + esc(quien) + ' · ' + (c.i + 1) + ' de ' + c.evs.length + '</p><p class="rf">' + colores(e.txt) + '</p>' +
+    var txt = dice(e);   /* sin nada que leer, el papel se quita y se mira la mesa */
+    return '<div class="relato' + (txt ? '' : ' calla') + '"><p class="rq">' + esc(quien) + ' · ' + (c.i + 1) + ' de ' + c.evs.length + '</p><p class="rf">' + colores(txt) + '</p>' +
       '<div class="rpie"><span class="toca">' + (st.auto && !st.tuto ? 'Toca para ir más rápido' : 'Toca para seguir') + '</span><button class="salta" data-a="saltar">Saltar</button></div></div>';
   }
   function vResumen() {
@@ -525,7 +565,7 @@
         var a = caja('.hueco[data-p="' + p + '"][data-i="' + i + '"]'); if (!a || !jf) continue;
         var modo = C[X.id].modo, c = i % 3, dx = Math.min(15, a.w * 0.15) * lado, x1 = a.x + a.w / 2 + dx, y1 = p === 0 ? a.y + 3 : a.y + a.h - 3;
         var cols = modo === 'D' ? [c - 1, c + 1] : modo === 'B' ? [c - 1, c, c + 1] : [c], aJ = ds.indexOf('J') >= 0, fin = [];
-        if (modo === 'C') { if (aJ) fin.push({ j: c }); else fin.push({ d: ds[0] }); }
+        if (modo === 'C' || modo === 'R') { if (aJ) fin.push({ j: c }); else fin.push({ d: ds[0] }); }
         else cols.forEach(function (cc) { if (cc < 0 || cc > 2) return; var d = -1; ds.forEach(function (x) { if (x !== 'J' && x % 3 === cc) d = x; }); if (d >= 0) fin.push({ d: d }); else if (aJ) fin.push({ j: cc }); });
         var sel = st.sel && st.sel.t === 'mesa' && st.sel.p === p && st.sel.i === i, cl = (p === 0 ? 'mia' : 'suya') + (sel ? ' sel' : st.sel && st.sel.t === 'mesa' ? ' floja' : '');
         fin.forEach(function (f) {
@@ -533,7 +573,7 @@
           if (f.d !== undefined) { t = caja('.hueco[data-p="' + q + '"][data-i="' + f.d + '"]'); if (!t) return; x2 = t.x + t.w / 2 + dx; y2 = p === 0 ? t.y + t.h - 10 : t.y + 10; }
           else { t = caja('.hueco[data-p="' + q + '"][data-i="' + f.j + '"]'); x2 = (t ? t.x + t.w / 2 : x1) + dx; y2 = p === 0 ? jf.y + jf.h - 4 : jf.y + 4; }
           var d;
-          if (modo === 'L' || modo === 'C') { var bx = (x1 + x2) / 2 + lado * Math.min(26, a.w * 0.26) + (x2 - x1) * 0.0, by = (y1 + y2) / 2; d = 'M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' Q' + bx.toFixed(1) + ' ' + by.toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1); }
+          if (modo === 'L' || modo === 'C' || modo === 'R') { var bx = (x1 + x2) / 2 + lado * Math.min(26, a.w * 0.26) + (x2 - x1) * 0.0, by = (y1 + y2) / 2; d = 'M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' Q' + bx.toFixed(1) + ' ' + by.toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1); }
           else d = 'M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' L' + x2.toFixed(1) + ' ' + y2.toFixed(1);
           tr += '<path class="som ' + cl + '" d="' + d + '"/>';
           dib += '<path class="lin ' + cl + '" d="' + d + '" marker-end="url(#pf-' + (sel ? 'sel' : p === 0 ? 'mia' : 'suya') + ')"/><circle class="pie ' + cl + '" cx="' + x1.toFixed(1) + '" cy="' + y1.toFixed(1) + '" r="3.2"/>';
@@ -588,7 +628,7 @@
     var Tt = pasoTuto(), abajo;
     if (st.cine) abajo = st.cine.pausa ? vFinRonda() : vRelato(); else if (st.resumen) abajo = vResumen();
     else if (Tt && !Tt.toca) abajo = vTuto() + (Tt.luz === 'mano' ? vMano() : '');      /* mientras Tony explica, la mano y los botones no hacen falta */
-    else abajo = (Tt ? vTuto() : vTira()) + vMano() + vBarra();
+    else abajo = (Tt ? vTuto() : vTira()) + vMiron() + vMano() + vBarra();
     return '<div class="mesa">' +
       '<div class="cab"><span class="tony" style="background-image:url(' + img('tonycara') + ')"></span><span class="donde"><b>Ronda ' + V.ronda + '</b><span>' + esc(sub) + '</span></span><button class="flaco" data-a="menu">Menú</button></div>' +
       vJefe(V, 1, o) + '<div class="campo">' + vLado(V, 1, o) + vRaya(o) + vLado(V, 0, o) + (o.cine && !st.cine.pausa ? vCartel(o.ev, V) : '') + '</div>' + vJefe(V, 0, o) + abajo + '</div>';
@@ -599,12 +639,15 @@
     var guard = null; try { guard = JSON.parse(guardadito(LLAVE) || 'null'); } catch (e) {}
     var hay = guard && guard.v === 2 && guard.S && guard.pant === 'mesa' && guard.S.fin === null;
     var visto = guardadito('ratas-bronca-visto') === '1';
-    function banda(f) { var F = FACS[f]; return '<button class="banda" data-a="banda" data-f="' + f + '" aria-pressed="' + (st.fac === f) + '"><span class="jf" style="background-image:url(' + imgJ(f) + ')"></span><span class="bt"><span class="bn">' + F.nom + '</span><br><span class="bj">Jefe: ' + esc(F.jefe.nom) + '</span><br><span class="bi">' + esc(F.idea) + '</span></span></button>'; }
+    cuadra();
+    function banda(f) { var F = FACS[f]; return '<button class="banda" data-a="banda" data-f="' + f + '" aria-pressed="' + (st.fac === f) + '"><span class="jf" style="background-image:url(' + imgJ(f) + ')"></span><span class="bt"><span class="bn">' + F.nom + '</span><br><span class="bj">' + esc(F.jefe.nom) + '</span></span></button>'; }
+    function contra(f) { var F = FACS[f]; return '<button class="nivel" data-a="contra" data-f="' + f + '" aria-pressed="' + (st.riv === f) + '">' + F.nom + '<small>' + esc(F.jefe.nom) + '</small></button>'; }
     return '<div class="inicio">' + (window.BRONCA_PORTADA ? '<a class="volver" href="' + esc(window.BRONCA_PORTADA) + '">‹ Los dos juegos</a>' : '') + '<p class="ceja">El segundo juego · prototipo ' + VERSION + '</p><h1 class="neon">Ratas de Neón</h1><h2 class="bronca">Bronca</h2>' +
       '<p class="entrada">Dos bandas, seis huecos por cabeza y un jefe al que tumbar. Aquí las cartas sí se pegan.</p>' +
       (hay ? '<button class="gordo" data-a="retoma">Seguir la bronca</button>' : '') +
       (visto ? '' : '<button class="gordo" data-a="tutorial">Aprende con Tony<small>tutorial · 5 minutos</small></button><p class="rotulo" style="margin-top:14px">O, si ya sabes, elige y tira</p>') +
-      '<p class="rotulo">Tu banda</p><div class="bandas">' + banda('C') + banda('O') + '</div>' +
+      '<p class="rotulo">Tu banda</p><div class="bandas tres">' + banda('C') + banda('O') + banda('A') + '</div><p class="idea">' + esc(FACS[st.fac].idea) + '</p>' +
+      '<p class="rotulo">Contra</p><div class="niveles dos">' + otras(st.fac).map(contra).join('') + '</div>' +
       '<p class="rotulo">La máquina</p><div class="niveles">' + Object.keys(NIVELES).map(function (k) { return '<button class="nivel" data-a="nivel" data-n="' + k + '" aria-pressed="' + (st.nivel === k) + '">' + NIVELES[k].nom + '<small>' + NIVELES[k].que + '</small></button>'; }).join('') + '</div>' +
       (visto ? '<button class="gordo" data-a="empieza">' + (hay ? 'Bronca nueva' : 'A la bronca') + '</button><button class="flaco" data-a="tutorial">Tutorial: aprende con Tony</button>'
         : '<button class="flaco" data-a="empieza">Ya sé jugar: a la bronca</button>') +
@@ -628,7 +671,9 @@
       '<li>Luego, <b>a hostias: todas pegan a la vez.</b> La que muere en el choque también da su golpe.</li>' +
       '<li>Puedes <b>mover una carta por ronda</b> al hueco de al lado, de delante o de detrás, o cambiarla por la que esté ahí.</li>' +
       '<li><b>Chute:</b> 2 Voltios y una carta tuya pega con +2 esa ronda. <b>Jefada:</b> el truco de tu jefe, una vez por partida.</li>' +
+      '<li>Cada ronda <b>robas una carta.</b> Si se te acaba el mazo, <b>los que palmaron vuelven a él,</b> barajados: siempre hay a quien llamar.</li>' +
       '<li>Cuando muere una carta de los Correcables, <b>La Cepa paga el muerto: +1 Voltio.</b> Los Orcos no entregan a los suyos.</li>' +
+      '<li>Los de Aether <b>llevan holotraje: ningún golpe les quita más de ' + AJ.tope + ' de vida.</b> A cambio son pocos, y lo que se llevan ellos no deja muerto que cobrar.</li>' +
       '<li>Desde la ronda ' + AJ.calor + ', <b>los dos jefes pierden vida solos,</b> cada ronda más. Aquí nadie se queda a vivir.</li>' +
       '</ol><button class="gordo" data-a="cierra">Vale</button></div></div>';
   }
@@ -640,7 +685,7 @@
       '<span class="qn">' + esc(c.quien) + ' · ' + (mia ? 'carta tuya' : 'carta de ' + FACS[rival()].los) + '</span><h3>' + esc(c.full) + (X && X.mote ? ', «' + esc(B.min(X.mote)) + '»' : '') + '</h3>' +
       '<div class="nums">' + (c.modo === 'N' ? '' : '<span class="p">' + peg + '<small>de pegada</small></span>') + '<span class="v"><i>♥</i> ' + Math.max(0, vida) + (X && X.max !== vida ? '<small>de ' + X.max + '</small>' : '<small>de vida</small>') + '</span></div>' +
       '<div class="modo">' + icono(c.modo) + '<span><b>' + D.MODOS[c.modo].nom + '.</b> ' + esc(D.MODOS[c.modo].que) + '</span></div>' +
-      '<div class="hace">' + colores(hace(id, mia)) + (c.dosis ? ' ' + colores('Reventar: muere y quita −' + AJ.boom + ' de vida a todas las cartas de su columna y a las que tenga a los lados.') : id === 'estiron' ? ' ' + colores('Reventar: muere y quita −' + AJ.boom + ' de vida a todas las cartas de su columna y a las que tenga a los lados.') : '') + '</div>' +
+      '<div class="hace">' + colores(hace(id, mia)) + (c.fac === 'A' && id !== 'holo' ? ' ' + colores(FACS.A.traje) : '') + (c.dosis ? ' ' + colores('Reventar: muere y quita −' + AJ.boom + ' de vida a todas las cartas de su columna y a las que tenga a los lados.') : id === 'estiron' ? ' ' + colores('Reventar: muere y quita −' + AJ.boom + ' de vida a todas las cartas de su columna y a las que tenga a los lados.') : '') + '</div>' +
       '<div class="amb">' + esc(c.amb) + '</div><div class="cierra">Toca para cerrar</div></div></div></div>';
   }
   function vJefeGrande(p) {
@@ -670,8 +715,8 @@
   }
   function vFin() {
     var g = S.fin, yo = FACS[st.fac].jefe, el = FACS[rival()].jefe, tit = g === 0 ? 'Bronca ganada' : g === 1 ? 'Bronca perdida' : 'Empate', cls = g === 0 ? 'gana' : g === 1 ? 'pierde' : '';
-    var G = { tony: 'Tony: «Lo tenía todo calculado. Más o menos.»', madre: 'La Madre: «Y ahora, a recoger. Que esto parece una pocilga.»' };
-    var Pd = { tony: 'Tony: «Me he tirado yo. Que conste.»', madre: 'La Madre: «Esto no se queda así. Ya sabes dónde vivo. Y yo dónde vives tú.»' };
+    var G = { tony: 'Tony: «Lo tenía todo calculado. Más o menos.»', madre: 'La Madre: «Y ahora, a recoger. Que esto parece una pocilga.»', primero: 'El Primero: «Gracias por su colaboración. Disculpen las molestias.»' };
+    var Pd = { tony: 'Tony: «Me he tirado yo. Que conste.»', madre: 'La Madre: «Esto no se queda así. Ya sabes dónde vivo. Y yo dónde vives tú.»', primero: 'El Primero: «Consta como baja voluntaria.»' };
     var frase = g === 0 ? G[yo.id] : g === 1 ? Pd[yo.id] : 'Los dos jefes al suelo a la vez. Aquí cada uno contará que ganó.';
     return '<div class="velo"><div class="hoja fin"><h3 class="' + cls + '">' + tit + '</h3><p class="parte">' + esc(frase) + '</p>' +
       '<div class="marca"><span>' + Math.max(0, S.P[0].jefe.vida) + '<small>' + esc(yo.corto) + '</small></span><span style="color:var(--tenue);font-size:18px">a</span><span>' + Math.max(0, S.P[1].jefe.vida) + '<small>' + esc(el.corto) + '</small></span></div>' +
@@ -774,7 +819,7 @@
     else if (m && m.t === 'carta') h += vGrande(m); else if (m && m.t === 'jefe') h += vJefeGrande(m.p); else if (m && m.t === 'confirma') h += vConfirma();
     var man = app.querySelector('.mano'), sx = man ? man.scrollLeft : 0, ini = app.querySelector('.inicio'), sy = ini ? ini.scrollTop : 0;
     app.innerHTML = h;
-    man = app.querySelector('.mano'); if (man) man.scrollLeft = sx; ini = app.querySelector('.inicio'); if (ini) ini.scrollTop = sy;
+    man = app.querySelector('.mano'); if (man) { man.scrollLeft = sx; man.addEventListener('scroll', masCartas, { passive: true }); masCartas(); } ini = app.querySelector('.inicio'); if (ini) ini.scrollTop = sy;
     st.flash = null;
     marcaTuto();
     dibujaLineas();
@@ -805,7 +850,7 @@
     if (a === 'cierra') { if (st.modal === 'reglas' && !el.classList.contains('gordo') && ev.target.closest('.hoja')) return; st.modal = st.modal === 'cronica' && S && S.fin !== null ? 'fin' : null; return pinta(); }
     if (a === 'cronica') { st.modal = 'cronica'; return pinta(); }
     if (st.pant === 'inicio') {
-      if (a === 'banda') st.fac = el.getAttribute('data-f'); else if (a === 'nivel') st.nivel = el.getAttribute('data-n');
+      if (a === 'banda') { st.fac = el.getAttribute('data-f'); cuadra(); } else if (a === 'contra') { st.riv = el.getAttribute('data-f'); cuadra(); } else if (a === 'nivel') st.nivel = el.getAttribute('data-n');
       else if (a === 'empieza') { guardalo('ratas-bronca-visto', '1'); return nueva(false); }
       else if (a === 'tutorial') return nueva(true);
       else if (a === 'retoma') { var d = null; try { d = JSON.parse(guardadito(LLAVE)); } catch (e) {} if (!retoma(d)) st.aviso = ''; }
@@ -832,6 +877,7 @@
     if (a === 'jefada') { if (!S.P[0].jefada) return; if (st.fac === 'C') { if (!B.cuantas(S, 0)) { st.aviso = 'Tony no tiene a quién vender: no hay cartas tuyas en la mesa.'; st.ojo = true; } else { st.modo = st.modo === 'vende' ? null : 'vende'; st.sel = null; } } else st.modal = { t: 'confirma', q: 'colleja' }; return pinta(); }
     if (a === 'ver') { if (st.sel && st.sel.t === 'mano') st.modal = { t: 'carta', id: S.P[0].mano[st.sel.i], p: 0 }; else if (st.sel) { var X0 = S.P[st.sel.p].mesa[st.sel.i]; st.modal = { t: 'carta', id: X0.id, p: st.sel.p, X: X0, i: st.sel.i }; } return pinta(); }
     if (a === 'jefe') { st.modal = { t: 'jefe', p: +el.getAttribute('data-p') }; return pinta(); }
+    if (a === 'vermano') { st.modal = { t: 'carta', id: el.getAttribute('data-id'), p: 1 }; return pinta(); }
     if (a === 'naipe') { var i = +el.getAttribute('data-i'); st.modo = null; st.aviso = ''; st.ojo = false; st.sel = st.sel && st.sel.t === 'mano' && st.sel.i === i ? null : { t: 'mano', i: i }; return pinta(); }
     if (a === 'hueco') {
       var p = +el.getAttribute('data-p'), k = +el.getAttribute('data-i'), X = S.P[p].mesa[k];
@@ -851,14 +897,14 @@
   function arranca(d) {
     var ok = false;
     if (d && d.v === 2) ok = retoma(d);
-    if (!ok) { var loc = null; try { loc = JSON.parse(guardadito(LLAVE) || 'null'); } catch (e) {} if (loc && loc.v === 2) { if (loc.fac && FACS[loc.fac]) st.fac = loc.fac; if (loc.nivel && NIVELES[loc.nivel]) st.nivel = loc.nivel; if (loc.auto === false) st.auto = false; if (loc.pant === 'mesa') ok = retoma(loc); } }
+    if (!ok) { var loc = null; try { loc = JSON.parse(guardadito(LLAVE) || 'null'); } catch (e) {} if (loc && loc.v === 2) { if (loc.fac && FACS[loc.fac]) st.fac = loc.fac; if (loc.riv && FACS[loc.riv]) st.riv = loc.riv; if (loc.nivel && NIVELES[loc.nivel]) st.nivel = loc.nivel; if (loc.auto === false) st.auto = false; if (loc.pant === 'mesa') ok = retoma(loc); } }
     pinta();
     if (!ok) {
       st.buscando = true; pinta();
       var espera = setTimeout(function () { st.buscando = false; if (st.pant === 'inicio') pinta(); }, 10000);
       base().then(function (db) { return db ? db.doc('estado/actual').get() : null; }).then(function (snap) {
         clearTimeout(espera); st.buscando = false; var n = null; try { if (snap && snap.exists) n = JSON.parse(snap.data().json); } catch (e) {}
-        if (n && n.v === 2 && st.pant === 'inicio' && !st.modal) { if (n.pant === 'mesa' && n.S && n.S.fin === null) retoma(n); else { if (n.fac && FACS[n.fac]) st.fac = n.fac; if (n.nivel && NIVELES[n.nivel]) st.nivel = n.nivel; } }
+        if (n && n.v === 2 && st.pant === 'inicio' && !st.modal) { if (n.pant === 'mesa' && n.S && n.S.fin === null) retoma(n); else { if (n.fac && FACS[n.fac]) st.fac = n.fac; if (n.riv && FACS[n.riv]) st.riv = n.riv; if (n.nivel && NIVELES[n.nivel]) st.nivel = n.nivel; } }
         if (st.pant === 'inicio' || n) pinta();
       }).catch(function () { clearTimeout(espera); st.buscando = false; if (st.pant === 'inicio') pinta(); });
     }
