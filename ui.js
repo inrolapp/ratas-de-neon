@@ -11,8 +11,31 @@
   /* página pública: cada manga terminada se apunta, sin nombres, en la dirección RN_APUNTA */
   var APUNTA = window.RN_APUNTA || null;
   /* la versión y lo que ha cambiado en cada una, lo último arriba: se enseña desde la pantalla de inicio */
-  var VERSION = '0.22';
+  var VERSION = '0.28';
   var NOVEDADES = [
+    { v: '0.28', cuando: '27 de diciembre · 14:45', que: [
+      ['Tony el Rata, con tope', 'Sigue ganando el doble de la fuerza de la carta que vende, pero como mucho +8. Guardárselo para el final ya no gana la manga él solo.'],
+      ['Reajuste', 'Para compensar a los Correcables contra los Orcos: El Carnes baja a fuerza 2.']
+    ] },
+    { v: '0.27', cuando: '27 de diciembre · 14:35', que: [
+      ['Los Fregonas, con el tiempo justo', 'En el último turno ya no limpian el sitio entero: solo se llevan a las 2 cartas más fuertes de cada bando. Antes del último turno siguen limpiándolo todo.']
+    ] },
+    { v: '0.26', cuando: '27 de diciembre · 13:20', que: [
+      ['«Más detalles», a la izquierda', 'La lupa de la explicación pasa al lado izquierdo de la tarjeta, para no pulsarla sin querer al tocar para seguir.']
+    ] },
+    { v: '0.25', cuando: '27 de diciembre · 13:15', que: [
+      ['El Mirón enseña las cartas', 'Con tu Mirón en la mesa, las 2 cartas más caras de la mano del otro bando salen a la vista encima de tu mano. Tócalas para verlas en grande.']
+    ] },
+    { v: '0.24', cuando: '27 de diciembre · 05:15', que: [
+      ['Llega Aether', 'Tercera facción: pocos, caros y limpios. El Mirón te ve las 2 cartas más caras de la mano, Mantenimiento castiga un sitio entero y los Fregonas lo dejan vacío. Sus dibujos son provisionales.'],
+      ['Un Voltio se guarda', 'Si te sobra Voltio al acabar el turno, 1 pasa al turno siguiente. El resto se pierde.'],
+      ['Reajuste', 'Para compensar: El Fiador da +5 de fuerza y El Sobrevoltado tiene fuerza 7.']
+    ] },
+    { v: '0.23', cuando: '27 de diciembre · 03:25', que: [
+      ['Correcables y Orcos, más igualados', 'Ocho cartas de los Correcables llevan +1 de fuerza y Todo el Nido pasa a +1 de fuerza por cada otra carta tuya. Así la manga ya no depende de que te toque él.'],
+      ['Mazos mejor repartidos', 'En cada manga te tocan siempre cartas baratas, medias y caras, y en los dos primeros turnos siempre hay algo que bajar.'],
+      ['El Zoco, en paz', 'Allí sigue sin morir nadie y, además, ninguna carta le quita fuerza a otra.']
+    ] },
     { v: '0.22', cuando: '27 de diciembre · 02:02', que: [
       ['El final de la manga, de un vistazo', 'Quién se la lleva en grande, el marcador de mangas, los tres sitios como en la mesa y el titular del barrio.']
     ] },
@@ -229,13 +252,13 @@
       '<li><b>Al acabar el turno 8, quien mande en dos sitios, gana.</b> No hace falta ganar los tres.</li>' +
       '<li><b>Las cartas se pagan en Voltios,</b> el número azul. Cada turno tienes uno más que el anterior, hasta 6.</li>' +
       '<li><b>La partida es al mejor de tres mangas.</b> En cada manga cambian los tres sitios y te tocan 12 cartas al azar de las 18 de tu facción.</li></ol>' +
-      '<p class="aviso">Lo demás te lo va contando Tony el Rata mientras juegas. Es una prueba: dos facciones de cinco y números por afinar.</p></section>' +
+      '<p class="aviso">Lo demás te lo va contando Tony el Rata mientras juegas. Es una prueba: tres facciones de cinco y números por afinar.</p></section>' +
       '<p class="pregunta">¿Con quién vas?</p><div class="bandos">';
-    ['C', 'O'].forEach(function (f) {
+    ['C', 'O', 'A'].forEach(function (f) {
       h += '<button class="bando f-' + f + '" data-a="fac" data-f="' + f + '" aria-pressed="' + (st.fac === f) + '"><span class="retrato" ' + art(F[f].art) + '></span><span class="bt"><i>' + esc(F[f].lema) + '</i><b>' + esc(F[f].name) + '</b><span>' + esc(F[f].blurb) + '</span></span></button>';
     });
     h += '</div><div class="rival-pick"><span>La máquina lleva:</span>';
-    ['C', 'O'].forEach(function (f) { h += '<button class="chip" data-a="riv" data-f="' + f + '" aria-pressed="' + (st.riv === f) + '">' + esc(F[f].name) + '</button>'; });
+    ['C', 'O', 'A'].forEach(function (f) { h += '<button class="chip" data-a="riv" data-f="' + f + '" aria-pressed="' + (st.riv === f) + '">' + esc(F[f].name) + '</button>'; });
     h += '</div>' + (st.buscando ? '<p class="buscando">Mirando si dejaste una partida a medias…</p>' : '') + '<div class="rival-pick"><span>Dificultad:</span>';
     ['facil', 'normal', 'dificil', 'cabron'].forEach(function (k) { h += '<button class="chip" data-a="dif" data-d="' + k + '" aria-pressed="' + (st.dif === k) + '">' + DIF[k].n + '</button>'; });
     h += '<span class="dif-txt">' + DIF[st.dif].t + '</span>';
@@ -360,7 +383,7 @@
   /* lo importante de cada frase, en color: rojo lo que se pierde o muere, verde lo que se gana, azul los Voltios */
   /* el otro bando se llama por su facción («los Orcos»); si los dos llevan la misma, «los otros Orcos» */
   function rv() {
-    var G = st.G, a = G ? G.P[0].fac : st.fac, b = G ? G.P[1].fac : st.riv, n = F[b] ? F[b].name : 'rivales', los = (a === b ? 'los otros ' : 'los ') + n;
+    var G = st.G, a = G ? G.P[0].fac : st.fac, b = G ? G.P[1].fac : st.riv, n = F[b] ? F[b].name : 'rivales', los = !F[b] ? 'los rivales' : a === b ? (F[b].otros || 'los otros ' + n) : (F[b].los || 'los ' + n);
     return { los: los, Los: los.charAt(0).toUpperCase() + los.slice(1), corto: a === b ? 'Rival' : n };
   }
   function lados(h) { return h; }
@@ -571,14 +594,14 @@
       I('Empieza el turno 2 de 8. Así va siempre: bajas carta, pulsas Jugar y turno nuevo.', '.tsub, .tira'),
       I('Mira este sitio. El azul es tu número: 2, la fuerza del Pagaré. El naranja es el de los Orcos: 0. Ahí mandas tú.', '.sitio[data-i="0"]'),
       I('Aquí los Orcos bajaron una carta de fuerza 2 y tú ninguna. Ahí mandan ellos.', '.sitio[data-i="2"]'),
-      I('Cada turno tienes un Voltio más: ahora 2, en el turno 3 tendrás 3, y así. Lo que no gastes se pierde.', '.voltios'),
+      I('Cada turno tienes un Voltio más: ahora 2, en el turno 3 tendrás 3, y así. Si te sobra alguno, 1 se guarda para el turno siguiente.', '.voltios'),
       I('Cada sitio tiene su norma, escrita debajo. En El Bloque, la carta que entra con fuerza 2 o menos, muere.', '.sitio[data-i="1"]'),
-      { t: 'carta', txt: 'La Mudanzas tiene fuerza 3: aguanta. Cuesta 2 Voltios. Tócala.' },
+      { t: 'carta', txt: 'La Mudanzas tiene fuerza 4: aguanta. Cuesta 2 Voltios. Tócala.' },
       { t: 'sitio', txt: 'Toca El Bloque para bajarla ahí.' },
       { t: 'destapar', txt: 'Has gastado los 2 Voltios. Pulsa Jugar.' }] },
     3: { carta: 'chato', sitio: 2, el: ['saltadientes', 0], viendo: 'Los Orcos van primero. Mira lo que te hacen.', pasos: [
-      I('En El Bloque tú sumas 3 y los Orcos 4: mandan ellos. Ahora mismo ellos mandan en 2 sitios y tú en 1.', '.sitio[data-i="1"]'),
-      I('El que va ganando juega primero. Este turno son los Orcos: sus cartas actúan antes que las tuyas.', '.primero'),
+      I('En El Bloque sumáis 4 cada uno: ahí no manda nadie. Vais empatados: un sitio para ti y otro para los Orcos.', '.sitio[data-i="1"]'),
+      I('El que va ganando juega primero y, si vais empatados, se echa a suertes. Este turno les toca a los Orcos: sus cartas actúan antes que las tuyas.', '.primero'),
       { t: 'carta', txt: 'El Remiendos cuesta 3, justo los Voltios que tienes. Tócalo.' },
       { t: 'sitio', txt: 'Bájalo al Zoco.' },
       { t: 'destapar', txt: 'Pulsa Jugar y mira lo que pasa.' }] },
@@ -601,14 +624,14 @@
       { t: 'sitio', txt: 'Bájalo aquí, ya que este sitio es de los Orcos: que al menos te pague.' },
       { t: 'destapar', txt: 'Pulsa Jugar.' }] },
     7: { carta: 'nido', sitio: 1, el: ['bidon', 1], pasos: [
-      I('Los Orcos te han quitado fuerza en El Bloque: vais 10 a 9. Hay que reforzarlo.', '.sitio[data-i="1"]'),
-      I('Tienes 7 Voltios: 6 del turno y 1 que te ha dado El Recibos.', '.voltios'),
-      { t: 'carta', txt: '«Todo el Nido»: +2 de fuerza por cada otra carta tuya en la mesa. Tócala.' },
+      I('Los Orcos te han quitado fuerza en El Bloque: vais 11 a 9. Hay que reforzarlo.', '.sitio[data-i="1"]'),
+      I('Tienes 8 Voltios: 6 del turno, 1 que te ha dado El Recibos y 1 que te sobró y se guardó.', '.voltios'),
+      { t: 'carta', txt: '«Todo el Nido»: +1 de fuerza por cada otra carta tuya en la mesa. Tócala.' },
       { t: 'sitio', txt: 'Bájala a El Bloque.' },
       { t: 'destapar', txt: 'Pulsa Jugar.' }] },
     8: { carta: 'fiador', sitio: 2, el: ['carne', 2], pasos: [
       I('Último turno. Al acabar se cuenta: quien mande en 2 sitios, gana.'),
-      { t: 'carta', txt: 'El Fiador: +4 de fuerza a tu carta más fuerte de su sitio. Tócalo.' },
+      { t: 'carta', txt: 'El Fiador: +5 de fuerza a tu carta más fuerte de su sitio. Tócalo.' },
       { t: 'sitio', txt: 'Bájalo al Zoco, para asegurarlo.' },
       { t: 'destapar', txt: 'Pulsa Jugar. A ver cómo acaba.' }] }
   };
@@ -676,10 +699,26 @@
   function turnoTexto() {
     var P = me(), G = st.G, t = 'Tienes ' + P.voltio + (P.voltio === 1 ? ' Voltio' : ' Voltios'), x = [];
     var cuenta = '';
-    if (P.got || P.owed || P.dosis) cuenta = ': ' + Math.min(G.turn, D.TUNE.vmax) + ' del turno' + (P.got ? ' + ' + P.got + ' extra' : '') + (P.owed ? ' − ' + P.owed + ' que debías' : '') + (P.dosis ? ' − ' + P.dosis + ' de dosis' : '');
+    if (P.got || P.owed || P.dosis || P.guardado) cuenta = ': ' + Math.min(G.turn, D.TUNE.vmax) + ' del turno' + (P.guardado ? ' + ' + P.guardado + ' guardado' : '') + (P.got ? ' + ' + P.got + ' extra' : '') + (P.owed ? ' − ' + P.owed + ' que debías' : '') + (P.dosis ? ' − ' + P.dosis + (P.fac === 'A' ? ' del Escudo' : ' de dosis') : '');
     var ojo = '';
-    RN.snapshot(G).sites.forEach(function (s) { s.rows.forEach(function (r, quien) { r.forEach(function (c) { if (c.key === 'estiron' && c.p >= D.TUNE.burst - 1) ojo = quien === 0 ? ' Ojo: tu Estirón revienta al acabar este turno.' : ' Ojo: el Estirón del rival revienta al acabar este turno.'; }); }); });
-    return t + cuenta + '.' + ojo;
+    RN.snapshot(G).sites.forEach(function (s) { s.rows.forEach(function (r, quien) { r.forEach(function (c) { if (c.key === 'estiron' && c.p >= D.TUNE.burst - 1) ojo = quien === 0 ? ' Ojo: tu Estirón revienta al acabar este turno.' : ' Ojo: el Estirón de ' + rv().los + ' revienta al acabar este turno.'; }); }); });
+    var mir = '', v1 = vistas(1), v0 = vistas(0), dos = function (a) { return a.map(function (c) { return C[c.key].name + ' (' + C[c.key].cost + ' V)'; }).join(' y '); };
+    if (v0.length) mir += ' Ojo: el Mirón de ' + rv().los + ' te ve ' + dos(v0) + '.';
+    return t + cuenta + '.' + ojo + mir;
+  }
+  /* las cartas de la mano del jugador p que ve el Mirón del otro bando: las más caras, las mismas que usa la máquina */
+  function vistas(p) {
+    var G = st.G, hay = false; if (!G || G.over) return [];
+    G.sites.forEach(function (s) { s.rows[1 - p].forEach(function (c) { if (c.key === 'miron') hay = true; }); });
+    if (!hay) return [];
+    return G.P[p].hand.slice().sort(function (x, y) { return C[y.key].cost - C[x.key].cost; }).slice(0, D.TUNE.miron || 2);
+  }
+  /* lo que ve tu Mirón en la mano del otro bando: las dos cartas, a la vista todo el turno; al tocarlas se abren en grande */
+  function vOjo() {
+    var v = vistas(1); if (!v.length || st.play) return '';
+    var h = '<div class="ojos"><span class="ot">Tu Mirón ve en la mano de ' + esc(rv().los) + '</span><div class="ov">';
+    v.forEach(function (c) { var d = C[c.key]; h += '<button class="vista f-' + d.fac + '" data-a="verojo" data-key="' + c.key + '" aria-label="' + esc(d.name) + ', cuesta ' + d.cost + ', fuerza ' + d.pow + '. Tocar para verla en grande"><span class="vf" ' + art(c.key) + '></span><i class="vc" title="Coste en Voltios">' + d.cost + '</i><span class="vn">' + esc(d.mini || d.name) + '</span><b class="vp" title="Fuerza">' + d.pow + '</b></button>'; });
+    return h + '</div></div>';
   }
   function vGuia() {
     var pl = st.play, f = st.ficha, d, G = st.G;
@@ -693,7 +732,7 @@
     if (f && f.t === 'venta' && tonyPend()) {
       var tp = tonyPend(), cs = candVenta(tp), v = ventaDe(tp), lote = '';
       for (var si = 0; si < 3; si++) cs.filter(function (x) { return x.site === si; }).forEach(function (x, n) { if (!n) lote += '<span class="donde">' + esc(SI[st.G.sites[si].key].name) + '</span>'; lote += '<button class="mini f-' + C[x.key].fac + (v && v.uid === x.uid ? ' venta' : '') + '" ' + art(x.key) + ' data-a="vende" data-uid="' + x.uid + '" aria-pressed="' + !!(v && v.uid === x.uid) + '" aria-label="Vender a ' + esc(C[x.key].name) + ', fuerza ' + x.p + '"><b>' + x.p + '</b><span>' + esc(C[x.key].mini) + '</span></button>'; });
-      return '<div class="guia elegida vende"><span class="thumb" ' + art('apoderado') + '></span><div class="gt"><h4>¿A quién vende Tony?</h4><p>Toca a la que quieras. Tony gana el doble de su fuerza' + (v ? ': ahora, ' + (2 * v.p) + ' más' : '') + '.</p><div class="lote">' + lote + '</div>' +
+      return '<div class="guia elegida vende"><span class="thumb" ' + art('apoderado') + '></span><div class="gt"><h4>¿A quién vende Tony?</h4><p>Toca a la que quieras. Tony gana el doble de su fuerza, como mucho +' + D.TUNE.tonyCap + (v ? ': ahora, +' + Math.min(2 * v.p, D.TUNE.tonyCap) : '') + '.</p><div class="lote">' + lote + '</div>' +
         '<p class="voz">Vale cualquier carta tuya de la mesa, esté donde esté, y las que hayas bajado antes que él. Si al jugar ya no está, vende a la más floja.</p></div></div>';
     }
     if (f && f.t === 'card') {
@@ -710,6 +749,7 @@
   function vMano() {
     var G = st.G, h = '<div class="mano" id="mano">', n = 0;
     var si = (!st.play && !st.sel && st.ficha && st.ficha.t === 'site') ? st.ficha.i : -1;
+    var meVen = vistas(0).map(function (c) { return c.uid; });
     me().hand.forEach(function (c) {
       if (st.pend.some(function (p) { return p.uid === c.uid; })) return;
       var d = C[c.key], ok = false, marca = '', aqui = '';
@@ -720,7 +760,7 @@
       for (var i = 0; i < 3; i++) if (!RN.whyNot(G, 0, c.key, i, pendIn(i)) && RN.costOf(G, 0, c.key, i) <= left()) ok = true;
       h += '<button class="carta f-' + d.fac + (tg() && tg().t === 'carta' && c.key !== TUTO[st.G.turn].carta ? ' tuto-no' : '') + (st.sel === c.uid ? ' sel' : '') + (si >= 0 ? marca : (ok ? '' : ' cara')) + '" data-a="hand" data-uid="' + c.uid + '" aria-pressed="' + (st.sel === c.uid) + '">' +
         '<span class="foto" ' + art(c.key) + '><span class="pila" title="Coste en Voltios">' + d.cost + '</span><span class="fuerza" title="Fuerza">' + d.pow + '</span></span>' +
-        '<span class="nombre">' + esc(tel() ? d.mini : d.name) + '</span><span class="pista lema">' + esc(d.tag) + '</span><span class="pista larga">' + haceRegla(c.key, 0) + '</span>' + aqui + (tel() && !tutoOn() ? '<span class="vg" data-a="zoom" data-key="' + c.key + '" role="button" aria-label="Ver ' + esc(d.name) + ' en grande">ver</span>' : '') + '</button>'; n++;
+        '<span class="nombre">' + esc(tel() ? d.mini : d.name) + (meVen.indexOf(c.uid) >= 0 ? ' <i class="ojo" title="El Mirón la ve">vista</i>' : '') + '</span><span class="pista lema">' + esc(d.tag) + '</span><span class="pista larga">' + haceRegla(c.key, 0) + '</span>' + aqui + (tel() && !tutoOn() ? '<span class="vg" data-a="zoom" data-key="' + c.key + '" role="button" aria-label="Ver ' + esc(d.name) + ' en grande">ver</span>' : '') + '</button>'; n++;
     });
     if (!n) h += '<span class="vacia">' + (st.pend.length ? 'Todo lo demás, en la mesa.' : 'No te queda nada en la mano.') + '</span>';
     return h + '</div>';
@@ -743,7 +783,7 @@
       vSonido() + '<button class="flaco" data-a="cronica">Crónica</button><button class="flaco" data-a="reglas">Reglas</button><button class="flaco" data-a="salir">Salir</button></header>' +
       '<div class="tira" aria-label="Turno ' + tn + ' de ' + NT + '"><b>Turno ' + tn + ' de ' + NT + '</b>' + tira + '</div>' +
       '<div class="marcador-g"><span class="el' + (b >= 2 ? ' va' : '') + '">' + esc(F[R.fac].name) + ' <b>' + b + '</b></span><span class="obj">Sitios que manda cada uno.<br>Con 2 al acabar el turno ' + NT + ', te llevas la manga.</span><span class="yo' + (a >= 2 ? ' va' : '') + '"><b>' + a + '</b> Tú</span></div>' +
-      vMesa() + (tg() ? vTutoCaja() : vGuia()) + vMano() + vBarra() + '</div>';
+      vMesa() + (tg() ? vTutoCaja() : vOjo() ? '<div class="gfila">' + vGuia() + vOjo() + '</div>' : vGuia()) + vMano() + vBarra() + '</div>';
   }
 
   /* ---------- ventanas ---------- */
@@ -751,7 +791,7 @@
     function s(t, c, ab) { return '<details class="rg"' + (ab ? ' open' : '') + '><summary>' + t + '</summary><p>' + colores(c) + '</p></details>'; }
     return '<h2>Todas las reglas</h2>' +
       s('Cómo se gana', 'Hay tres sitios. Mandas en un sitio si tus cartas suman más fuerza que las del rival. Quien mande en dos de los tres al acabar el turno ' + NT + ', se lleva la manga. La partida es al mejor de tres mangas. Si empatáis a sitios, gana quien saque más ventaja de fuerza sumando los tres.', true) +
-      s('Tu turno', 'Toca una carta de tu mano y luego un sitio. Las cartas se pagan en Voltios: cada turno tienes tantos como el número del turno, hasta 6, y lo que no gastes se pierde. Empiezas con 3 cartas y robas una por turno. En cada sitio caben cuatro cartas tuyas y cuatro del rival.') +
+      s('Tu turno', 'Toca una carta de tu mano y luego un sitio. Las cartas se pagan en Voltios: cada turno tienes tantos como el número del turno, hasta 6. Si te sobra, 1 Voltio se guarda para el turno siguiente; el resto se pierde. Empiezas con 3 cartas y robas una por turno. En cada sitio caben cuatro cartas tuyas y cuatro del rival.') +
       s('Jugar el turno', 'Los dos bajáis cartas boca abajo y, al pulsar Jugar, se dan la vuelta a la vez. Primero actúan las cartas del que va ganando y luego las del otro: por eso a veces tu carta llega tarde. Si vais empatados, se echa a suertes.') +
       s('Morir y cobrar', REGLA.cepa[1]) +
       s('Sobrevoltaje', REGLA.sobre[1]) +
@@ -767,7 +807,7 @@
   }
   function vCartas() {
     var h = '<h2>Las cartas</h2>';
-    ['C', 'O'].forEach(function (f) {
+    ['C', 'O', 'A'].forEach(function (f) {
       h += '<h3>' + esc(F[f].name) + '</h3><div class="listado">';
       D.DECKS[f].forEach(function (k) { var d = C[k]; h += '<article class="f-' + f + '" data-a="vercarta" data-key="' + k + '"><span class="thumb" ' + art(k) + '></span><div><h4><span class="pila">' + d.cost + '</span>' + esc(d.full || d.name) + '<span class="fuerza">' + d.pow + '</span></h4><p class="quien-es">' + esc(d.who) + '</p><p>' + esc(d.rule) + '</p><p class="voz">' + esc(d.flavor) + '</p></div></article>'; });
       h += '</div>';
@@ -846,7 +886,7 @@
   }
   function vPasar() {
     var n = me().hand.length, v = left();
-    return '<h2>¿Pasas sin bajar nada?</h2><p class="regla-p">' + (v > 0 ? 'Tienes ' + v + (v === 1 ? ' Voltio' : ' Voltios') + ' sin gastar' + (n ? ' y ' + n + (n === 1 ? ' carta' : ' cartas') + ' en la mano' : '') + '. Lo que no gastes este turno se pierde.' : 'No te queda Voltio este turno.') + '</p>' +
+    return '<h2>¿Pasas sin bajar nada?</h2><p class="regla-p">' + (v > 0 ? 'Tienes ' + v + (v === 1 ? ' Voltio' : ' Voltios') + ' sin gastar' + (n ? ' y ' + n + (n === 1 ? ' carta' : ' cartas') + ' en la mano' : '') + '. ' + (st.G.turn < st.G.maxTurn && D.TUNE.guarda ? 'Se te guarda ' + D.TUNE.guarda + ' Voltio para el turno siguiente; el resto se pierde.' : 'Es el último turno: lo que no gastes se pierde.') : 'No te queda Voltio este turno.') + '</p>' +
       '<div class="fila-botones"><button class="gordo" data-a="cerrar">No, espera</button><button class="flaco" data-a="pasa-si">Sí, paso el turno</button></div>';
   }
   function vMenu() {
@@ -878,7 +918,7 @@
       '<button class="flaco" data-a="menu">Menú</button></header>' +
       '<div class="tsub"><span class="tturno">Turno <b>' + tn + '</b> de ' + NT + '</span><span class="tm ' + (a > b ? 'bien' : b > a ? 'mal' : '') + '">' + (a > b ? 'Mandas tú' : b > a ? 'Tú no mandas, pringao' : a ? 'Mandáis los dos' : 'Aquí no manda nadie') + '</span></div>' +
       '<div class="ttira" aria-label="Turno ' + tn + ' de ' + NT + '">' + tira + '</div>' + vMesa() +
-      (st.play ? vPasoTel() : vAvisoTel() + vMano() + vBarraTel() + vHoja()) + '</div>';
+      (st.play ? vPasoTel() : vOjo() + vAvisoTel() + vMano() + vBarraTel() + vHoja()) + '</div>';
   }
   function vAvisoTel() {
     if (tg()) return vTutoCaja();
@@ -958,7 +998,7 @@
     if (sigue) st.match.n++; else st.match = { yo: 0, el: 0, n: 1, fin: false };
     if (!sigue) st.tuto = !!tuto;
     if (tuto) { st.fac = 'C'; st.riv = 'O'; st.dif = 'facil'; }
-    st.G = tuto ? RN.newGame({ factions: ['C', 'O'], seed: 7, sites: ['tolva', 'bloque', 'zoco'],
+    st.G = tuto ? RN.newGame({ factions: ['C', 'O'], seed: 7, sites: ['tolva', 'bloque', 'zoco'], empate: { 3: 1 },
       mazos: [['novato', 'mudanzas', 'chato', 'veterana', 'libreta', 'sole', 'blas', 'kilo', 'nido', 'fiador', 'buitres', 'puri'], ['orquillo', 'rapero', 'saltadientes', 'madre', 'carne', 'cobrador', 'sacudidas', 'cazador', 'bidon', 'estiron', 'velatorio', 'familia']] })
       : RN.newGame({ factions: [st.fac, st.riv], seed: (Date.now() ^ (Math.random() * 1e9)) | 0, extra: st.dif === 'facil' ? [1, 0] : st.dif === 'cabron' ? [0, 1] : null });
     st.guardado = ''; abreDiario(); if (st.tuto) diario = null; var primera = !sigue && !st.tuto;
@@ -1109,6 +1149,7 @@
     else if (a === 'reglas' || a === 'cartas' || a === 'cronica') st.modal = a;
     else if (a === 'novedades') { guardalo('ratas-de-neon-visto', VERSION); st.modal = a; }
     else if (a === 'cerrar') st.modal = (st.G && st.G.over && st.screen === 'partida' && st.modal !== 'final' && !st.play) ? 'final' : null;
+    else if (a === 'verojo') { st.zoom = el.dataset.key; st.zoomO = 1; st.modal = 'carta'; }
     else if (a === 'vercarta') { st.zoom = el.dataset.key; st.zoomO = -1; st.modal = 'carta'; }
     else if (a === 'salir') { clearTimeout(timer); st.play = null; st.modal = null; st.screen = 'inicio'; }
     else if (st.play && a !== 'mini') return;
