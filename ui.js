@@ -11,8 +11,11 @@
   /* página pública: cada manga terminada se apunta, sin nombres, en la dirección RN_APUNTA */
   var APUNTA = window.RN_APUNTA || null;
   /* la versión y lo que ha cambiado en cada una, lo último arriba: se enseña desde la pantalla de inicio */
-  var VERSION = '0.20';
+  var VERSION = '0.21';
   var NOVEDADES = [
+    { v: '0.21', cuando: '27 de diciembre · 01:55', que: [
+      ['La lupa se lee entera', 'Con «Más detalles» puesto, si la explicación no cabe se arrastra con el dedo, y el botón «Menos» se queda siempre a la vista.']
+    ] },
     { v: '0.20', cuando: '27 de diciembre · 01:40', que: [
       ['Suena', 'Efectos al bajar cartas, en los golpes, las muertes, los reventones y el Voltio, y al ganar o perder la manga.'],
       ['Música de fondo', 'Una canción bajita mientras juegas. Sonido y música se quitan desde el inicio o desde el Menú, y el juego lo recuerda.']
@@ -377,7 +380,7 @@
     if (e.kind === 'chute') r.push(REGLA.chute);
     if (e.kind === 'orden') r.push(REGLA.orden);
     if (s && e.kind !== 'baja' && ((e.who !== 0 && e.who !== 1) || t.toLowerCase().indexOf(s.name.replace(/^(El|La|Los|Las|Un|Una) /, '').toLowerCase()) >= 0)) r.push(['La norma ' + (/^El /.test(s.name) ? 'del ' + s.name.slice(3) : 'de ' + s.name), s.rule]);
-    if (!r.length && (e.kind === 'muerte' || /paga el muerto/i.test(t))) r.push(REGLA.cepa);
+    if (!r.length && ((e.kind === 'muerte' && e.who === 0) || /paga el muerto/i.test(t))) r.push(REGLA.cepa);
     return r.slice(0, 2);
   }
   function aNom(n) { return /^El /.test(n) ? 'al ' + n.slice(3) : 'a ' + n; }

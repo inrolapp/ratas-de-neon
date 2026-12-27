@@ -646,3 +646,10 @@ em.neg, em.pos, em.volt { font-style: normal; font-weight: 800; white-space: now
 /* botones de sonido y música */
 .sonidos { display: flex; gap: 8px; justify-content: center; margin: 10px 0 0; } .flaco.son[aria-pressed="false"] { opacity: .55; }
 .cabecera .flaco.son { font-size: 12px; }
+
+/* con la lupa puesta, la tarjeta puede ser más alta que el sitio: se arrastra para leerla entera y el botón «Menos» se queda siempre a la vista */
+.tel.zoom .sitio.foco { min-height: 0; }
+.tel.zoom .sitio.foco .placa { min-height: 0; flex: 1 1 0; overflow-y: auto; justify-content: flex-start; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+.tel.zoom .sitio.foco .relato .rpie { position: sticky; bottom: -1px; margin-top: 0; padding: 16px 0 2px; background: linear-gradient(to bottom, rgba(232,223,200,0), var(--papel) 34%); box-shadow: 0 14px 0 var(--papel); }
+/* en las tiras de los otros dos sitios, solo los números */
+.tel.zoom .sitio:not(.foco) .tanteo span { font-size: 0; letter-spacing: 0; }
