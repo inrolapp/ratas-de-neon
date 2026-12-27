@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ratas de Neón, el juego de cartas</title>
+<meta name="description" content="Prototipo jugable de un juego de cartas de duelo ambientado en Ratas de Neón. Eliges facción, Correcables, Orcos o Aether, y juegas contra la máquina por el control de tres sitios de la torre en ocho turnos, con Tony el Rata explicando cada paso. Cartas ilustradas en pixel art sobre una mesa oscura de neón rosa y azul. Juego de cartas de sitios en disputa, en español.">
+<meta name="theme-color" content="#110f1c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Ratas de Neón">
+<link rel="manifest" href="../manifest.json">
+<link rel="apple-touch-icon" href="../icono-180.png">
+<link rel="icon" type="image/png" href="../icono-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@400;500;600;700&family=Special+Elite&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mesa.css?v=0.28">
+</head>
+<body>
+<div id="app">
+  <div class="inicio">
+    <p class="ceja">El juego de cartas · prototipo 0.28</p>
+    <h1 class="neon">Ratas de Neón</h1>
+    <p class="entrada">Dos facciones, tres sitios de la torre y ocho turnos para tener al otro cogido por las pelotas.</p>
+    <p class="aviso">Cargando la mesa…</p>
+  </div>
+</div>
+<script>window.RN_INVITADO = true; window.RN_APUNTA = "https://rymnrrizrjrlxvjpeeaz.supabase.co/functions/v1/ratas";</script>
+<script src="data.js?v=0.28"></script>
+<script src="engine.js?v=0.28"></script>
+<script src="ui.js?v=0.28"></script>
+<!-- Portada común de los dos juegos (../index.html): en la pantalla de inicio se añade un enlace para volver a ella. No toca el juego. -->
+<style>.volver-portada{align-self:flex-start;font:600 15px 'Barlow Condensed','Arial Narrow',sans-serif;color:#a29ab6;text-decoration:none;border:1.5px solid #3b3653;border-radius:8px;padding:5px 11px;background:#1c192b}</style>
+<script>
+(function () {
+  var app = document.getElementById('app'); if (!app || !window.MutationObserver) return;
+  function pon() { var i = app.querySelector('.inicio'); if (!i || i.querySelector('.volver-portada')) return; var a = document.createElement('a'); a.className = 'volver-portada'; a.href = '../'; a.textContent = '\u2039 Los dos juegos'; i.insertBefore(a, i.firstChild); }
+  new MutationObserver(pon).observe(app, { childList: true }); pon();
+})();
+</script>
+</body>
+</html>

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ratas de Neón, el juego de cartas</title>
-<meta name="description" content="Prototipo jugable de un juego de cartas de duelo ambientado en Ratas de Neón. Eliges facción, Correcables, Orcos o Aether, y juegas contra la máquina por el control de tres sitios de la torre en ocho turnos, con Tony el Rata explicando cada paso. Cartas ilustradas en pixel art sobre una mesa oscura de neón rosa y azul. Juego de cartas de sitios en disputa, en español.">
+<title>Ratas de Neón: los juegos de cartas</title>
+<meta name="description" content="Los dos juegos de cartas de Ratas de Neón, para jugar contra la máquina desde el móvil: uno por el control de tres sitios de la torre y otro, Bronca, donde dos bandas se pegan hasta tumbar al jefe de la otra. Prototipos de prueba, en español.">
 <meta name="theme-color" content="#110f1c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,20 +15,78 @@
 <link rel="icon" type="image/png" href="icono-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@400;500;600;700&family=Special+Elite&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="mesa.css?v=0.28">
+<!--
+  Portada común de los juegos de cartas de Ratas de Neón.
+  Cada juego vive en su carpeta y se actualiza por separado:
+    sitios/  el primer juego (mandar en tres sitios de la torre)
+    bronca/  el segundo juego (Bronca)
+  Esta página no depende del código de ninguno de los dos: solo enlaza a sus carpetas y usa tres o cuatro de sus imágenes.
+-->
+<style>
+:root {
+  --fondo: #110f1c; --chapa: #1c192b; --linea: #3b3653; --texto: #eee8f4; --tenue: #a29ab6;
+  --rosa: #ff3d8b; --voltio: #45d2ff; --ambar: #ffb54a; --suyo: #ff9a4a;
+  --titulo: 'Anton', 'Arial Narrow', Impact, sans-serif;
+  --ui: 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+  --maquina: 'Special Elite', 'Courier New', monospace;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100%; background: var(--fondo); color: var(--texto); font-family: var(--ui); font-size: 16px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.inicio { max-width: 480px; margin: 0 auto; padding: 22px 18px 30px; display: flex; flex-direction: column; gap: 14px; }
+.ceja { font-family: var(--maquina); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ambar); margin: 0; }
+.neon { font-family: var(--titulo); font-weight: 400; font-size: 46px; color: #fff; text-shadow: 0 0 6px var(--rosa), 0 0 18px var(--rosa), 0 0 34px rgba(255,61,139,.6); letter-spacing: .03em; margin: 0; line-height: 1; }
+.entrada { font-size: 19px; line-height: 1.25; margin: 0; }
+.juego { display: flex; flex-direction: column; text-decoration: none; color: inherit; background: var(--chapa); border: 2px solid var(--linea); border-radius: 12px; overflow: hidden; }
+.juego:active { transform: translateY(1px); }
+.juego.uno { border-color: rgba(255,61,139,.55); box-shadow: 0 0 18px rgba(255,61,139,.22); }
+.juego.dos { border-color: rgba(69,210,255,.55); box-shadow: 0 0 18px rgba(69,210,255,.22); }
+.fotos { display: flex; height: 92px; position: relative; }
+.fotos i { flex: 1; background-size: cover; background-position: center 28%; border-right: 2px solid var(--fondo); }
+.fotos i:last-of-type { border-right: 0; }
+.fotos::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(17,15,28,0) 45%, rgba(28,25,43,.96) 100%); pointer-events: none; }
+.fotos .vs { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%) rotate(-6deg); z-index: 1; font-family: var(--titulo); font-size: 30px; line-height: 1; color: #fff; background: var(--rosa); padding: 2px 10px 3px; border-radius: 6px; box-shadow: 0 0 16px rgba(255,61,139,.7); }
+.jt { padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
+.jk { font-family: var(--maquina); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
+.jn { font-family: var(--titulo); font-size: 34px; line-height: .95; letter-spacing: .03em; text-transform: uppercase; }
+.uno .jn { color: var(--rosa); text-shadow: 0 0 10px rgba(255,61,139,.55); }
+.dos .jn { color: var(--voltio); text-shadow: 0 0 10px rgba(69,210,255,.55); }
+.ji { font-size: 17px; line-height: 1.22; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips em { font-style: normal; font-size: 14px; font-weight: 600; color: var(--ambar); border: 1.5px solid rgba(255,181,74,.45); border-radius: 20px; padding: 1px 10px 2px; white-space: nowrap; }
+.boton { margin-top: 4px; font-family: var(--titulo); font-size: 22px; letter-spacing: .05em; text-transform: uppercase; text-align: center; background: var(--rosa); color: #fff; border-radius: 10px; padding: 8px 10px; box-shadow: 0 0 18px rgba(255,61,139,.5); }
+.pie { font-size: 14px; color: var(--tenue); line-height: 1.3; margin: 2px 0 0; text-align: center; }
+@media (min-width: 520px) { .inicio { padding-top: 34px; } }
+</style>
 </head>
 <body>
-<div id="app">
-  <div class="inicio">
-    <p class="ceja">El juego de cartas · prototipo 0.28</p>
-    <h1 class="neon">Ratas de Neón</h1>
-    <p class="entrada">Dos facciones, tres sitios de la torre y ocho turnos para tener al otro cogido por las pelotas.</p>
-    <p class="aviso">Cargando la mesa…</p>
-  </div>
-</div>
-<script>window.RN_INVITADO = true; window.RN_APUNTA = "https://rymnrrizrjrlxvjpeeaz.supabase.co/functions/v1/ratas";</script>
-<script src="data.js?v=0.28"></script>
-<script src="engine.js?v=0.28"></script>
-<script src="ui.js?v=0.28"></script>
+<main class="inicio">
+  <p class="ceja">Dos juegos de cartas · prototipos</p>
+  <h1 class="neon">Ratas de Neón</h1>
+  <p class="entrada">Dos maneras de liarla en la Cuna de Hierro. Elige mesa.</p>
+
+  <a class="juego uno" href="sitios/">
+    <span class="fotos"><i style="background-image:url(sitios/img/s_zoco.jpg)"></i><i style="background-image:url(sitios/img/s_picadora.jpg)"></i><i style="background-image:url(sitios/img/s_bloque.jpg)"></i></span>
+    <span class="jt">
+      <span class="jk">Juego 1</span>
+      <span class="jn">Mandar en la torre</span>
+      <span class="ji">Dos facciones, tres sitios de la torre y ocho turnos para tener al otro cogido por las pelotas.</span>
+      <span class="chips"><em>Correcables, Orcos o Aether</em><em>al mejor de 3 mangas</em></span>
+      <span class="boton">Jugar</span>
+    </span>
+  </a>
+
+  <a class="juego dos" href="bronca/">
+    <span class="fotos"><i style="background-image:url(bronca/img/tony.jpg);background-position:center 18%"></i><i style="background-image:url(bronca/img/c_madre.jpg);background-position:center 18%"></i><b class="vs">VS</b></span>
+    <span class="jt">
+      <span class="jk">Juego 2</span>
+      <span class="jn">Bronca</span>
+      <span class="ji">Dos bandas, seis huecos por cabeza y un jefe al que tumbar. Aquí las cartas sí se pegan.</span>
+      <span class="chips"><em>Correcables u Orcos</em><em>unos 10 minutos</em></span>
+      <span class="boton">Jugar</span>
+    </span>
+  </a>
+
+  <p class="pie">Prototipos de prueba, contra la máquina. Mejor en el móvil y en vertical.</p>
+</main>
 </body>
 </html>
