@@ -11,8 +11,12 @@
   /* página pública: cada manga terminada se apunta, sin nombres, en la dirección RN_APUNTA */
   var APUNTA = window.RN_APUNTA || null;
   /* la versión y lo que ha cambiado en cada una, lo último arriba: se enseña desde la pantalla de inicio */
-  var VERSION = '0.19';
+  var VERSION = '0.20';
   var NOVEDADES = [
+    { v: '0.20', cuando: '27 de diciembre · 01:40', que: [
+      ['Suena', 'Efectos al bajar cartas, en los golpes, las muertes, los reventones y el Voltio, y al ganar o perder la manga.'],
+      ['Música de fondo', 'Una canción bajita mientras juegas. Sonido y música se quitan desde el inicio o desde el Menú, y el juego lo recuerda.']
+    ] },
     { v: '0.19', cuando: '27 de diciembre · 00:50', que: [
       ['Siempre hay jugada en el turno 1', 'En tu mano inicial va siempre una carta de coste 1. Se acabó empezar la manga pasando.'],
       ['El titular del turno', 'Al acabar cada turno, Tony cuenta lo más sonado en una frase y te dice cómo vas. Fuera la cuenta de Voltios, que ya la ves al empezar el turno.'],
@@ -73,6 +77,68 @@
       ['El tanteo, más a la vista', 'Arriba ves cómo van las mangas, y tu carta se queda «tapada» en su sitio hasta que entra.']
     ] }
   ];
+  /* ---------- sonido: efectos hechos con el propio navegador (sin archivos) y una canción de fondo, bajita ---------- */
+  var SON = { ctx: null, on: guardadito('ratas-de-neon-sonido') !== '0', mus: guardadito('ratas-de-neon-musica') !== '0', audio: null, ult: '' };
+  function actx() {
+    if (!SON.ctx) { var A = window.AudioContext || window.webkitAudioContext; if (!A) return null; try { SON.ctx = new A(); } catch (e) { return null; } }
+    if (SON.ctx.state === 'suspended') { try { SON.ctx.resume(); } catch (e2) {} }
+    return SON.ctx;
+  }
+  function tono(o) {
+    var c = actx(); if (!c) return; var t = c.currentTime + (o.t || 0), os = c.createOscillator(), g = c.createGain();
+    os.type = o.tipo || 'sine'; os.frequency.setValueAtTime(o.f0, t); if (o.f1) os.frequency.exponentialRampToValueAtTime(o.f1, t + o.dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
+    os.connect(g); g.connect(c.destination); os.start(t); os.stop(t + o.dur + 0.03);
+  }
+  function ruido(o) {
+    var c = actx(); if (!c) return; var t = c.currentTime + (o.t || 0), n = Math.max(1, Math.floor(c.sampleRate * o.dur)), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    var s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; f.type = o.tipo || 'lowpass'; f.Q.value = o.q || 0.7;
+    f.frequency.setValueAtTime(o.f0, t); if (o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, t + o.dur);
+    g.gain.setValueAtTime(o.vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
+    s.connect(f); f.connect(g); g.connect(c.destination); s.start(t);
+  }
+  var EFECTO = {
+    carta: function () { ruido({ dur: 0.07, vol: 0.25, f0: 3000, f1: 600 }); tono({ f0: 150, f1: 70, dur: 0.11, vol: 0.3 }); },
+    golpe: function () { tono({ f0: 190, f1: 45, dur: 0.16, vol: 0.5 }); ruido({ dur: 0.06, vol: 0.3, f0: 1800, f1: 300 }); },
+    sube: function () { tono({ tipo: 'triangle', f0: 392, dur: 0.09, vol: 0.15 }); tono({ tipo: 'triangle', f0: 587, dur: 0.15, vol: 0.15, t: 0.08 }); },
+    muerte: function () { tono({ tipo: 'sawtooth', f0: 260, f1: 48, dur: 0.42, vol: 0.18 }); ruido({ dur: 0.35, vol: 0.22, f0: 1400, f1: 120 }); },
+    reventon: function () { ruido({ dur: 0.7, vol: 0.6, f0: 2600, f1: 70 }); tono({ f0: 110, f1: 32, dur: 0.6, vol: 0.6 }); },
+    voltio: function () { tono({ tipo: 'sawtooth', f0: 1100, f1: 240, dur: 0.16, vol: 0.1 }); ruido({ tipo: 'bandpass', q: 6, dur: 0.14, vol: 0.2, f0: 3200, f1: 1200 }); },
+    sobre: function () { for (var i = 0; i < 4; i++) tono({ tipo: 'sawtooth', f0: 700 + i * 180, f1: 260, dur: 0.1, vol: 0.09, t: i * 0.07 }); ruido({ tipo: 'bandpass', q: 5, dur: 0.4, vol: 0.18, f0: 2600, f1: 900 }); },
+    sello: function () { tono({ f0: 120, f1: 60, dur: 0.14, vol: 0.4 }); ruido({ dur: 0.05, vol: 0.2, f0: 900 }); },
+    mueve: function () { ruido({ tipo: 'bandpass', q: 1.2, dur: 0.22, vol: 0.2, f0: 500, f1: 2200 }); },
+    gana: function () { [392, 494, 587, 784].forEach(function (f, i) { tono({ tipo: 'triangle', f0: f, dur: 0.22, vol: 0.17, t: i * 0.11 }); }); },
+    pierde: function () { [392, 330, 262, 196].forEach(function (f, i) { tono({ tipo: 'triangle', f0: f, dur: 0.26, vol: 0.17, t: i * 0.14 }); }); },
+    no: function () { tono({ tipo: 'square', f0: 140, f1: 110, dur: 0.12, vol: 0.07 }); }
+  };
+  function suena(k) { if (!SON.on || !k || !EFECTO[k]) return; try { EFECTO[k](); } catch (e) {} }
+  /* qué suena en cada paso de la jugada */
+  function sonidoDe(e) {
+    var c = String(e.corto || '');
+    if (e.kind === 'golpe' || e.kind === 'resumen') return 'sello';
+    if (e.kind === 'baja') return 'carta';
+    if (e.kind === 'veto') return 'no';
+    if (e.kind === 'muerte') return /^Ha reventado/.test(c) ? 'reventon' : 'muerte';
+    if (/revienta/.test(c)) return 'reventon';
+    if (/[Ss]obrevoltaje/.test(c)) return 'sobre';
+    if (/−\d+ de fuerza/.test(c)) return 'golpe';
+    if (e.kind === 'chute' || /Voltio/.test(c)) return 'voltio';
+    if (/\+\d+ de fuerza/.test(c)) return 'sube';
+    if (/se muda|manda (a|al) |se trae|devuelve/.test(c)) return 'mueve';
+    return '';
+  }
+  function musica() {
+    if (!SON.mus || document.hidden) { if (SON.audio) SON.audio.pause(); return; }
+    if (!SON.audio) { try { SON.audio = new Audio(window.RN_MUSICA || 'musica/lofi-relax.mp3'); SON.audio.loop = true; SON.audio.volume = 0.16; SON.audio.preload = 'auto'; } catch (e) { return; } }
+    if (SON.audio.paused) { var p = SON.audio.play(); if (p && p.catch) p.catch(function () {}); }
+  }
+  /* los navegadores no dejan sonar nada hasta el primer toque: ahí se arranca */
+  document.addEventListener('pointerdown', function () { if (SON.on) actx(); musica(); }, true);
+  document.addEventListener('visibilitychange', musica);
+  function vSonido() {
+    return '<button class="flaco son" data-a="son" aria-pressed="' + SON.on + '">Sonido: ' + (SON.on ? 'sí' : 'no') + '</button><button class="flaco son" data-a="mus" aria-pressed="' + SON.mus + '">Música: ' + (SON.mus ? 'sí' : 'no') + '</button>';
+  }
   function hayNovedad() { return guardadito('ratas-de-neon-visto') !== VERSION; }
   function guardadito(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
   function guardalo(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
@@ -168,6 +234,7 @@
     ['facil', 'normal', 'dificil', 'cabron'].forEach(function (k) { h += '<button class="chip" data-a="dif" data-d="' + k + '" aria-pressed="' + (st.dif === k) + '">' + DIF[k].n + '</button>'; });
     h += '<span class="dif-txt">' + DIF[st.dif].t + '</span>';
     h += '</div>';
+    h += '<p class="sonidos">' + vSonido() + '</p>';
     h += '<p class="aldia"><button class="enlace" data-a="novedades">' + (hayNovedad() ? '<b class="nuevo">Nuevo</b> ' : '') + 'Actualizado el ' + NOVEDADES[0].cuando.replace(' · ', ', a las ') + ' · ver qué ha cambiado</button></p>';
     if (APUNTA) h += '<p class="apunte">Esta versión de prueba apunta tus partidas, sin nombres, para afinar el juego.' + (mote() !== null ? ' <button class="enlace" data-a="mote">' + (mote() ? 'Tu mote: ' + esc(mote()) : 'Sin mote') + ' · cambiar</button>' : '') + '</p>';
     h += '<div class="fila-botones">' + (guardadito('ratas-de-neon-tuto') ? '<button class="gordo" data-a="empezar">Bajar a la mesa</button><button class="flaco" data-a="tutorial">Tutorial: aprende con Tony</button>'
@@ -667,7 +734,7 @@
     var tira = '', mt = st.match, tn = Math.min(G.turn, NT) - (st.play && !G.over && G.turn > 1 ? 1 : 0);
     for (var q = 1; q <= NT; q++) tira += '<i class="' + (q < tn ? 'hecho' : q === tn ? 'ahora' : '') + '">' + q + '</i>';
     return '<div class="partida' + (st.chuteando && !st.play ? ' chuteando' : '') + claseTuto() + '"><header class="cabecera"><span class="turno">Manga ' + mt.n + ' de 3 <small>(tú ' + mt.yo + ' · rival ' + mt.el + ' · ' + DIF[st.dif].n.toLowerCase() + ')</small></span>' +
-      '<button class="flaco" data-a="cronica">Crónica</button><button class="flaco" data-a="reglas">Reglas</button><button class="flaco" data-a="salir">Salir</button></header>' +
+      vSonido() + '<button class="flaco" data-a="cronica">Crónica</button><button class="flaco" data-a="reglas">Reglas</button><button class="flaco" data-a="salir">Salir</button></header>' +
       '<div class="tira" aria-label="Turno ' + tn + ' de ' + NT + '"><b>Turno ' + tn + ' de ' + NT + '</b>' + tira + '</div>' +
       '<div class="marcador-g"><span class="el' + (b >= 2 ? ' va' : '') + '">' + esc(F[R.fac].name) + ' <b>' + b + '</b></span><span class="obj">Sitios que manda cada uno.<br>Con 2 al acabar el turno ' + NT + ', te llevas la manga.</span><span class="yo' + (a >= 2 ? ' va' : '') + '"><b>' + a + '</b> Tú</span></div>' +
       vMesa() + (tg() ? vTutoCaja() : vGuia()) + vMano() + vBarra() + '</div>';
@@ -780,7 +847,7 @@
     var mt = st.match;
     if (tutoOn()) return '<h2>Tutorial</h2><p class="nota">Puedes dejarlo cuando quieras y repetirlo luego desde el inicio.</p><div class="tmenu"><button class="gordo" data-a="cerrar">Seguir con el tutorial</button><button class="flaco" data-a="salir">Salir del tutorial</button></div>';
     return '<h2>Menú</h2><p class="nota">Manga ' + mt.n + ' de 3 · tú ' + mt.yo + ' · rival ' + mt.el + ' · nivel ' + DIF[st.dif].n.toLowerCase() + '</p>' +
-      '<div class="tmenu"><button class="flaco" data-a="tony">Qué dice Tony</button><button class="flaco" data-a="cronica">Crónica de la manga</button><button class="flaco" data-a="reglas">Todas las reglas</button><button class="flaco" data-a="salir">Salir al inicio</button></div>';
+      '<div class="tmenu"><button class="flaco" data-a="tony">Qué dice Tony</button><button class="flaco" data-a="cronica">Crónica de la manga</button><button class="flaco" data-a="reglas">Todas las reglas</button>' + vSonido() + '<button class="flaco" data-a="salir">Salir al inicio</button></div>';
   }
   function vMote() {
     return '<h2>¿Cómo te llaman?</h2><p class="regla-p">Esta versión de prueba apunta tus partidas, sin nombres, para afinar el juego. Si quieres, pon un mote para saber de quién es cada una; si no, déjalo en blanco. Solo te lo pregunto esta vez.</p>' +
@@ -852,6 +919,7 @@
     app.innerHTML = fix((st.screen === 'inicio' ? vInicio() : vPartida()) + (st.screen === 'inicio' || tel() ? '' : vFoco()) + vModal());
     zonas.forEach(function (z) { var e = app.querySelector(z); if (!e || !antes[z] || (z === '.velo' && modal !== render.modal)) return; e.scrollLeft = antes[z][0]; e.scrollTop = antes[z][1]; });
     render.modal = modal;
+    var plS = st.play; if (plS && plS.evs[plS.i]) { var kS = (st.G ? st.G.turn : 0) + ':' + plS.i + ':' + plS.evs.length; if (kS !== SON.ult) { SON.ult = kS; suena(sonidoDe(plS.evs[plS.i])); } } else SON.ult = '';
     guia();
     /* en pantallas estrechas, si la mesa no cabe entera se quita lo accesorio, por pasos */
     var pa = app.querySelector('.partida'), ms = app.querySelector('.mesa');
@@ -896,7 +964,7 @@
     if (!why && cost > left()) why = 'No te llega el Voltio: ahí cuesta ' + cost + ' y te quedan ' + left() + '.';
     if (why) { st.msg = why; st.ficha = null; st.sel = null; return; }
     st.pend.push({ uid: c.uid, site: i, cost: cost }); st.sel = null; st.ficha = null;
-    st.msg = 'Hecho. Baja otra si te llega el Voltio, o dale a Jugar. Si te arrepientes, tócala en la mesa.';
+    st.msg = 'Hecho. Baja otra si te llega el Voltio, o dale a Jugar. Si te arrepientes, tócala en la mesa.'; suena('carta');
     if (ELIGE[c.key] && candElige(c.key, i, st.pend[st.pend.length - 1]).length > 1) st.ficha = { t: 'elige', uid: c.uid };
     if (c.key === 'apoderado') {
       var cs = candVenta(st.pend[st.pend.length - 1]);
@@ -919,6 +987,7 @@
     var G = st.G, mt = st.match; if (!G.over || G.contada) return;
     G.contada = true;
     if (G.result.winner === 0) mt.yo++; else if (G.result.winner === 1) mt.el++;
+    if (!st.tuto || G.result.winner === 0) setTimeout(function () { suena(G.result.winner === 0 ? 'gana' : G.result.winner === 1 ? 'pierde' : 'sello'); }, 380);
     cierraDiario();
     mt.fin = mt.yo >= 2 || mt.el >= 2 || mt.n >= 3 || !!st.tuto;
   }
@@ -1009,7 +1078,9 @@
       return; }
     if (a === 'sigue') { paso(); return; }
     if (a === 'largo') { ev.stopPropagation(); st.detalle = !st.detalle; render(); return; }
-    if (a === 'fac') { st.fac = el.dataset.f; st.riv = st.fac === 'C' ? 'O' : 'C'; }
+    if (a === 'son') { SON.on = !SON.on; guardalo('ratas-de-neon-sonido', SON.on ? '1' : '0'); if (SON.on) suena('carta'); }
+    else if (a === 'mus') { SON.mus = !SON.mus; guardalo('ratas-de-neon-musica', SON.mus ? '1' : '0'); musica(); }
+    else if (a === 'fac') { st.fac = el.dataset.f; st.riv = st.fac === 'C' ? 'O' : 'C'; }
     else if (a === 'dif') st.dif = el.dataset.d;
     else if (a === 'riv') st.riv = el.dataset.f;
     else if ((a === 'empezar' || a === 'otra') && APUNTA && mote() === null) { st.modal = 'mote'; st.trasMote = true; }
@@ -1048,7 +1119,7 @@
       var box = el.closest('.sitio'), i = +box.dataset.i;
       if (st.sel) colocar(i);
       else if (a === 'mini' && el.dataset.pend) { st.pend = st.pend.filter(function (p) { return p.uid !== +el.dataset.uid; }); st.msg = 'De vuelta a la mano.'; st.ficha = null; while (left() < 0 && st.pend.length) st.pend.pop(); }
-      else if (a === 'mini' && st.chuteando && el.closest('.fila.mia')) { st.chute = +el.dataset.uid; st.chuteando = false; st.ficha = null; st.msg = 'Chute para ' + C[el.dataset.key].name + ': +1 de fuerza al jugar el turno. Si te arrepientes, dale otra vez al botón del chute.'; }
+      else if (a === 'mini' && st.chuteando && el.closest('.fila.mia')) { suena('voltio'); st.chute = +el.dataset.uid; st.chuteando = false; st.ficha = null; st.msg = 'Chute para ' + C[el.dataset.key].name + ': +1 de fuerza al jugar el turno. Si te arrepientes, dale otra vez al botón del chute.'; }
       else if (a === 'mini') { st.zoom = el.dataset.key; st.zoomO = el.closest('.fila.suya') ? 1 : 0; st.modal = 'carta'; }
       else st.ficha = (st.ficha && st.ficha.t === 'site' && st.ficha.i === i) ? null : { t: 'site', key: st.G.sites[i].key, i: i };
     }
@@ -1060,7 +1131,7 @@
       else if (left() < D.TUNE.chute) st.msg = 'No te llega: el chute son ' + D.TUNE.chute + ' Voltios y te quedan ' + left() + '.';
       else { st.chuteando = true; st.msg = 'Toca una carta tuya de la mesa: ' + D.TUNE.chute + ' Voltios y se lleva +1 de fuerza. Uno por turno.'; }
     }
-    else if (a === 'sobre') { st.sobre = !st.sobre; if (left() < 0 && st.chute) st.chute = null; while (left() < 0 && st.pend.length) st.pend.pop(); st.msg = !st.sobre ? '' : st.G.turn >= NT ? 'Sobrevoltaje puesto: +2 Voltios ahora. Ojo, es el último turno: lo paga con −3 de fuerza tu carta más fuerte de las que bajes.' : 'Sobrevoltaje puesto: +2 Voltios ahora. El turno siguiente: −2 Voltios.'; st.ficha = null; }
+    else if (a === 'sobre') { st.sobre = !st.sobre; if (st.sobre) suena('sobre'); if (left() < 0 && st.chute) st.chute = null; while (left() < 0 && st.pend.length) st.pend.pop(); st.msg = !st.sobre ? '' : st.G.turn >= NT ? 'Sobrevoltaje puesto: +2 Voltios ahora. Ojo, es el último turno: lo paga con −3 de fuerza tu carta más fuerte de las que bajes.' : 'Sobrevoltaje puesto: +2 Voltios ahora. El turno siguiente: −2 Voltios.'; st.ficha = null; }
     else if (a === 'destapar') {
       if (!st.pend.length && !st.chute) { st.sel = null; st.ficha = null; st.chuteando = false; st.modal = 'pasar'; }
       else { destapar(); return; }

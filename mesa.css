@@ -642,3 +642,7 @@ em.neg, em.pos, em.volt { font-style: normal; font-weight: 800; white-space: now
 /* el parte del barrio, al acabar la manga */
 .parte { margin: 0 0 10px; padding: 8px 10px; background: var(--papel); color: var(--tinta); border-left: 6px solid var(--ambar); font: 400 21px/1.06 var(--titulo); text-transform: uppercase; }
 .parte span { display: block; margin-bottom: 3px; font: 700 11px/1 var(--ui); letter-spacing: .12em; color: #6a6276; }
+
+/* botones de sonido y música */
+.sonidos { display: flex; gap: 8px; justify-content: center; margin: 10px 0 0; } .flaco.son[aria-pressed="false"] { opacity: .55; }
+.cabecera .flaco.son { font-size: 12px; }
