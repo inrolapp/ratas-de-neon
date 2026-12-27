@@ -11,8 +11,11 @@
   /* página pública: cada manga terminada se apunta, sin nombres, en la dirección RN_APUNTA */
   var APUNTA = window.RN_APUNTA || null;
   /* la versión y lo que ha cambiado en cada una, lo último arriba: se enseña desde la pantalla de inicio */
-  var VERSION = '0.21';
+  var VERSION = '0.22';
   var NOVEDADES = [
+    { v: '0.22', cuando: '27 de diciembre · 02:02', que: [
+      ['El final de la manga, de un vistazo', 'Quién se la lleva en grande, el marcador de mangas, los tres sitios como en la mesa y el titular del barrio.']
+    ] },
     { v: '0.21', cuando: '27 de diciembre · 01:55', que: [
       ['La lupa se lee entera', 'Con «Más detalles» puesto, si la explicación no cabe se arrastra con el dedo, y el botón «Menos» se queda siempre a la vista.']
     ] },
@@ -782,28 +785,28 @@
     });
     return h + '</ul>';
   }
+  /* fin de manga: de un vistazo. Quién se la lleva, cómo van las mangas, los tres sitios como en la mesa y el titular */
   function vFinal() {
     if (st.tuto) return vFinTuto();
-    var G = st.G, r = G.result, mt = st.match, h;
-    if (!mt.fin) {
-      h = '<p class="parte"><span>El parte del barrio</span>' + esc(titularManga()) + '</p><h2>Manga ' + mt.n + ': ' + (r.winner === 0 ? 'para ti' : r.winner === 1 ? 'para ' + esc(rv().los) : 'para nadie') + '</h2><p class="veredicto">' +
-        (r.winner === 0 ? 'Esta es tuya. No cantes victoria, que quedan mangas y aquí se muere uno muy rápido.' : r.winner === 1 ? 'Esta se la llevan ' + rv().los + '. Sécate la sangre, que hay otra.' : 'Tablas. Nadie cobra y se sigue jugando.') +
-        '</p><p class="mangas">Mangas: tú ' + mt.yo + ' · ' + esc(rv().corto.toLowerCase() === 'rival' ? 'rival' : rv().corto) + ' ' + mt.el + '. Gana la partida quien se lleve dos.</p>';
-    } else {
-      var gano = mt.yo > mt.el, pierdo = mt.el > mt.yo;
-      h = '<p class="parte"><span>El parte del barrio</span>' + esc(titularManga()) + '</p><h2>' + (gano ? 'La partida es tuya' : pierdo ? 'La partida es de ' + esc(rv().los) : 'Partida en tablas') + '</h2><p class="veredicto">' +
-        (gano ? 'Has ganado. No te emociones: aquí ganar es que hoy le toca palmar a otro.' : pierdo ? 'Has perdido. La Cepa agradece tu generosa aportación. Que aproveche.' : 'Empate. Nadie cobra y todos deben. Un martes cualquiera en la Cuna.') +
-        '</p><p class="mangas">Mangas: tú ' + mt.yo + ' · ' + esc(rv().corto.toLowerCase() === 'rival' ? 'rival' : rv().corto) + ' ' + mt.el + '.</p>';
-    }
-    if (!INV) h += '<p class="diario">' + (st.guardado === 'ok' ? 'Manga apuntada en el diario.' : st.guardado === 'guardando' ? 'Apuntando la manga en el diario…' : st.guardado ? 'La manga no se ha podido apuntar en el diario (' + esc(st.guardado) + ').' : 'Esta manga no se apunta en el diario: empezó antes de que existiera.') + '</p>';
-    if (r.byMargin) h += '<p>Empate a sitios: se ha decidido por la ventaja sumada entre los tres.</p>';
-    h += '<div class="recuento">';
+    var G = st.G, r = G.result, mt = st.match, R = rv(), fin = mt.fin;
+    var gano = fin ? mt.yo > mt.el : r.winner === 0, pierdo = fin ? mt.el > mt.yo : r.winner === 1;
+    var tit = fin ? (gano ? 'Partida ganada' : pierdo ? 'Partida perdida' : 'Partida en tablas') : (gano ? 'Manga ganada' : pierdo ? 'Manga perdida' : 'Manga en tablas');
+    var pulla = fin ? (gano ? 'Hoy le toca palmar a otro.' : pierdo ? 'La Cepa agradece tu generosa aportación.' : 'Nadie cobra y todos deben.')
+      : (gano ? 'No cantes victoria, que queda partida.' : pierdo ? 'Sécate la sangre, que hay otra.' : 'Nadie cobra. Se sigue jugando.');
+    var h = '<div class="fin ' + (gano ? 'gano' : pierdo ? 'pierdo' : '') + '"><span class="fin-n">' + (fin ? 'Fin de la partida' : 'Manga ' + mt.n) + '</span><h2>' + tit + '</h2><p class="fin-pulla">' + pulla + '</p>' +
+      '<div class="fin-marc" role="img" aria-label="Mangas: tú ' + mt.yo + ', ' + esc(R.corto) + ' ' + mt.el + '"><span class="yo">Tú</span><b class="yo">' + mt.yo + '</b><i>·</i><b class="el">' + mt.el + '</b><span class="el">' + esc(R.corto) + '</span></div>' +
+      '<p class="fin-meta">' + (fin ? 'Mangas ganadas' : mt.yo === 1 && mt.el === 1 ? 'La siguiente manga decide' : 'Mangas ganadas · la partida es a 2') + '</p><div class="fin-sitios">';
     G.sites.forEach(function (s, i) {
       var a = RN.sitePow(G, i, 0), b = RN.sitePow(G, i, 1), w = r.per[i];
-      h += '<span>' + esc(SI[s.key].name) + '</span><span class="' + (w === 0 ? 'gana' : '') + '">tú ' + a + '</span><span class="' + (w === 1 ? 'gana' : '') + '">' + esc(rv().corto === 'Rival' ? 'rival' : rv().corto) + ' ' + b + '</span>';
+      h += '<div class="fs ' + (w === 0 ? 'mio' : w === 1 ? 'suyo' : 'nadie') + '" style="background-image:url(img/s_' + s.key + '.jpg)"><span class="fs-q">' + (w === 0 ? 'Tuyo' : w === 1 ? esc(R.corto) : 'De nadie') + '</span>' +
+        '<span class="fs-n"><b class="yo">' + a + '</b><b class="el">' + b + '</b></span><span class="fs-s">' + esc(SI[s.key].name) + '</span></div>';
     });
-    h += '</div><p>Muertos en la partida: ' + G.deaths + '.</p>';
-    return h + '<div class="fila-botones">' + (st.match.fin ? '<button class="gordo" data-a="otra">Otra partida</button>' : '<button class="gordo" data-a="manga">Siguiente manga</button>') + '<button class="flaco" data-a="cronica">Leer la crónica</button><button class="flaco" data-a="salir">Cambiar de facción</button></div>';
+    h += '</div>' + (r.byMargin ? '<p class="fin-meta">Empate a sitios: decide quién suma más ventaja de fuerza.</p>' : '') +
+      '<p class="parte"><span>El parte del barrio</span>' + esc(titularManga()) + '</p>' +
+      '<button class="gordo fin-b" data-a="' + (fin ? 'otra' : 'manga') + '">' + (fin ? 'Otra partida' : 'Siguiente manga') + '</button>' +
+      '<div class="fin-mas"><button class="enlace" data-a="cronica">Leer la crónica</button><button class="enlace" data-a="salir">Cambiar de facción</button></div>';
+    if (!INV) h += '<p class="diario">' + (st.guardado === 'ok' ? 'Apuntada en tu diario.' : st.guardado === 'guardando' ? 'Apuntándola en tu diario…' : st.guardado ? 'No se ha podido apuntar en tu diario (' + esc(st.guardado) + ').' : 'No va al diario: empezó antes de que existiera.') + '</p>';
+    return h + '</div>';
   }
   /* lo que hace una carta o un sitio, bien a la vista: el «cuándo» en una etiqueta y los números resaltados */
   function reglaHtml(t) {
