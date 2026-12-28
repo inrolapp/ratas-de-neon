@@ -1,7 +1,7 @@
 /* Ratas de Neón: Bronca. Prototipo 0.1: la pantalla (pensada para el teléfono). */
 (function () {
   var D = window.BRONCA_DATOS, B = window.BRONCA, C = D.CARTAS, AJ = D.AJUSTE, FACS = D.FACS;
-  var VERSION = '0.44', LLAVE = 'ratas-bronca-partida';
+  var VERSION = '0.45', LLAVE = 'ratas-bronca-partida';
   var app = document.getElementById('app');
   var NIVELES = { facil: { nom: 'Fácil', que: 'La máquina juega a lo loco', ia: 'facil' }, normal: { nom: 'Normal', que: 'Piensa antes de colocar', ia: 'normal' }, cabron: { nom: 'Cabrón', que: 'Y además con ventaja', ia: 'normal', cartas: 1, vida: 4 } };
 
@@ -107,10 +107,30 @@
     if (e.k === 'efecto') return /−\d+ de vida/.test(e.txt) ? 'golpe' : /Voltio/.test(e.txt) ? 'voltio' : /\+\d/.test(e.txt) ? 'sube' : '';
     return '';
   }
+  /* la música: una pista para el inicio y los mapas, y otra para la bronca según contra quién sea. Se cambia fundiendo donde el aparato deja tocar el volumen (en iPhone no deja: ahí se corta y entra la otra) */
+  var PISTAS = { inicio: 'lofi-relax', C: 'pelea-correcables', O: 'pelea-orcos', A: 'pelea-aether' }, VOLM = 0.16;
+  SON.aud = {}; SON.cual = null; SON.funde = (function () { try { var t = new Audio(); t.volume = 0.5; return t.volume === 0.5; } catch (e) { return false; } })();
+  function pistaAhora() { return st.pant === 'mesa' && S && S.P && S.P[1] && PISTAS[S.P[1].fac] ? S.P[1].fac : 'inicio'; }
+  function fundeMus() {
+    clearInterval(SON.tf); var k;
+    if (!SON.funde) { for (k in SON.aud) if (k !== SON.cual) SON.aud[k].pause(); return; }
+    SON.tf = setInterval(function () {
+      var hecho = true;
+      for (var z in SON.aud) { var A = SON.aud[z], d = z === SON.cual ? VOLM : 0, v = A.volume;
+        if (Math.abs(v - d) <= 0.013) { A.volume = d; if (!d && !A.paused) A.pause(); } else { A.volume = v + (d > v ? 0.012 : -0.012); hecho = false; } }
+      if (hecho) clearInterval(SON.tf);
+    }, 60);
+  }
   function musica() {
-    if (!SON.mus || document.hidden) { if (SON.audio) SON.audio.pause(); return; }
-    if (!SON.audio) { try { SON.audio = new Audio('musica/lofi-relax.mp3'); SON.audio.loop = true; SON.audio.volume = 0.16; SON.audio.preload = 'auto'; } catch (e) { return; } }
-    if (SON.audio.paused) { var p = SON.audio.play(); if (p && p.catch) p.catch(function () {}); }
+    var k, A;
+    if (!SON.mus || document.hidden) { clearInterval(SON.tf); for (k in SON.aud) SON.aud[k].pause(); return; }
+    var q = pistaAhora();
+    if (!SON.aud[q]) { try { A = new Audio('musica/' + PISTAS[q] + '.mp3'); A.loop = true; A.volume = SON.cual && SON.funde ? 0 : VOLM; A.preload = 'auto'; SON.aud[q] = A; } catch (e) { return; } }
+    A = SON.aud[q];
+    var cambia = SON.cual !== q, parada = A.paused;
+    if (cambia) { if (q !== 'inicio' && SON.cual) { try { A.currentTime = 0; } catch (e2) {} } SON.cual = q; }
+    if (parada) { var p = A.play(); if (p && p.catch) p.catch(function () {}); }
+    if (cambia || parada) fundeMus();
   }
   document.addEventListener('pointerdown', function () { if (SON.on) actx(); musica(); }, true);
   document.addEventListener('visibilitychange', musica);
@@ -1231,7 +1251,7 @@
     man = app.querySelector('.mano'); if (man) { man.scrollLeft = sx; man.addEventListener('scroll', masCartas, { passive: true }); masCartas(); } ini = app.querySelector('.inicio'); if (ini) ini.scrollTop = sy;
     st.flash = null;
     marcaTuto();
-    dibujaLineas();
+    dibujaLineas(); musica();
     if (st.cine && !st.modal && st.pant === 'mesa') { var pe = st.cine.evs[st.cine.i]; if (pe !== ultPaso) { ultPaso = pe; animaPaso(pe); } } else ultPaso = null;
   }
 

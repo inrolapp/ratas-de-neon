@@ -4,93 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ratas de Neón: Bronca, el juego de cartas</title>
-<meta name="description" content="Bronca, el juego de cartas de Ratas de Neón: dos bandas se pegan hasta tumbar al jefe de la otra. Con modo historia y cartas por ganar. Contra la máquina, desde el móvil. Prototipo de prueba, en español.">
+<meta name="description" content="Bronca, el juego de cartas de Ratas de Neón: dos bandas se pegan hasta tumbar al jefe de la otra. Con modo historia, la torre y cartas por ganar. Contra la máquina, desde el móvil. Prototipo de prueba, en español.">
 <meta name="theme-color" content="#110f1c">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Ratas de Neón">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="icon" type="image/png" href="icono-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@400;500;600;700&family=Special+Elite&display=swap" rel="stylesheet">
 <!--
-  Portada de los juegos de cartas de Ratas de Neón. El principal es Bronca; el primero queda abajo, en pequeño, como juego de pruebas.
-  Cada juego vive en su carpeta y se actualiza por separado:
-    sitios/  el primer juego (mandar en tres sitios de la torre)
-    bronca/  el segundo juego (Bronca)
-  Esta página no depende del código de ninguno de los dos: solo enlaza a sus carpetas y usa tres o cuatro de sus imágenes.
+  Esta dirección abre Bronca directamente (pedido el 28-12-2026: fuera la portada con los dos juegos).
+    bronca/  el juego (Bronca)
+    sitios/  el primer juego. Sigue ahí, sin enlace desde ningún sitio, por si más adelante se usa para algo.
+  La portada antigua está en el historial de git (commit 3e24f98 y anteriores).
 -->
-<style>
-:root {
-  --fondo: #110f1c; --chapa: #1c192b; --linea: #3b3653; --texto: #eee8f4; --tenue: #a29ab6;
-  --rosa: #ff3d8b; --voltio: #45d2ff; --ambar: #ffb54a; --suyo: #ff9a4a;
-  --titulo: 'Anton', 'Arial Narrow', Impact, sans-serif;
-  --ui: 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', sans-serif;
-  --maquina: 'Special Elite', 'Courier New', monospace;
-}
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; min-height: 100%; background: var(--fondo); color: var(--texto); font-family: var(--ui); font-size: 16px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-.inicio { max-width: 480px; margin: 0 auto; padding: 22px 18px 30px; display: flex; flex-direction: column; gap: 14px; }
-.ceja { font-family: var(--maquina); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ambar); margin: 0; }
-.neon { font-family: var(--titulo); font-weight: 400; font-size: 46px; color: #fff; text-shadow: 0 0 6px var(--rosa), 0 0 18px var(--rosa), 0 0 34px rgba(255,61,139,.6); letter-spacing: .03em; margin: 0; line-height: 1; }
-.entrada { font-size: 19px; line-height: 1.25; margin: 0; }
-.juego { display: flex; flex-direction: column; text-decoration: none; color: inherit; background: var(--chapa); border: 2px solid var(--linea); border-radius: 12px; overflow: hidden; }
-.juego:active { transform: translateY(1px); }
-.juego.uno { border-color: rgba(255,61,139,.55); box-shadow: 0 0 18px rgba(255,61,139,.22); }
-.juego.dos { border-color: rgba(69,210,255,.55); box-shadow: 0 0 18px rgba(69,210,255,.22); }
-.fotos { display: flex; height: 92px; position: relative; }
-.fotos i { flex: 1; background-size: cover; background-position: center 28%; border-right: 2px solid var(--fondo); }
-.fotos i:last-of-type { border-right: 0; }
-.fotos::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(17,15,28,0) 45%, rgba(28,25,43,.96) 100%); pointer-events: none; }
-.fotos .vs { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%) rotate(-6deg); z-index: 1; font-family: var(--titulo); font-size: 30px; line-height: 1; color: #fff; background: var(--rosa); padding: 2px 10px 3px; border-radius: 6px; box-shadow: 0 0 16px rgba(255,61,139,.7); }
-.jt { padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
-.jk { font-family: var(--maquina); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
-.jn { font-family: var(--titulo); font-size: 34px; line-height: .95; letter-spacing: .03em; text-transform: uppercase; }
-.uno .jn { color: var(--rosa); text-shadow: 0 0 10px rgba(255,61,139,.55); }
-.dos .jn { color: var(--voltio); text-shadow: 0 0 10px rgba(69,210,255,.55); }
-.ji { font-size: 17px; line-height: 1.22; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chips em { font-style: normal; font-size: 14px; font-weight: 600; color: var(--ambar); border: 1.5px solid rgba(255,181,74,.45); border-radius: 20px; padding: 1px 10px 2px; white-space: nowrap; }
-.boton { margin-top: 4px; font-family: var(--titulo); font-size: 22px; letter-spacing: .05em; text-transform: uppercase; text-align: center; background: var(--rosa); color: #fff; border-radius: 10px; padding: 8px 10px; box-shadow: 0 0 18px rgba(255,61,139,.5); }
-.dos .fotos { height: 210px; }
-.dos .boton { font-size: 28px; padding: 11px 10px; }
-.rot { font-family: var(--maquina); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); margin: 10px 0 -6px; }
-.mini { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--tenue); background: transparent; border: 1.5px solid var(--linea); border-radius: 10px; padding: 7px 12px 7px 7px; }
-.mini i { flex: none; width: 46px; height: 46px; border-radius: 7px; background-size: cover; background-position: center; opacity: .8; }
-.mini span { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
-.mini b { font-size: 16px; font-weight: 600; color: var(--texto); }
-.mini small { font-size: 13.5px; }
-.mini em { font-style: normal; font-size: 22px; }
-.pie { font-size: 14px; color: var(--tenue); line-height: 1.3; margin: 2px 0 0; text-align: center; }
-@media (min-width: 520px) { .inicio { padding-top: 34px; } }
-</style>
+<meta http-equiv="refresh" content="0; url=bronca/">
+<script>location.replace('bronca/' + location.search + location.hash);</script>
+<style>html, body { margin: 0; height: 100%; background: #110f1c; color: #e9e6f2; font: 18px/1.4 system-ui, sans-serif; } a { color: #45d2ff; } p { padding: 24px; }</style>
 </head>
 <body>
-<main class="inicio">
-  <p class="ceja">Juego de cartas · prototipo</p>
-  <h1 class="neon">Ratas de Neón</h1>
-  <p class="entrada">A la banda de Tony le han mangado el bidón. Alguien va a cobrar.</p>
-
-  <a class="juego dos" href="bronca/">
-    <span class="fotos"><i style="background-image:url(bronca/img/tony.jpg);background-position:center 18%"></i><i style="background-image:url(bronca/img/h_c1_3.jpg);background-position:center 8%"></i><b class="vs">VS</b></span>
-    <span class="jt">
-      <span class="jn">Bronca</span>
-      <span class="ji">Dos bandas, seis huecos por cabeza y un jefe al que tumbar. Aquí las cartas sí se pegan.</span>
-      <span class="chips"><em>Modo historia</em><em>Cartas por ganar</em><em>10 a 15 minutos</em></span>
-      <span class="boton">Jugar</span>
-    </span>
-  </a>
-
-  <p class="rot">De pruebas</p>
-  <a class="mini" href="sitios/">
-    <i style="background-image:url(sitios/img/s_zoco.jpg)"></i>
-    <span><b>Mandar en la torre</b><small>El primer juego: tres sitios y ocho turnos. Unos 30 minutos.</small></span>
-    <em>›</em>
-  </a>
-
-  <p class="pie">Prototipo, contra la máquina. Mejor en el móvil y en vertical.</p>
-</main>
+<p><a href="bronca/">Entrar en Ratas de Neón: Bronca</a></p>
 </body>
 </html>
