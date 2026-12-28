@@ -36,6 +36,7 @@ button { font: 600 16px 'Barlow Condensed', sans-serif; color: var(--texto); bac
 <p class="ceja">Ratas de Neón · el juego de cartas</p>
 <h1>Cómo le va a la gente</h1>
 <p class="nota" id="estado">Mirando el diario…</p>
+<div id="bronca"></div>
 <div id="cuerpo"></div>
 <button id="otra" hidden>Volver a mirar</button>
 </main>
@@ -53,6 +54,29 @@ button { font: 600 16px 'Barlow Condensed', sans-serif; color: var(--texto); bac
     cab.forEach(function (c) { var th = el("th", c[0]); if (c[1]) th.className = "n"; tr.appendChild(th); }); t.appendChild(tr);
     filas.forEach(function (f) { var r = el("tr"); f.forEach(function (v, i) { var obj = v && typeof v === "object"; var td = el("td", obj ? v.t : v); var cl = (cab[i][1] ? "n " : "") + (obj && v.c ? v.c : ""); if (cl.trim()) td.className = cl.trim(); r.appendChild(td); }); t.appendChild(r); });
     caja.appendChild(t); return caja;
+  }
+  var NB = { tutorial: "Tutorial", c1: "Historia 1 · El Chungo", c2: "Historia 2 · El Perista", c3: "Historia 3 · El Barreras", c4: "Historia 4 · La Prima", c5: "Historia 5 · La Madre", facil: "Suelta, fácil", normal: "Suelta, normal", cabron: "Suelta, cabrón" };
+  function pintaBronca(r) {
+    var b = document.getElementById("bronca"); b.textContent = ""; b.appendChild(el("h2", "Bronca"));
+    if (!r.broncas) { b.appendChild(el("p", "Todavía no se ha apuntado ninguna bronca. En cuanto alguien acabe una, sale aquí.")); return; }
+    var c = el("div", null, "cifras");
+    [[r.broncas, "broncas jugadas"], [r.jugadores, "jugadores distintos"], [r.hoy, "broncas en las últimas 24 horas"]].forEach(function (x) { var d = el("div", null, "cifra"); d.appendChild(el("b", x[0])); d.appendChild(el("span", x[1])); c.appendChild(d); });
+    b.appendChild(c);
+    var orden = Object.keys(NB), pn = (r.por_nivel || []).slice().sort(function (x, y) { return orden.indexOf(x.nivel) - orden.indexOf(y.nivel); });
+    b.appendChild(tabla([["Dónde"], ["Broncas", 1], ["Gana la gente", 1], ["Pierde", 1], ["Reinicia", 1], ["Rondas", 1]],
+      pn.map(function (x) { return [NB[x.nivel] || x.nivel || "—", x.broncas, x.gana_jugador + " (" + pct(x.gana_jugador, x.broncas) + ")", x.gana_maquina, x.reiniciadas, x.rondas === null ? "—" : x.rondas]; })));
+    b.appendChild(el("p", "«Reinicia» son las que se dejan a medias con el botón de reiniciar: casi siempre, porque iban perdidas.", "peq"));
+    b.appendChild(el("h2", "Quién juega a Bronca"));
+    b.appendChild(tabla([["Mote"], ["Broncas", 1], ["Ganadas", 1], ["Reiniciadas", 1], ["Última vez", 1]],
+      (r.por_jugador || []).map(function (x) { return [x.mote, x.broncas, x.gana_jugador + " (" + pct(x.gana_jugador, x.broncas) + ")", x.reiniciadas, fecha(x.ultima)]; })));
+    b.appendChild(el("h2", "Últimas broncas"));
+    b.appendChild(tabla([["Cuándo"], ["Quién"], ["Bronca"], ["Resultado"]],
+      (r.ultimas || []).map(function (x) {
+        var v = " · ronda " + x.rondas + " · vida " + Math.max(0, x.vida_yo) + "–" + Math.max(0, x.vida_rival);
+        var res = x.gana === "yo" ? { t: "Ganó" + v, c: "gana" } : x.gana === "rival" ? { t: "Perdió" + v, c: "pierde" } : { t: (x.gana === "reiniciada" ? "Reinició" : "Empate") + v, c: "tablas" };
+        return [fecha(x.creada), x.mote, (NB[x.nivel] || x.nivel || "—") + (/^c[0-9]$/.test(x.nivel) ? "" : " · " + (FAC[x.faccion] || "—") + " contra " + (FAC[x.rival] || "—")), res];
+      })));
+    b.appendChild(el("h2", "El primer juego: Mandar en la torre"));
   }
   function pinta(r) {
     cuerpo.textContent = "";
@@ -89,6 +113,7 @@ button { font: 600 16px 'Barlow Condensed', sans-serif; color: var(--texto); bac
   }
   function mira() {
     estado.textContent = "Mirando el diario…"; otra.hidden = true;
+    fetch(URL_DIARIO + "?juego=bronca", { cache: "no-store" }).then(function (x) { return x.json(); }).then(function (j) { if (j && j.ok) pintaBronca(j.resumen || {}); }).catch(function () {});
     fetch(URL_DIARIO, { cache: "no-store" }).then(function (x) { return x.json(); }).then(function (j) {
       if (!j || !j.ok) throw new Error("respuesta rara");
       estado.textContent = "Mirado el " + fecha(new Date().toISOString()) + ". Solo cuenta la página pública del juego, no tus partidas en Claude.";

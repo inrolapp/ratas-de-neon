@@ -408,3 +408,7 @@ button.raya.toca b { color: var(--mio); }
 .finronda .rapb { background: transparent; border-color: #7a4a2a; color: #5a3320; padding: 4px 10px; font-size: 16px; line-height: 1.1; }
 .finronda .rapb.on { background: #0f6f96; border-color: #0f6f96; color: #fff; }
 .hoja .rapb.on { border-color: var(--voltio); color: var(--voltio); }
+
+/* aviso de que se apuntan las partidas (solo página pública) y ventana del mote */
+.enlace { background: none; border: 0; padding: 4px 0; color: var(--voltio); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.motec { width: 100%; box-sizing: border-box; background: var(--fondo, #110f1c); color: var(--texto); border: 1.5px solid var(--linea); border-radius: 8px; padding: 12px; font: 600 18px var(--ui); }

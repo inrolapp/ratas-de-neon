@@ -1,7 +1,7 @@
 /* Ratas de Neón: Bronca. Prototipo 0.1: la pantalla (pensada para el teléfono). */
 (function () {
   var D = window.BRONCA_DATOS, B = window.BRONCA, C = D.CARTAS, AJ = D.AJUSTE, FACS = D.FACS;
-  var VERSION = '0.37', LLAVE = 'ratas-bronca-partida';
+  var VERSION = '0.38', LLAVE = 'ratas-bronca-partida';
   var app = document.getElementById('app');
   var NIVELES = { facil: { nom: 'Fácil', que: 'La máquina juega a lo loco', ia: 'facil' }, normal: { nom: 'Normal', que: 'Piensa antes de colocar', ia: 'normal' }, cabron: { nom: 'Cabrón', que: 'Y además con ventaja', ia: 'normal', cartas: 1, vida: 4 } };
 
@@ -290,9 +290,30 @@
   function cierraPartida() {
     if (st.guardado) return; st.guardado = 'guardando'; cierraHist(); cierraSuelta(); apuntaPartida();
   }
+  /* página pública: cada bronca terminada o reiniciada se apunta en la dirección BRONCA_APUNTA, solo si ya se ha visto el aviso del inicio.
+     El mote y el identificador al azar son los mismos del primer juego (comparten página). */
+  var APUNTA = window.BRONCA_APUNTA || null;
+  function mote() { return guardadito('ratas-de-neon-mote') || ''; }
+  function quien() { var q = guardadito('ratas-de-neon-quien'); if (!q) { q = 'j' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); guardalo('ratas-de-neon-quien', q); } return q; }
+  function envia(d) {
+    if (!APUNTA || guardadito('ratas-bronca-aviso') !== '1') return;
+    try {
+      var col = st.hist ? pH().mazo : st.esTuto ? [] : pF(st.fac).col;
+      var m = { juego: 'bronca', jugador: quien(), mote: mote(), version: VERSION, nivel: st.esTuto ? 'tutorial' : st.hist ? HL().id : st.nivel, yo: d.yo, rival: S.P[1].fac, gana: d.gana, rondas: d.rondas, vidaYo: d.vidaYo, vidaRival: d.vidaRival, muertes: d.muertes, rapida: !!st.rapida, mazo: col.join(' '), cronica: d.cronica.slice(-8500) };
+      window.fetch(APUNTA, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m), keepalive: true }).catch(function () {});
+    } catch (e) {}
+  }
+  function vAviso() {
+    if (!APUNTA) return ''; guardalo('ratas-bronca-aviso', '1');
+    return '<p class="pie aviso">Esta versión de prueba apunta tus partidas, sin nombres, para afinar el juego. <button class="enlace" data-a="mote">' + (mote() ? 'Tu mote: ' + esc(mote()) + ' · cambiar' : 'Ponerte un mote') + '</button></p>';
+  }
+  function vMote() {
+    return '<div class="velo"><div class="hoja"><h3>¿Cómo te llaman?</h3><p>Pon un mote para saber de quién es cada partida. Si no quieres, déjalo en blanco.</p><input id="mote" class="motec" type="text" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="Tu mote" value="' + esc(mote()) + '"><div class="fila"><button class="flaco" data-a="cierra">Cancelar</button><button class="gordo" data-a="moteok">Guardar</button></div></div></div>';
+  }
   function apuntaPartida(como) {
     var d = { id: st.id, cuando: new Date().toISOString(), version: VERSION, juego: 'bronca', nivel: st.esTuto ? 'tutorial' : st.hist ? 'historia ' + HL().id : st.nivel, yo: st.fac, rival: rival(), gana: como || (S.fin === 0 ? 'yo' : S.fin === 1 ? 'rival' : 'empate'), rondas: S.ronda, vidaYo: S.P[0].jefe.vida, vidaRival: S.P[1].jefe.vida, muertes: S.muertes,
       cronica: st.cron.map(function (c) { return 'R' + c.r + ' ' + c.t; }).join('\n').slice(0, 14000) };
+    envia(d);
     base().then(function (db) { if (!db) throw new Error('sin base de datos'); return db.doc('partidas/' + d.id).set(d).catch(function () { d.cronica = d.cronica.slice(0, 3000); return db.doc('partidas/' + d.id).set(d); }); })
       .then(function () { st.guardado = 'ok'; if (st.modal === 'fin') pinta(); }).catch(function (e) { st.guardado = 'fallo: ' + String((e && e.message) || e).slice(0, 80); if (st.modal === 'fin') pinta(); });
   }
@@ -862,7 +883,7 @@
     var qf = pF(st.fac), hayBotin = qf.pend > 0 && libresF(st.fac).length > 0;
     function contra(f) { var F = FACS[f]; return '<button class="nivel" data-a="contra" data-f="' + f + '" aria-pressed="' + (st.riv === f) + '">' + F.nom + '<small>' + esc(F.jefe.nom) + '</small></button>'; }
     return '<div class="inicio">' + (window.BRONCA_PORTADA ? '<a class="volver" href="' + esc(window.BRONCA_PORTADA) + '">‹ Los dos juegos</a>' : '') + '<p class="ceja">El juego de cartas · prototipo ' + VERSION + '</p><h1 class="neon">Ratas de Neón</h1><h2 class="bronca">Bronca</h2>' +
-      '<p class="entrada">Dos bandas, seis huecos por cabeza y un jefe al que tumbar. Aquí las cartas sí se pegan.</p>' +
+      '<p class="entrada">Dos bandas, seis huecos por cabeza y un jefe al que tumbar. Aquí las cartas sí se pegan.</p>' + vAviso() +
       (hay ? '<button class="gordo" data-a="retoma">Seguir la bronca</button>' : '') +
       (visto ? '' : '<button class="gordo" data-a="tutorial">Aprende con Tony<small>tutorial · 5 minutos</small></button><p class="rotulo" style="margin-top:14px">O, si ya sabes, elige y tira</p>') +
       vEntradaHist() + '<p class="rotulo">Bronca suelta · tu banda</p><div class="bandas tres">' + banda('C') + banda('O') + banda('A') + '</div><p class="idea">' + esc(FACS[st.fac].idea) + '</p>' +
@@ -1050,7 +1071,7 @@
   function pinta() {
     limpiaVuelo();
     var h = st.pant === 'inicio' ? vInicio() : st.pant === 'historia' ? vHistoria() : vMesa(), m = st.modal;
-    if (m === 'reglas') h += vReglas(); else if (m === 'menu') h += vMenu(); else if (m === 'reinicia') h += vReinicia(); else if (m === 'cronica') h += vCronica(); else if (m === 'seguro') h += vSeguro(); else if (m === 'fin') h += vFin();
+    if (m === 'reglas') h += vReglas(); else if (m === 'menu') h += vMenu(); else if (m === 'reinicia') h += vReinicia(); else if (m === 'mote') h += vMote(); else if (m === 'cronica') h += vCronica(); else if (m === 'seguro') h += vSeguro(); else if (m === 'fin') h += vFin();
     else if (m && m.t === 'carta') h += vGrande(m); else if (m && m.t === 'jefe') h += vJefeGrande(m.p); else if (m && m.t === 'confirma') h += vConfirma(); else if (m && m.t === 'previa') h += vPrevia(m); else if (m && m.t === 'hmazo') h += vMazoH(m); else if (m && m.t === 'botin') h += vBotin(m); else if (m && m.t === 'vin') h += vVin(m); else if (m && m.t === 'colec') h += vColec(m);
     var man = app.querySelector('.mano'), sx = man ? man.scrollLeft : 0, ini = app.querySelector('.inicio'), sy = ini ? ini.scrollTop : 0;
     app.innerHTML = h;
@@ -1085,6 +1106,9 @@
     if (a === 'como') { st.modal = 'reglas'; return pinta(); }
     if (a === 'cierra') { if (st.modal === 'reglas' && !el.classList.contains('gordo') && ev.target.closest('.hoja')) return; st.modal = st.modal === 'cronica' && S && S.fin !== null ? 'fin' : null; return pinta(); }
     if (a === 'cronica') { st.modal = 'cronica'; return pinta(); }
+    if (a === 'mote') { st.modal = 'mote'; return pinta(); }
+    if (a === 'moteok') { var cj = document.getElementById('mote'); if (cj) guardalo('ratas-de-neon-mote', cj.value.replace(/\s+/g, ' ').trim().slice(0, 20)); st.modal = null; return pinta(); }
+    if (st.modal === 'mote') return;
     if (st.pant === 'inicio') {
       if (a === 'banda') { st.fac = el.getAttribute('data-f'); cuadra(); } else if (a === 'contra') { st.riv = el.getAttribute('data-f'); cuadra(); } else if (a === 'nivel') st.nivel = el.getAttribute('data-n');
       else if (a === 'empieza') { guardalo('ratas-bronca-visto', '1'); return nueva(false); }
