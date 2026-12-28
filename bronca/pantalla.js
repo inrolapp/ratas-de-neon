@@ -1,11 +1,11 @@
 /* Ratas de Neón: Bronca. Prototipo 0.1: la pantalla (pensada para el teléfono). */
 (function () {
   var D = window.BRONCA_DATOS, B = window.BRONCA, C = D.CARTAS, AJ = D.AJUSTE, FACS = D.FACS;
-  var VERSION = '0.34', LLAVE = 'ratas-bronca-partida';
+  var VERSION = '0.37', LLAVE = 'ratas-bronca-partida';
   var app = document.getElementById('app');
   var NIVELES = { facil: { nom: 'Fácil', que: 'La máquina juega a lo loco', ia: 'facil' }, normal: { nom: 'Normal', que: 'Piensa antes de colocar', ia: 'normal' }, cabron: { nom: 'Cabrón', que: 'Y además con ventaja', ia: 'normal', cartas: 1, vida: 4 } };
 
-  var st = { pant: 'inicio', fac: 'C', nivel: 'normal', S: null, sel: null, modo: null, modal: null, cine: null, resumen: null, aviso: '', ojo: false, deshacer: [], hechas: 0, cron: [], auto: true, antes: null, guardado: '', id: '', flash: null, buscando: false, tuto: null, esTuto: false, flechas: 'mias', nuevas: {}, riv: 'O' };
+  var st = { pant: 'inicio', fac: 'C', nivel: 'normal', S: null, sel: null, modo: null, modal: null, cine: null, resumen: null, aviso: '', ojo: false, deshacer: [], hechas: 0, cron: [], auto: true, antes: null, guardado: '', id: '', flash: null, buscando: false, tuto: null, esTuto: false, flechas: 'mias', nuevas: {}, riv: 'O', rapida: false };
   var S = null;
 
   /* ---------- utilidades de texto ---------- */
@@ -50,6 +50,7 @@
   function guardadito(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
   function guardalo(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
   (function () { var f = guardadito('ratas-bronca-flechas'); if (f === 'mias' || f === 'todas' || f === 'no') st.flechas = f; })();
+  st.rapida = guardadito('ratas-bronca-rapida') === '1';
   var baseP = null;
   function base() { if (!baseP) baseP = (window.claude && window.claude.use ? window.claude.use('db') : Promise.resolve(null)).catch(function () { return null; }); return baseP; }
   function paquete() { return { v: 2, pant: st.pant, fac: st.fac, riv: st.riv, nivel: st.nivel, S: S, cron: st.cron.slice(-260), id: st.id, auto: st.auto, hechas: st.hechas, tuto: st.tuto, esTuto: st.esTuto, hist: st.hist || null }; }
@@ -287,8 +288,10 @@
     recuerda(true); cineDe(evs);
   }
   function cierraPartida() {
-    if (st.guardado) return; st.guardado = 'guardando'; cierraHist(); cierraSuelta();
-    var d = { id: st.id, cuando: new Date().toISOString(), version: VERSION, juego: 'bronca', nivel: st.esTuto ? 'tutorial' : st.hist ? 'historia ' + HL().id : st.nivel, yo: st.fac, rival: rival(), gana: S.fin === 0 ? 'yo' : S.fin === 1 ? 'rival' : 'empate', rondas: S.ronda, vidaYo: S.P[0].jefe.vida, vidaRival: S.P[1].jefe.vida, muertes: S.muertes,
+    if (st.guardado) return; st.guardado = 'guardando'; cierraHist(); cierraSuelta(); apuntaPartida();
+  }
+  function apuntaPartida(como) {
+    var d = { id: st.id, cuando: new Date().toISOString(), version: VERSION, juego: 'bronca', nivel: st.esTuto ? 'tutorial' : st.hist ? 'historia ' + HL().id : st.nivel, yo: st.fac, rival: rival(), gana: como || (S.fin === 0 ? 'yo' : S.fin === 1 ? 'rival' : 'empate'), rondas: S.ronda, vidaYo: S.P[0].jefe.vida, vidaRival: S.P[1].jefe.vida, muertes: S.muertes,
       cronica: st.cron.map(function (c) { return 'R' + c.r + ' ' + c.t; }).join('\n').slice(0, 14000) };
     base().then(function (db) { if (!db) throw new Error('sin base de datos'); return db.doc('partidas/' + d.id).set(d).catch(function () { d.cronica = d.cronica.slice(0, 3000); return db.doc('partidas/' + d.id).set(d); }); })
       .then(function () { st.guardado = 'ok'; if (st.modal === 'fin') pinta(); }).catch(function (e) { st.guardado = 'fallo: ' + String((e && e.message) || e).slice(0, 80); if (st.modal === 'fin') pinta(); });
@@ -308,13 +311,16 @@
     }
     return e.txt;
   }
-  function dura(e) { var b = e.k === 'ronda' ? 1900 : e.k === 'coloca' ? 1700 : e.k === 'baja' ? 2000 : e.k === 'muere' || e.k === 'boom' ? 1300 : e.k === 'fin' ? 3600 : e.k === 'choque' ? 1100 : e.k === 'pega' ? 2300 : 1200; return Math.min(5200, Math.max(b, 800 + 30 * dice(e).length)); }
+  /* jugada rápida: sin texto y a buen paso, para quien ya sabe jugar. En el tutorial no cuenta. */
+  function rapida() { return st.rapida && !st.tuto; }
+  var PRISA = { ronda: 850, coloca: 750, baja: 750, muere: 520, boom: 620, fin: 2700, choque: 600, pega: 830 };
+  function dura(e) { if (rapida()) return PRISA[e.k] || 680; var b = e.k === 'ronda' ? 1900 : e.k === 'coloca' ? 1700 : e.k === 'baja' ? 2000 : e.k === 'muere' || e.k === 'boom' ? 1300 : e.k === 'fin' ? 3600 : e.k === 'choque' ? 1100 : e.k === 'pega' ? 2300 : 1200; return Math.min(5200, Math.max(b, 800 + 30 * dice(e).length)); }
   function cineDe(evs) {
     clearTimeout(reloj);
     if (!evs.length) { st.cine = null; pinta(); return; }
     st.cine = { evs: evs, i: 0, t0: Date.now(), pausa: false }; pinta(); suena(sonidoDe(evs[0])); programa();
   }
-  function programa() { clearTimeout(reloj); if (st.auto && !st.tuto && st.cine && !st.cine.pausa) reloj = setTimeout(avanza, dura(st.cine.evs[st.cine.i])); }
+  function programa() { clearTimeout(reloj); if ((st.auto || st.rapida) && !st.tuto && st.cine && !st.cine.pausa) reloj = setTimeout(avanza, dura(st.cine.evs[st.cine.i])); }
   /* la ronda se acaba donde el paso siguiente es «Ronda N» y antes ha habido choque: ahí la jugada se para hasta que se toca el botón */
   function finDeRonda(j) { var c = st.cine; if (st.tuto || !c || j >= c.evs.length || c.evs[j].k !== 'ronda') return false; for (var k = 0; k < j; k++) if (c.evs[k].k === 'choque') return true; return false; }
   function avanza() {
@@ -326,7 +332,7 @@
   }
   function sigueRonda() { var c = st.cine; if (!c || !c.pausa || Date.now() - c.t0 < 500) return; c.pausa = false; c.i++; c.t0 = Date.now(); pinta(); suena(sonidoDe(c.evs[c.i])); programa(); }
   /* un toque pasa al paso siguiente, pero no antes de que dé tiempo a verlo: los pasos que marcan fase aguantan más */
-  function tocaCine() { var c = st.cine; if (!c || c.pausa) return; var e = c.evs[c.i], freno = window.BRONCA_RAPIDO ? 0 : (e.k === 'ronda' || e.k === 'coloca' || e.k === 'baja' || e.k === 'choque' || e.k === 'fin') ? 650 : 250; if (Date.now() - c.t0 < freno) return; avanza(); }
+  function tocaCine() { var c = st.cine; if (!c || c.pausa) return; var e = c.evs[c.i], freno = window.BRONCA_RAPIDO ? 0 : rapida() ? 150 : (e.k === 'ronda' || e.k === 'coloca' || e.k === 'baja' || e.k === 'choque' || e.k === 'fin') ? 650 : 250; if (Date.now() - c.t0 < freno) return; avanza(); }
   /* «Saltar» se salta lo que queda de choque, no el final de la ronda ni lo que bajan ellos */
   function saltaCine() {
     var c = st.cine; if (!c || c.pausa) return;
@@ -528,6 +534,7 @@
   }
   function vRelato() {
     var c = st.cine, e = c.evs[c.i], quien = e.k === 'ronda' ? 'Ronda ' + e.t : e.k === 'choque' || e.k === 'pega' || e.k === 'muere' || e.k === 'boom' ? 'Ronda ' + e.t + ' · a hostias' : e.p === 0 ? 'Ronda ' + e.t + ' · tú' : e.p === 1 ? 'Ronda ' + e.t + ' · ' + FR().los : 'Ronda ' + e.t;
+    if (rapida()) return '<div class="relato calla"><p class="rf"></p><div class="rpie"><span class="toca">Jugada rápida</span><button class="salta" data-a="saltar">Saltar</button></div></div>';
     var txt = dice(e);   /* sin nada que leer, el papel se quita y se mira la mesa */
     return '<div class="relato' + (txt ? '' : ' calla') + '"><p class="rq">' + esc(quien) + ' · ' + (c.i + 1) + ' de ' + c.evs.length + '</p><p class="rf">' + colores(txt) + '</p>' +
       '<div class="rpie"><span class="toca">' + (st.auto && !st.tuto ? 'Toca para ir más rápido' : 'Toca para seguir') + '</span><button class="salta" data-a="saltar">Saltar</button></div></div>';
@@ -607,7 +614,10 @@
   function vFinRonda() {
     var c = st.cine, e = c.evs[c.i], V = e.snap, a = st.antes || V;
     function caja(p) { var J = (p === 0 ? FACS[st.fac] : FR()).jefe, d = V.P[p].jv - a.P[p].jv; return '<span class="fj ' + (p === 0 ? 'mio' : 'suyo') + '"><small>' + esc(J.corto) + (p === 0 ? ', tu jefe' : '') + '</small><b><i>♥</i>' + Math.max(0, V.P[p].jv) + '</b><em' + (d < 0 ? ' class="menos"' : d > 0 ? ' class="mas"' : '') + '>' + (d < 0 ? '−' + (-d) + ' esta ronda' : d > 0 ? '+' + d + ' esta ronda' : 'ni un rasguño') + '</em></span>'; }
-    return '<div class="relato finronda"><p class="rq">Se acabó la ronda ' + e.t + '</p><div class="fjs">' + caja(0) + caja(1) + '</div><button class="gordo" data-a="rondasig">Empezar la ronda ' + (e.t + 1) + '</button></div>';
+    return '<div class="relato finronda"><p class="rq">Se acabó la ronda ' + e.t + '</p><div class="fjs">' + caja(0) + caja(1) + '</div><div class="frp">' + vRapida('Rápida') + '<button class="gordo" data-a="rondasig">Empezar la ronda ' + (e.t + 1) + '</button></div></div>';
+  }
+  function vRapida(rot) {
+    return '<button class="flaco rapb' + (st.rapida ? ' on' : '') + '" data-a="rapida" aria-pressed="' + !!st.rapida + '">' + rot + ': ' + (st.rapida ? 'sí' : 'no') + '<small>sin texto</small></button>';
   }
   var FLECHAS = { mias: 'las tuyas', todas: 'todas', no: 'ninguna' };
   function vRaya(o) {
@@ -909,8 +919,18 @@
   }
   function vMenu() {
     return '<div class="velo"><div class="hoja"><h3>Menú</h3><button class="flaco" data-a="como">Cómo se juega</button><button class="flaco" data-a="cronica">Crónica de la bronca</button>' +
-      '<div class="fila">' + vSonido() + '</div><button class="flaco" data-a="auto">La jugada pasa: ' + (st.auto ? 'sola (toca para acelerar)' : 'a toques, a tu ritmo') + '</button>' +
+      '<div class="fila">' + vSonido() + '</div><button class="flaco" data-a="auto">La jugada pasa: ' + (st.auto ? 'sola (toca para acelerar)' : 'a toques, a tu ritmo') + '</button>' + vRapida('Jugada rápida') +
+      (puedoReiniciar() ? '<button class="flaco" data-a="reinicia">Reiniciar la bronca</button>' : '') +
       '<button class="flaco" data-a="salir">Salir al inicio</button><button class="gordo" data-a="cierra">Seguir</button></div></div>';
+  }
+  /* reiniciar: la misma bronca desde la ronda 1, con la mano barajada otra vez. No cuenta como perdida ni da botín. */
+  function puedoReiniciar() { return !!S && st.pant === 'mesa' && S.fin === null && !st.esTuto; }
+  function vReinicia() {
+    return '<div class="velo"><div class="hoja"><h3>¿Empezar de cero?</h3><p>La misma bronca, desde la ronda 1 y con cartas nuevas en la mano. Esta no cuenta como perdida.</p><div class="fila"><button class="flaco" data-a="cierra">No, sigo</button><button class="gordo" data-a="reiniciasi">Reiniciar</button></div></div></div>';
+  }
+  function reinicia() {
+    var hi = st.hist ? st.hist.i : null; apuntaPartida('reiniciada');
+    clearTimeout(reloj); st.cine = null; st.modal = null; nueva(false, hi);
   }
   function vCronica() {
     var s = '', r = 0;
@@ -965,7 +985,7 @@
       if (alJefe) { suena('jefazo'); retiembla(); } if (!alJefe || dianas.length > 1) suena('golpe');
     }
     if (!atk || !dianas.length || QUIETO || !atk.animate) { luego(QUIETO ? 0 : 200, function () { impacto(); }); return; }
-    var ra = atk.getBoundingClientRect(), T = 1200, IMP = 0.46, puntos = [], cx = ra.left + ra.width / 2, cy = ra.top + ra.height / 2;
+    var ra = atk.getBoundingClientRect(), T = rapida() ? 620 : 1200, IMP = 0.46, puntos = [], cx = ra.left + ra.width / 2, cy = ra.top + ra.height / 2;
     dianas.forEach(function (d) {
       var rd = d.getBoundingClientRect(), esJ = d.classList.contains('jefe');
       var tx = esJ ? Math.min(rd.right - ra.width / 2 - 6, Math.max(rd.left + ra.width / 2 + 6, cx)) : rd.left + rd.width / 2, ty = rd.top + rd.height / 2;
@@ -1030,7 +1050,7 @@
   function pinta() {
     limpiaVuelo();
     var h = st.pant === 'inicio' ? vInicio() : st.pant === 'historia' ? vHistoria() : vMesa(), m = st.modal;
-    if (m === 'reglas') h += vReglas(); else if (m === 'menu') h += vMenu(); else if (m === 'cronica') h += vCronica(); else if (m === 'seguro') h += vSeguro(); else if (m === 'fin') h += vFin();
+    if (m === 'reglas') h += vReglas(); else if (m === 'menu') h += vMenu(); else if (m === 'reinicia') h += vReinicia(); else if (m === 'cronica') h += vCronica(); else if (m === 'seguro') h += vSeguro(); else if (m === 'fin') h += vFin();
     else if (m && m.t === 'carta') h += vGrande(m); else if (m && m.t === 'jefe') h += vJefeGrande(m.p); else if (m && m.t === 'confirma') h += vConfirma(); else if (m && m.t === 'previa') h += vPrevia(m); else if (m && m.t === 'hmazo') h += vMazoH(m); else if (m && m.t === 'botin') h += vBotin(m); else if (m && m.t === 'vin') h += vVin(m); else if (m && m.t === 'colec') h += vColec(m);
     var man = app.querySelector('.mano'), sx = man ? man.scrollLeft : 0, ini = app.querySelector('.inicio'), sy = ini ? ini.scrollTop : 0;
     app.innerHTML = h;
@@ -1045,7 +1065,7 @@
   app.addEventListener('click', function (ev) {
     var el = ev.target.closest('[data-a]'), a = el ? el.getAttribute('data-a') : '', T = pasoTuto(), bien = false;
     if (T && !st.cine) {
-      var libre = a === 'menu' || a === 'flechas' || a === 'son' || a === 'mus' || a === 'salir' || a === 'como' || a === 'cronica' || a === 'auto' || (a === 'cierra' && (st.modal === 'menu' || st.modal === 'reglas' || st.modal === 'cronica')) || (st.modal && (st.modal === 'menu' || st.modal === 'reglas' || st.modal === 'cronica'));
+      var libre = a === 'menu' || a === 'flechas' || a === 'son' || a === 'mus' || a === 'salir' || a === 'como' || a === 'cronica' || a === 'auto' || a === 'rapida' || (a === 'cierra' && (st.modal === 'menu' || st.modal === 'reglas' || st.modal === 'cronica')) || (st.modal && (st.modal === 'menu' || st.modal === 'reglas' || st.modal === 'cronica'));
       if (!libre) {
         if (a === 'tsigue') { if (!T.toca) avanzaTuto(); return pinta(); }
         if (!T.toca || !tocaBien(T, a, el)) return;
@@ -1073,7 +1093,10 @@
       return pinta();
     }
     if (a === 'menu') { st.modal = 'menu'; return pinta(); }
+    if (a === 'reinicia') { if (puedoReiniciar()) st.modal = 'reinicia'; return pinta(); }
+    if (a === 'reiniciasi') { if (st.modal === 'reinicia' && puedoReiniciar()) reinicia(); return; }
     if (a === 'flechas') { st.flechas = st.flechas === 'mias' ? 'todas' : st.flechas === 'todas' ? 'no' : 'mias'; guardalo('ratas-bronca-flechas', st.flechas); return pinta(); }
+    if (a === 'rapida') { st.rapida = !st.rapida; guardalo('ratas-bronca-rapida', st.rapida ? '1' : '0'); suena('carta'); return pinta(); }
     if (a === 'auto') { st.auto = !st.auto; recuerda(false); return pinta(); }
     if (a === 'salir') { clearTimeout(reloj); st.tuto = null; st.cine = null; st.resumen = null; st.modal = null; st.pant = 'inicio'; recuerda(true); return pinta(); }
     if (a === 'empieza') return nueva(false);

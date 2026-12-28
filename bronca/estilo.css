@@ -401,3 +401,10 @@ button.raya.toca b { color: var(--mio); }
 /* 0.16: el dibujo de la viñeta se ve entero si cabe; solo se recorta cuando el texto necesita el sitio */
 .vimg { flex: 0 1 auto; width: 100%; aspect-ratio: var(--ar, 1); max-height: none; min-height: 150px; }
 .vtxt { flex: 1 0 auto; overflow: visible; }
+
+/* jugada rápida: el botón del final de ronda y el del menú */
+.finronda .frp { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: stretch; }
+.rapb small { display: block; font-size: 12px; font-weight: 600; opacity: .8; }
+.finronda .rapb { background: transparent; border-color: #7a4a2a; color: #5a3320; padding: 4px 10px; font-size: 16px; line-height: 1.1; }
+.finronda .rapb.on { background: #0f6f96; border-color: #0f6f96; color: #fff; }
+.hoja .rapb.on { border-color: var(--voltio); color: var(--voltio); }
