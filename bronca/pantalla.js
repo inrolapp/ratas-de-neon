@@ -1,7 +1,7 @@
 /* Ratas de Neón: Bronca. Prototipo 0.1: la pantalla (pensada para el teléfono). */
 (function () {
   var D = window.BRONCA_DATOS, B = window.BRONCA, C = D.CARTAS, AJ = D.AJUSTE, FACS = D.FACS;
-  var VERSION = '0.39', LLAVE = 'ratas-bronca-partida';
+  var VERSION = '0.40', LLAVE = 'ratas-bronca-partida';
   var app = document.getElementById('app');
   var NIVELES = { facil: { nom: 'Fácil', que: 'La máquina juega a lo loco', ia: 'facil' }, normal: { nom: 'Normal', que: 'Piensa antes de colocar', ia: 'normal' }, cabron: { nom: 'Cabrón', que: 'Y además con ventaja', ia: 'normal', cartas: 1, vida: 4 } };
 
@@ -786,6 +786,7 @@
     }).join('');
     return '<div class="inicio historia"><button class="volver" data-a="hsalir">‹ Inicio</button><p class="ceja">Los Correcables · ' + esc(H.cap) + '</p><h2 class="bronca">' + esc(H.nom) + '</h2>' +
       '<p class="entrada">' + colores(hechas === tot ? H.final : H.intro) + '</p>' +
+      vAviso() +
       (p.pend > 0 ? '<button class="gordo" data-a="botin" data-f="C">Recoger el botín<small>' + (p.pend > 1 ? p.pend + ' cartas por elegir' : '1 carta por elegir') + '</small></button>' : '') +
       '<div class="nodos">' + s + '</div>' +
       '<button class="flaco" data-a="hmazo">Tu mazo: ' + p.mazo.length + ' cartas · tienes ' + p.col.length + ' de ' + (H.inicial.length + H.botin.length) + '</button>' +
