@@ -306,7 +306,8 @@
     roba: 1,          /* cartas que se roban por ronda */
     robaDesde: 99,    /* ronda desde la que se roban roba2 */
     roba2: 1,
-    manoMin: 0,       /* si al empezar la ronda tienes menos, robas hasta llegar */
+    manoMin: 2,       /* si al empezar la ronda tienes menos, robas hasta llegar (pedido en la 0.42: que al final no te quedes con una sola carta) */
+    vidaSuelta: { C: -8, O: 0, A: 5 },   /* vida de más o de menos de cada jefe en la bronca suelta: la mano mínima ayuda más a los baratos y esto lo cuadra (medido) */
     recicla: true,    /* al acabarse el mazo, los muertos vuelven a él, barajados */
     viuda: 1,         /* cartas que roba La Viuda por ronda, como mucho (0 = sin tope) */
     robaVeces: 0,     /* veces por ronda que se puede robar pagando (0 = sin tope) */

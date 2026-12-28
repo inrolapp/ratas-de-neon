@@ -406,3 +406,18 @@ button.raya.toca b { color: var(--mio); }
 .hueco.presa { border-color: var(--verde); box-shadow: 0 0 0 2px var(--verde), 0 0 16px rgba(123,227,143,.6); }
 .hueco .pista em { position: absolute; right: 5px; top: 3px; font-size: 16px; font-style: normal; color: var(--verde); }
 .hueco.bono { border-color: var(--verde); box-shadow: 0 0 0 1px var(--verde), 0 0 12px rgba(123,227,143,.45); }
+
+/* la historia, en grande, en el inicio */
+.granh { flex: none; display: block; width: 100%; padding: 0; text-align: left; color: var(--texto); background: var(--chapa); border: 2px solid var(--rosa); border-radius: 14px; overflow: hidden; box-shadow: 0 0 20px rgba(255,61,139,.35); }
+.granh .gimg { display: block; height: 165px; background-size: cover; background-position: center 38%; }
+.granh .gtx { display: flex; flex-direction: column; gap: 5px; padding: 10px 14px 14px; }
+.granh i { font-style: normal; font-size: 15px; font-weight: 700; color: var(--ambar); }
+.granh b { font-family: var(--titulo); font-weight: 400; font-size: 38px; line-height: 1; letter-spacing: .02em; }
+.granh small { font-size: 16px; line-height: 1.25; color: var(--tenue); }
+.granh .gbt { margin-top: 6px; background: var(--rosa); color: #fff; font-family: var(--titulo); font-size: 25px; text-align: center; border-radius: 10px; padding: 10px; }
+.granh .gbt.flojo { background: transparent; border: 1.5px solid var(--rosa); }
+.primera small { display: block; font-weight: 500; } .primera { border-color: var(--ambar); color: var(--ambar); }
+.suelta { font-size: 20px; padding: 13px; border-color: var(--mio); color: var(--mio); }
+.encasa { border-color: var(--ambar); } .encasa small { display: block; color: var(--ambar); }
+.fichas.una { justify-content: center; }
+.cambio .entra { display: flex; gap: 10px; align-items: center; flex: none; } .cambio .entra .naipe { flex: none; width: 96px; min-width: 0; } .cambio .entra p { margin: 0; font-size: 15px; line-height: 1.25; }

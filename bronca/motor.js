@@ -102,7 +102,7 @@
   }
   /* lo que se roba al empezar la ronda: lo de siempre y, si hace falta, lo que falte para tener la mano mínima */
   function precioLlamar(S, p) { return AJ.robaCuesta + (AJ.robaSube ? AJ.robaSube * (S.P[p].llam || 0) : 0); }
-  function robaRonda(S, p) { var P = S.P[p], n = 0, base = S.ronda >= AJ.robaDesde ? AJ.roba2 : AJ.roba; for (var k = 0; k < base; k++) if (roba(S, p)) n++; while (P.mano.length < AJ.manoMin && roba(S, p)) n++; return n; }
+  function robaRonda(S, p) { var P = S.P[p], n = 0, base = S.ronda >= AJ.robaDesde ? AJ.roba2 : AJ.roba; for (var k = 0; k < base; k++) if (roba(S, p)) n++; while (!S.guion && P.mano.length < AJ.manoMin && roba(S, p)) n++; return n; }
   function mira(S) {
     if (S.fin !== null) return;
     var a = S.P[0].jefe.vida <= 0, b = S.P[1].jefe.vida <= 0;
@@ -433,7 +433,7 @@
     o = o || {};
     var rnd = azar(o.semilla === undefined ? Math.floor(Math.random() * 1e9) : o.semilla);
     var facs = o.facs || ['C', 'O'];
-    var S = { v: 2, ronda: 0, ini: 0, cur: 0, fin: null, yo: o.yo === undefined ? 0 : o.yo, uid: 0, muertes: 0, mudo: !!o.mudo, ev: [], P: [] };
+    var S = { v: 2, ronda: 0, ini: 0, cur: 0, fin: null, yo: o.yo === undefined ? 0 : o.yo, uid: 0, muertes: 0, mudo: !!o.mudo, guion: !!o.guion, ev: [], P: [] };
     for (var p = 0; p < 2; p++) {
       var bnd = (o.bandas && o.bandas[p]) || null, J = (bnd || FACS[facs[p]]).jefe, fijo = o.mazos && o.mazos[p], k;
       /* o.solo: el mazo es exactamente el que se pasa, barajado (modo historia); sin él, el orden fijo del tutorial y detrás el resto de la facción */

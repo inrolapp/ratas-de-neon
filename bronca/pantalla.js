@@ -1,7 +1,7 @@
 /* Ratas de Neón: Bronca. Prototipo 0.1: la pantalla (pensada para el teléfono). */
 (function () {
   var D = window.BRONCA_DATOS, B = window.BRONCA, C = D.CARTAS, AJ = D.AJUSTE, FACS = D.FACS;
-  var VERSION = '0.41', LLAVE = 'ratas-bronca-partida';
+  var VERSION = '0.42', LLAVE = 'ratas-bronca-partida';
   var app = document.getElementById('app');
   var NIVELES = { facil: { nom: 'Fácil', que: 'La máquina juega a lo loco', ia: 'facil' }, normal: { nom: 'Normal', que: 'Piensa antes de colocar', ia: 'normal' }, cabron: { nom: 'Cabrón', que: 'Y además con ventaja', ia: 'normal', cartas: 1, vida: 4 } };
 
@@ -240,14 +240,16 @@
       if (G) { plan.forEach(function (a) { a.i = S.P[1].mano.indexOf(a.id); if (a.i >= 0) B.haz(S, a); }); plan = []; } for (var i = 0; i < plan.length && S.fin === null; i++) B.haz(S, plan[i]); if (S.fin === null) B.haz(S, { t: 'listo' });
     }
   }
+  /* Aether, con el mazo recién estrenado (0 o 1 carta ganada), no necesita la vida de más */
+  function vidaSuelta(f) { return f === 'A' && ganadas(st.fac) < 2 ? 0 : (AJ.vidaSuelta || {})[f] || 0; }
   function nueva(tuto, hi) {
     var n = NIVELES[st.nivel], esH = !tuto && hi !== undefined && hi !== null;
     st.hist = esH ? { b: 'C', i: hi } : null; st.histFin = null; st.sueltaFin = null;
     st.esTuto = !!tuto; st.tuto = tuto ? { r: 1, fase: 'antes', i: 0, espera: false } : null;
     cuadra();
-    if (tuto) { st.fac = 'C'; st.riv = 'O'; guardalo('ratas-bronca-visto', '1'); S = B.nueva({ facs: ['C', 'O'], yo: 0, primero: 0, mazos: TUTO_MAZOS }); }
+    if (tuto) { st.fac = 'C'; st.riv = 'O'; guardalo('ratas-bronca-visto', '1'); S = B.nueva({ facs: ['C', 'O'], yo: 0, primero: 0, mazos: TUTO_MAZOS, guion: true }); }
     else if (esH) { var Hh = Hd(), Lh = Hh.broncas[hi]; st.fac = Hh.fac; S = B.nueva({ facs: [Hh.fac, Lh.fac], yo: 0, solo: true, mazos: [pH().mazo.slice(), Lh.mazo ? Lh.mazo.slice() : D.mazo(Lh.fac)], bandas: [null, D.bandaHist(Lh)] }); }
-    else S = B.nueva({ facs: [st.fac, st.riv], yo: 0, solo: true, mazos: [pF(st.fac).col.slice(), mazoRival(st.riv, ganadas(st.fac))], cartasMas: [0, n.cartas || 0], vidaMas: [0, n.vida || 0] });
+    else S = B.nueva({ facs: [st.fac, st.riv], yo: 0, solo: true, mazos: [pF(st.fac).col.slice(), mazoRival(st.riv, ganadas(st.fac))], cartasMas: [0, n.cartas || 0], vidaMas: [vidaSuelta(st.fac), vidaSuelta(st.riv) + (n.vida || 0)] });
     st.S = S;
     st.pant = 'mesa'; st.cron = []; st.id = 'b' + Date.now(); st.deshacer = []; st.hechas = 0; st.sel = null; st.modo = null; st.modal = null; st.resumen = null; st.aviso = ''; st.ojo = false; st.guardado = '';
     st.antes = B.foto(S); st.antes.P.forEach(function (P) { P.mesa = [null, null, null, null, null, null]; });
@@ -532,7 +534,7 @@
         '<span class="foto" style="background-image:url(' + imgC(id) + ')"></span><span class="cst">' + c.coste + '</span><span class="nn">' + esc(c.nom.length > 12 ? corto(c.nom) : c.nom) + '</span>' +
         '<span class="st"><span class="p">' + icono(c.modo) + (c.modo === 'N' ? '' : c.peg) + '</span><span class="v"><i>♥</i>' + c.vida + '</span></span><span class="lm">' + esc(lema(id)) + '</span></button>';
     });
-    if (!s) s = '<span class="vaciam">No te quedan cartas en la mano. Mueve, métete un chute o tira de jefada.' + (S.P[0].mazo.length || S.P[0].muertos.length ? ' La ronda que viene robas otra.' : '') + '</span>';
+    if (!s) s = '<span class="vaciam">No te quedan cartas en la mano. Mueve, métete un chute o tira de jefada.' + (S.P[0].mazo.length || S.P[0].muertos.length ? ' La ronda que viene robas más.' : '') + '</span>';
     return '<div class="manow"><div class="mano">' + s + '</div><span class="mas izq"><b></b></span><span class="mas der"><b></b></span></div>';
   }
   /* cartas de la mano que quedan fuera de la pantalla, a cada lado: un «+2 ›» discreto en el borde */
@@ -773,10 +775,13 @@
     return '<button class="naipe r' + r + (o.sel ? ' sel' : '') + (o.fuera ? ' fuera' : '') + '" data-a="' + o.a + '" data-id="' + id + '"><span class="foto" style="background-image:url(' + imgC(id) + ')"></span><span class="cst">' + c.coste + '</span>' + (r ? '<span class="rz">' + (r === 2 ? '★★' : '★') + '</span>' : '') +
       '<span class="nn">' + esc(c.nom.length > 12 ? corto(c.nom) : c.nom) + '</span><span class="st"><span class="p">' + icono(c.modo) + (c.modo === 'N' ? '' : c.peg) + '</span><span class="v"><i>♥</i>' + c.vida + '</span></span><span class="lm">' + esc(lema(id)) + '</span></button>';
   }
-  function vEntradaHist() {
-    var H = Hd(), hechas = H.broncas.filter(function (L) { return estrellas(L.id)[0]; }).length, p = pH();
-    return '<p class="rotulo">Historia</p><button class="entradah" data-a="hist"><span class="nj" style="background-image:url(' + imgJ(H.fac) + ')"></span><span class="nt"><b>' + esc(H.nom) + '</b><small>' +
-      (p.pend > 0 ? 'Tienes botín por recoger' : hechas ? 'Los Correcables · ' + hechas + ' de ' + H.broncas.length + ' broncas' : 'Los Correcables · empiezas con un mazo cutre y vas ganando cartas') + '</small></span><span class="ne">›</span></button>';
+  /* la historia, en grande y arriba del todo: es por donde queremos que se empiece */
+  function vEntradaHist(hay) {
+    var H = Hd(), tot = H.broncas.length, hechas = H.broncas.filter(function (L) { return estrellas(L.id)[0]; }).length, p = pH(), est = 0;
+    H.broncas.forEach(function (L) { estrellas(L.id).forEach(function (x) { est += x ? 1 : 0; }); });
+    var que = p.pend > 0 ? 'Tienes botín por recoger' : hechas === tot ? 'Capítulo hecho · ' + est + ' de ' + (3 * tot) + ' estrellas' : hechas ? hechas + ' de ' + tot + ' broncas ganadas' : 'A la banda de Tony le han mangado el bidón. Empiezas con un mazo cutre y vas ganando cartas.';
+    return '<button class="granh" data-a="hist"><span class="gimg" style="background-image:url(' + img('h_c1_1') + ')"></span><span class="gtx"><i>Modo historia</i><b>' + esc(H.nom) + '</b><small>' + esc(que) + '</small>' +
+      '<span class="gbt' + (hay ? ' flojo' : '') + '">' + (p.pend > 0 ? 'Recoger el botín' : hechas === tot ? 'A por las estrellas' : hechas ? 'Seguir la historia' : 'Empezar la historia') + '</span></span></button>';
   }
   function vHistoria() {
     var H = Hd(), p = pH(), tot = H.broncas.length, hechas = H.broncas.filter(function (L) { return estrellas(L.id)[0]; }).length;
@@ -789,7 +794,8 @@
       vAviso() +
       (p.pend > 0 ? '<button class="gordo" data-a="botin" data-f="C">Recoger el botín<small>' + (p.pend > 1 ? p.pend + ' cartas por elegir' : '1 carta por elegir') + '</small></button>' : '') +
       '<div class="nodos">' + s + '</div>' +
-      '<button class="flaco" data-a="hmazo">Tu mazo: ' + p.mazo.length + ' cartas · tienes ' + p.col.length + ' de ' + (H.inicial.length + H.botin.length) + '</button>' +
+      '<button class="flaco' + (enCasa() ? ' encasa' : '') + '" data-a="hmazo">Tu mazo: ' + p.mazo.length + ' cartas · tienes ' + p.col.length + ' de ' + (H.inicial.length + H.botin.length) + (enCasa() ? '<small>' + (enCasa() === 1 ? 'Hay 1 buena que no llevas' : 'Hay ' + enCasa() + ' buenas que no llevas') + '</small>' : '') + '</button>' +
+      (hechas === tot && libresF('C').length ? '<p class="pie">' + (libresF('C').length === 1 ? 'Te falta 1 carta.' : 'Te faltan ' + libresF('C').length + ' cartas.') + ' Se ganan también en la bronca suelta: cada una que juegas te da botín, y con ' + D.BOTIN.hacen + ' eliges carta.</p>' : '') +
       '<p class="pie">Cada bronca que ganas te da a elegir carta. Si además cumples sus dos retos, otra, y ahí entran las Leyendas. Lo que ganes aquí vale también en la bronca suelta.</p></div>';
   }
   function vRetos(L, e, f) {
@@ -823,13 +829,33 @@
       '<div class="fichas">' + todas.map(function (id) { return vFicha(id, { a: 'ccarta', fuera: q.col.indexOf(id) < 0, sel: m.ver === id }); }).join('') + '</div>' +
       '<div class="tira"><p>' + t + '</p></div><button class="gordo" data-a="hcierra">Cerrar</button></div></div>';
   }
+  /* cartas con estrella que tienes y no llevas en el mazo */
+  function enCasa() { var p = pH(); return p.col.filter(function (x) { return D.RAREZA.de[x] && p.mazo.indexOf(x) < 0; }).length; }
+  /* la primera carta que ganas: qué ha pasado con ella y a ver el mazo */
+  function vNuevaCarta(m) {
+    return '<div class="velo"><div class="hoja botin"><h3>¡Carta nueva!</h3><div class="fichas una">' + vFicha(m.id, { a: 'hnada' }) + '</div>' +
+      '<p>' + colores('**Tony:** ' + esc(C[m.id].nom) + ' se viene con nosotros. Ha entrado en tu mazo porque quedaba un sitio, pero **ya vas lleno: son ' + Hd().tam + ' cartas.** Desde ahora, para que entre una buena tiene que salir una mala. Ven, que te enseño.') + '</p>' +
+      '<button class="gordo" data-a="hguia">Enséñame el mazo</button></div></div>';
+  }
+  /* carta ganada con el mazo lleno: a quién echas */
+  function vCambio(m) {
+    var p = pH(), ord = p.mazo.slice().sort(function (a, b) { return (D.RAREZA.de[a] || 0) - (D.RAREZA.de[b] || 0) || C[a].coste - C[b].coste || (C[a].nom < C[b].nom ? -1 : 1); });
+    var t = m.sal ? '<span class="tn">Se queda en casa: ' + esc(C[m.sal].nom) + '.</span> ' + colores(hace(m.sal, true)) : '<span class="tn">' + esc(C[m.id].nom) + '.</span> ' + colores(hace(m.id, true)) + ' <span class="pista">Tu mazo va lleno: toca a quién echas.</span>';
+    return '<div class="velo"><div class="hoja mazoh cambio"><h3>¿A quién echas?</h3><div class="entra">' + vFicha(m.id, { a: 'hcamver' }) + '<p>' + colores('Para que entre **' + esc(C[m.id].nom) + '** en tu mazo, tiene que salir otra. No la pierdes: se queda en casa.') + '</p></div>' +
+      '<div class="fichas">' + ord.map(function (id) { return vFicha(id, { a: 'hcamsal', sel: m.sal === id }); }).join('') + '</div><div class="tira"><p>' + t + '</p></div>' +
+      '<div class="fila"><button class="flaco" data-a="hcamno">Ahora no</button><button class="gordo" data-a="hcamsi"' + (m.sal ? '' : ' disabled') + '>' + (m.sal ? 'Cambiarla' : 'Elige una') + '</button></div></div></div>';
+  }
   function vMazoH(m) {
     var p = pH(), tam = tamMazo(), n = p.mazo.length, ord = p.col.slice().sort(function (a, b) { return C[a].coste - C[b].coste || (C[a].nom < C[b].nom ? -1 : 1); });
     var t = m.av ? esc(m.av) : m.ver ? '<span class="tn">' + queEs(m.ver) + '.</span> ' + colores(hace(m.ver, true)) : '<span class="pista">Toca una carta para sacarla del mazo o volver a meterla. Las apagadas se quedan en casa.</span>';
+    if (m.guia && !m.av) {
+      if (n < tam) m.sacada = true;
+      t = colores(n < tam ? '**Tony:** Fuera. ¿Ves? Se ha apagado y ahora te falta una. **Toca la que quieras meter:** esa misma u otra.' : m.sacada ? '**Tony:** Así se hace. **Esto lo tienes siempre en «Tu mazo»,** en el mapa y antes de cada bronca. Cuando ganes otra carta, te preguntaré a quién echas.' : '**Tony:** Las encendidas vienen contigo a la bronca. Las apagadas se quedan en casa. **Prueba: toca una encendida para sacarla.**');
+    }
     return '<div class="velo"><div class="hoja mazoh"><h3>Tu mazo <span class="' + (n === tam ? 'ok' : 'mal') + '">' + n + ' de ' + tam + '</span></h3>' +
       '<div class="fichas">' + ord.map(function (id) { return vFicha(id, { a: 'hcarta', fuera: p.mazo.indexOf(id) < 0, sel: m.ver === id }); }).join('') + '</div>' +
       '<div class="tira' + (m.av ? ' ojo' : '') + '"><p>' + t + '</p></div>' +
-      '<button class="gordo" data-a="hmazook"' + (n === tam ? '' : ' disabled') + '>' + (n === tam ? 'Hecho' : n < tam ? 'Faltan ' + (tam - n) : 'Sobran ' + (n - tam)) + '</button></div></div>';
+      '<button class="gordo" data-a="hmazook"' + (n === tam ? '' : ' disabled') + '>' + (n === tam ? 'Hecho' : n < tam ? (tam - n === 1 ? 'Falta 1' : 'Faltan ' + (tam - n)) : 'Sobran ' + (n - tam)) + '</button></div></div>';
   }
   function vBotin(m) {
     var ops = opciones(m.f), sel = m.sel && ops.indexOf(m.sel) >= 0 ? m.sel : null;
@@ -859,13 +885,13 @@
     if (a === 'colec') { st.modal = { t: 'colec', f: el.getAttribute('data-f') || st.fac, ver: null }; pinta(); return true; }
     if (a === 'ccarta') { if (m && m.t === 'colec') st.modal = { t: 'colec', f: m.f, ver: el.getAttribute('data-id') }; suena('carta'); pinta(); return true; }
     if (a === 'hcierra') { if (el.classList.contains('velo') && ev.target.closest('.hoja')) return true; st.modal = null; pinta(); return true; }
-    if (a === 'hmazo') { st.vuelve = m && m.t === 'previa' ? m : null; st.modal = { t: 'hmazo', ver: null }; pinta(); return true; }
+    if (a === 'hmazo') { st.vuelve = m && m.t === 'previa' ? m : null; st.modal = { t: 'hmazo', ver: null, guia: !pH().guia && pH().col.length >= Hd().tam }; pinta(); return true; }
     if (a === 'hcarta') {
       var id = el.getAttribute('data-id'), p = pH(), k = p.mazo.indexOf(id), av = '';
       if (k >= 0) p.mazo.splice(k, 1); else if (p.mazo.length >= Hd().tam) av = 'El mazo va lleno: saca una antes de meter otra.'; else p.mazo.push(id);
-      guardaProg(); st.modal = { t: 'hmazo', ver: id, av: av }; suena(av ? 'no' : 'carta'); pinta(); return true;
+      guardaProg(); st.modal = { t: 'hmazo', ver: id, av: av, guia: m && m.guia, sacada: m && m.sacada }; suena(av ? 'no' : 'carta'); pinta(); return true;
     }
-    if (a === 'hmazook') { if (pH().mazo.length !== tamMazo()) return true; st.modal = st.vuelve || null; st.vuelve = null; pinta(); return true; }
+    if (a === 'hmazook') { if (pH().mazo.length !== tamMazo()) return true; if (m && m.guia) { pH().guia = 1; guardaProg(); } st.modal = st.vuelve || null; st.vuelve = null; pinta(); return true; }
     if (a === 'hva') { nueva(false, +el.getAttribute('data-i')); return true; }
     if (a === 'hrepite') { if (st.hist) nueva(false, st.hist.i); return true; }
     if (a === 'hmapa') { clearTimeout(reloj); st.cine = null; st.modal = null; st.pant = 'historia'; recuerda(true); pinta(); return true; }
@@ -875,7 +901,17 @@
       st.modal = libresF(bf).length && pF(bf).pend > 0 ? { t: 'botin', f: bf, sel: null, vuelve: vv } : vv; pinta(); return true;
     }
     if (a === 'hbotin') { if (m && m.t === 'botin') st.modal = { t: 'botin', f: m.f, sel: el.getAttribute('data-id'), vuelve: m.vuelve }; suena('carta'); pinta(); return true; }
-    if (a === 'hcoge') { if (!m || m.t !== 'botin' || !m.sel) return true; cogeBotin(m.f, m.sel); suena('voltio'); st.modal = pF(m.f).pend > 0 && libresF(m.f).length ? { t: 'botin', f: m.f, sel: null, vuelve: m.vuelve } : (m.vuelve || null); pinta(); return true; }
+    if (a === 'hcoge') { if (!m || m.t !== 'botin' || !m.sel) return true; cogeBotin(m.f, m.sel); suena('voltio');
+      var luego = pF(m.f).pend > 0 && libresF(m.f).length ? { t: 'botin', f: m.f, sel: null, vuelve: m.vuelve } : (m.vuelve || null);
+      if (m.f === 'C' && pH().mazo.indexOf(m.sel) < 0) st.modal = { t: 'cambio', id: m.sel, sal: null, luego: luego };
+      else if (m.f === 'C' && !pH().guia) st.modal = { t: 'nuevac', id: m.sel, luego: luego };
+      else st.modal = luego;
+      pinta(); return true; }
+    if (a === 'hnada') return true;
+    if (a === 'hguia') { st.vuelve = m && m.luego || null; st.modal = { t: 'hmazo', ver: null, guia: true }; suena('carta'); pinta(); return true; }
+    if (a === 'hcamsal' || a === 'hcamver') { if (m && m.t === 'cambio') st.modal = { t: 'cambio', id: m.id, sal: a === 'hcamsal' ? el.getAttribute('data-id') : null, luego: m.luego }; suena('carta'); pinta(); return true; }
+    if (a === 'hcamno') { st.modal = m && m.luego || null; pinta(); return true; }
+    if (a === 'hcamsi') { if (!m || m.t !== 'cambio' || !m.sal) return true; var ks = pH().mazo.indexOf(m.sal); if (ks >= 0 && pH().mazo.indexOf(m.id) < 0) pH().mazo.splice(ks, 1, m.id); guardaProg(); suena('sello'); st.modal = m.luego || null; pinta(); return true; }
     return false;
   }
   function vInicio() {
@@ -891,15 +927,14 @@
     var qf = pF(st.fac), hayBotin = qf.pend > 0 && libresF(st.fac).length > 0;
     function contra(f) { var F = FACS[f]; return '<button class="nivel" data-a="contra" data-f="' + f + '" aria-pressed="' + (st.riv === f) + '">' + F.nom + '<small>' + esc(F.jefe.nom) + '</small></button>'; }
     return '<div class="inicio">' + (window.BRONCA_PORTADA ? '<a class="volver" href="' + esc(window.BRONCA_PORTADA) + '">‹ Los dos juegos</a>' : '') + '<p class="ceja">El juego de cartas · prototipo ' + VERSION + '</p><h1 class="neon">Ratas de Neón</h1><h2 class="bronca">Bronca</h2>' +
-      '<p class="entrada">Dos bandas, seis huecos por cabeza y un jefe al que tumbar. Aquí las cartas sí se pegan.</p>' + vAviso() +
+      '<p class="entrada">Dos bandas, seis huecos por cabeza y un jefe al que tumbar. Aquí las cartas sí se pegan.</p>' +
       (hay ? '<button class="gordo" data-a="retoma">Seguir la bronca</button>' : '') +
-      (visto ? '' : '<button class="gordo" data-a="tutorial">Aprende con Tony<small>tutorial · 5 minutos</small></button><p class="rotulo" style="margin-top:14px">O, si ya sabes, elige y tira</p>') +
-      vEntradaHist() + '<p class="rotulo">Bronca suelta · tu banda</p><div class="bandas tres">' + banda('C') + banda('O') + banda('A') + '</div><p class="idea">' + esc(FACS[st.fac].idea) + '</p>' +
+      vEntradaHist(hay) + (visto ? '' : '<button class="flaco primera" data-a="tutorial">¿Primera vez? Aprende con Tony<small>tutorial · 5 minutos</small></button>') + vAviso() + '<p class="rotulo">Bronca suelta · tu banda</p><div class="bandas tres">' + banda('C') + banda('O') + banda('A') + '</div><p class="idea">' + esc(FACS[st.fac].idea) + '</p>' +
       (hayBotin ? '<button class="gordo" data-a="botin" data-f="' + st.fac + '">Recoger el botín<small>' + (qf.pend > 1 ? qf.pend + ' cartas por elegir' : '1 carta por elegir') + '</small></button>' : vBot(st.fac)) +
       '<button class="flaco" data-a="colec" data-f="' + st.fac + '">Tus cartas: ' + qf.col.length + ' de ' + totalF(st.fac) + '</button>' +
       '<p class="rotulo">Contra</p><div class="niveles dos">' + otras(st.fac).map(contra).join('') + '</div>' +
       '<p class="rotulo">La máquina</p><div class="niveles">' + Object.keys(NIVELES).map(function (k) { return '<button class="nivel" data-a="nivel" data-n="' + k + '" aria-pressed="' + (st.nivel === k) + '">' + NIVELES[k].nom + '<small>' + NIVELES[k].que + '</small></button>'; }).join('') + '</div>' +
-      (visto ? '<button class="gordo" data-a="empieza">' + (hay ? 'Bronca nueva' : 'A la bronca') + '</button><button class="flaco" data-a="tutorial">Tutorial: aprende con Tony</button>'
+      (visto ? '<button class="flaco suelta" data-a="empieza">' + (hay ? 'Bronca nueva' : 'A la bronca') + '</button><button class="flaco" data-a="tutorial">Tutorial: aprende con Tony</button>'
         : '<button class="flaco" data-a="empieza">Ya sé jugar: a la bronca</button>') +
       '<div class="fila"><button class="flaco" data-a="como">Reglas</button>' + vSonido() + '</div>' +
       (st.buscando ? '<p class="pie">Mirando si dejaste una bronca a medias…</p>' : '') +
@@ -922,7 +957,7 @@
       '<li>Luego, <b>a hostias: todas pegan a la vez.</b> La que muere en el choque también da su golpe.</li>' +
       '<li>Puedes <b>mover una carta por ronda</b> al hueco de al lado, de delante o de detrás, o cambiarla por la que esté ahí.</li>' +
       '<li><b>Chute:</b> 2 Voltios y una carta tuya pega con +2 esa ronda. <b>Jefada:</b> el truco de tu jefe, una vez por partida.</li>' +
-      '<li>Cada ronda <b>robas una carta.</b> Si se te acaba el mazo, <b>los que palmaron vuelven a él,</b> barajados: siempre hay a quien llamar.</li>' +
+      '<li>Cada ronda <b>robas una carta,</b> y si te quedas con menos de 2, robas hasta tener 2. Si se te acaba el mazo, <b>los que palmaron vuelven a él,</b> barajados: siempre hay a quien llamar.</li>' +
       '<li>Cuando muere una carta de los Correcables, <b>La Cepa paga el muerto: +1 Voltio.</b> Los Orcos no entregan a los suyos.</li>' +
       '<li>Los de Aether <b>llevan holotraje: ningún golpe les quita más de ' + AJ.tope + ' de vida.</b> A cambio son pocos, y lo que se llevan ellos no deja muerto que cobrar.</li>' +
       '<li>Desde la ronda ' + AJ.calor + ', <b>los dos jefes pierden vida solos,</b> cada ronda más. Aquí nadie se queda a vivir.</li>' +
@@ -1080,7 +1115,7 @@
     limpiaVuelo();
     var h = st.pant === 'inicio' ? vInicio() : st.pant === 'historia' ? vHistoria() : vMesa(), m = st.modal;
     if (m === 'reglas') h += vReglas(); else if (m === 'menu') h += vMenu(); else if (m === 'reinicia') h += vReinicia(); else if (m === 'mote') h += vMote(); else if (m === 'cronica') h += vCronica(); else if (m === 'seguro') h += vSeguro(); else if (m === 'fin') h += vFin();
-    else if (m && m.t === 'carta') h += vGrande(m); else if (m && m.t === 'jefe') h += vJefeGrande(m.p); else if (m && m.t === 'confirma') h += vConfirma(); else if (m && m.t === 'previa') h += vPrevia(m); else if (m && m.t === 'hmazo') h += vMazoH(m); else if (m && m.t === 'botin') h += vBotin(m); else if (m && m.t === 'vin') h += vVin(m); else if (m && m.t === 'colec') h += vColec(m);
+    else if (m && m.t === 'carta') h += vGrande(m); else if (m && m.t === 'jefe') h += vJefeGrande(m.p); else if (m && m.t === 'confirma') h += vConfirma(); else if (m && m.t === 'previa') h += vPrevia(m); else if (m && m.t === 'hmazo') h += vMazoH(m); else if (m && m.t === 'botin') h += vBotin(m); else if (m && m.t === 'cambio') h += vCambio(m); else if (m && m.t === 'nuevac') h += vNuevaCarta(m); else if (m && m.t === 'vin') h += vVin(m); else if (m && m.t === 'colec') h += vColec(m);
     var man = app.querySelector('.mano'), sx = man ? man.scrollLeft : 0, ini = app.querySelector('.inicio'), sy = ini ? ini.scrollTop : 0;
     app.innerHTML = h;
     man = app.querySelector('.mano'); if (man) { man.scrollLeft = sx; man.addEventListener('scroll', masCartas, { passive: true }); masCartas(); } ini = app.querySelector('.inicio'); if (ini) ini.scrollTop = sy;
