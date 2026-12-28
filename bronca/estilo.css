@@ -300,17 +300,6 @@ button.raya.toca b { color: var(--mio); }
 .hueco.mia.entra { box-shadow: 0 0 0 2.5px var(--mio), 0 0 22px rgba(69,210,255,.8); }
 .hueco .chapa.nueva { background: var(--suyo); color: var(--tinta); }
 @keyframes entra { 0% { transform: scale(1.7) rotate(-6deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
-.relato.finronda { gap: 8px; }
-.finronda .rq { font-size: 13px; }
-.finronda .fjs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 1; }
-.finronda .fj { border-radius: 8px; padding: 5px 8px 6px; background: rgba(27,23,34,.08); border-left: 4px solid #0f6f96; display: flex; flex-direction: column; line-height: 1.05; }
-.finronda .fj.suyo { border-left-color: var(--oxido); }
-.finronda .fj small { font-size: 13px; font-weight: 600; color: #5a3320; }
-.finronda .fj b { font-family: var(--titulo); font-weight: 400; font-size: 30px; }
-.finronda .fj b i { font-style: normal; color: var(--rosa); font-size: 18px; margin-right: 3px; }
-.finronda .fj em { font-style: normal; font-size: 14px; font-weight: 700; color: #5a3320; }
-.finronda .fj em.menos { color: #c22525; } .finronda .fj em.mas { color: #1c8a3d; }
-.finronda .gordo { font-size: 21px; padding: 9px 10px; box-shadow: none; }
 .cartelon.paso b { font-size: min(7.6vw, 36px); }
 
 /* 0.8: enlace a la portada común (solo en la página pública) */
@@ -402,13 +391,18 @@ button.raya.toca b { color: var(--mio); }
 .vimg { flex: 0 1 auto; width: 100%; aspect-ratio: var(--ar, 1); max-height: none; min-height: 150px; }
 .vtxt { flex: 1 0 auto; overflow: visible; }
 
-/* jugada rápida: el botón del final de ronda y el del menú */
-.finronda .frp { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: stretch; }
+/* jugada rápida: el botón del pie de la jugada y el del menú */
 .rapb small { display: block; font-size: 12px; font-weight: 600; opacity: .8; }
-.finronda .rapb { background: transparent; border-color: #7a4a2a; color: #5a3320; padding: 4px 10px; font-size: 16px; line-height: 1.1; }
-.finronda .rapb.on { background: #0f6f96; border-color: #0f6f96; color: #fff; }
 .hoja .rapb.on { border-color: var(--voltio); color: var(--voltio); }
 
 /* aviso de que se apuntan las partidas (solo página pública) y ventana del mote */
 .enlace { background: none; border: 0; padding: 4px 0; color: var(--voltio); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .motec { width: 100%; box-sizing: border-box; background: var(--fondo, #110f1c); color: var(--texto); border: 1.5px solid var(--linea); border-radius: 8px; padding: 12px; font: 600 18px var(--ui); }
+
+.relato .rpie .toca { flex: 1; }
+.relato .rapp.on, .relato.calla .rapp.on { background: #0f6f96; border-color: #0f6f96; color: #fff; }
+/* el Buitre elegido: las heridas a las que llega y los huecos desde donde les pega con +2 */
+.hueco .chapa.presa { background: var(--verde); color: var(--tinta); font-size: 11px; }
+.hueco.presa { border-color: var(--verde); box-shadow: 0 0 0 2px var(--verde), 0 0 16px rgba(123,227,143,.6); }
+.hueco .pista em { position: absolute; right: 5px; top: 3px; font-size: 16px; font-style: normal; color: var(--verde); }
+.hueco.bono { border-color: var(--verde); box-shadow: 0 0 0 1px var(--verde), 0 0 12px rgba(123,227,143,.45); }

@@ -1,7 +1,7 @@
 /* Ratas de Neón: Bronca. Prototipo 0.1: la pantalla (pensada para el teléfono). */
 (function () {
   var D = window.BRONCA_DATOS, B = window.BRONCA, C = D.CARTAS, AJ = D.AJUSTE, FACS = D.FACS;
-  var VERSION = '0.38', LLAVE = 'ratas-bronca-partida';
+  var VERSION = '0.39', LLAVE = 'ratas-bronca-partida';
   var app = document.getElementById('app');
   var NIVELES = { facil: { nom: 'Fácil', que: 'La máquina juega a lo loco', ia: 'facil' }, normal: { nom: 'Normal', que: 'Piensa antes de colocar', ia: 'normal' }, cabron: { nom: 'Cabrón', que: 'Y además con ventaja', ia: 'normal', cartas: 1, vida: 4 } };
 
@@ -339,25 +339,23 @@
   function cineDe(evs) {
     clearTimeout(reloj);
     if (!evs.length) { st.cine = null; pinta(); return; }
-    st.cine = { evs: evs, i: 0, t0: Date.now(), pausa: false }; pinta(); suena(sonidoDe(evs[0])); programa();
+    st.cine = { evs: evs, i: 0, t0: Date.now() }; pinta(); suena(sonidoDe(evs[0])); programa();
   }
-  function programa() { clearTimeout(reloj); if ((st.auto || st.rapida) && !st.tuto && st.cine && !st.cine.pausa) reloj = setTimeout(avanza, dura(st.cine.evs[st.cine.i])); }
-  /* la ronda se acaba donde el paso siguiente es «Ronda N» y antes ha habido choque: ahí la jugada se para hasta que se toca el botón */
+  function programa() { clearTimeout(reloj); if ((st.auto || st.rapida) && !st.tuto && st.cine) reloj = setTimeout(avanza, dura(st.cine.evs[st.cine.i])); }
+  /* la ronda se acaba donde el paso siguiente es «Ronda N» y antes ha habido choque. La jugada no se para: sale el cartel de la ronda nueva y sigue */
   function finDeRonda(j) { var c = st.cine; if (st.tuto || !c || j >= c.evs.length || c.evs[j].k !== 'ronda') return false; for (var k = 0; k < j; k++) if (c.evs[k].k === 'choque') return true; return false; }
   function avanza() {
-    clearTimeout(reloj); if (!st.cine || st.cine.pausa) return;
-    if (finDeRonda(st.cine.i + 1)) { st.cine.pausa = true; st.cine.t0 = Date.now(); pinta(); suena('sello'); return; }
+    clearTimeout(reloj); if (!st.cine) return;
     st.cine.i++; st.cine.t0 = Date.now();
     if (st.cine.i >= st.cine.evs.length) return acabaCine();
     pinta(); suena(sonidoDe(st.cine.evs[st.cine.i])); programa();
   }
-  function sigueRonda() { var c = st.cine; if (!c || !c.pausa || Date.now() - c.t0 < 500) return; c.pausa = false; c.i++; c.t0 = Date.now(); pinta(); suena(sonidoDe(c.evs[c.i])); programa(); }
   /* un toque pasa al paso siguiente, pero no antes de que dé tiempo a verlo: los pasos que marcan fase aguantan más */
-  function tocaCine() { var c = st.cine; if (!c || c.pausa) return; var e = c.evs[c.i], freno = window.BRONCA_RAPIDO ? 0 : rapida() ? 150 : (e.k === 'ronda' || e.k === 'coloca' || e.k === 'baja' || e.k === 'choque' || e.k === 'fin') ? 650 : 250; if (Date.now() - c.t0 < freno) return; avanza(); }
-  /* «Saltar» se salta lo que queda de choque, no el final de la ronda ni lo que bajan ellos */
+  function tocaCine() { var c = st.cine; if (!c) return; var e = c.evs[c.i], freno = window.BRONCA_RAPIDO ? 0 : rapida() ? 150 : (e.k === 'ronda' || e.k === 'coloca' || e.k === 'baja' || e.k === 'choque' || e.k === 'fin') ? 650 : 250; if (Date.now() - c.t0 < freno) return; avanza(); }
+  /* «Saltar» se salta lo que queda de choque, no el cartel de la ronda nueva ni lo que bajan ellos */
   function saltaCine() {
-    var c = st.cine; if (!c || c.pausa) return;
-    for (var j = c.i + 1; j < c.evs.length; j++) if (finDeRonda(j)) { clearTimeout(reloj); c.i = j - 1; c.pausa = true; c.t0 = Date.now(); ultPaso = c.evs[c.i]; pinta(); suena('sello'); return; }
+    var c = st.cine; if (!c) return;
+    for (var j = c.i + 1; j < c.evs.length; j++) if (finDeRonda(j)) { c.i = j; c.t0 = Date.now(); pinta(); suena(sonidoDe(c.evs[j])); programa(); return; }
     acabaCine();
   }
   function acabaCine() {
@@ -423,6 +421,7 @@
         else { var vet = B.vetada(S, 0, id, i); cls.push('nopuede'); if (vet) cls.push('vetado'); pista = '<span class="pista">' + (vet ? 'Vetado por<br>las Zapatillas' : 'Cuesta ' + B.coste(S, 0, id, i)) + '</span>'; }
       }
       if (vivo && p === 0 && st.sel && st.sel.t === 'mesa' && st.sel.p === 0 && B.vecinas(st.sel.i).indexOf(i) >= 0 && S.P[0].movs < B.movsMax(S, 0)) cls.push('mover');
+      if (vivo && p === 0 && o.buitre && o.buitre.huecos[i] && (cls.indexOf('puede') >= 0 || cls.indexOf('mover') >= 0)) { cls.push('bono'); pista = pista ? pista.replace('</span>', '<em>+2</em></span>') : '<span class="pista"><em>+2</em></span>'; }
       var mira = '';
       if (vivo && o.cubre && o.cubre[p][i]) { cls.push('cubierto'); mira = '<span class="mira ' + (p === 0 ? 'suya' : 'mia') + '"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 0v5M8 11v5M0 8h5M11 8h5" stroke="currentColor" stroke-width="1.6"/></svg>' + (p === 0 ? 'aquí te pegan' : 'aquí pegas') + '</span>'; }
       return '<button class="' + cls.join(' ') + '" data-a="hueco" data-p="' + p + '" data-i="' + i + '" aria-label="Hueco vacío">' + pista + mira + '</button>';
@@ -438,6 +437,7 @@
       else if (c.come) chapas += '<span class="chapa dos">Come Voltio</span>';
       if (p === 1 && st.nuevas && st.nuevas[Z.u] && !chapas) chapas = '<span class="chapa nueva">Recién bajada</span>';
       if (Z.id === 'malnegocio') { var solo = B.cuantas(S, p) < 2; chapas = '<span class="chapa nadie ' + (solo ? 'solo' : 'salvo') + '">' + (solo ? 'Solo: le pegan' : 'No le pegan') + '</span>'; }
+      if (p === 1 && o.buitre && o.buitre.cartas[i]) { cls.push('presa'); chapas = '<span class="chapa presa">Herida: +2</span>'; }
       if (st.sel && st.sel.t === 'mesa' && st.sel.p === p && st.sel.i === i) cls.push('sel');
       if (st.sel && st.sel.t === 'mesa' && st.sel.p === 0 && p === 0 && B.vecinas(st.sel.i).indexOf(i) >= 0 && S.P[0].movs < B.movsMax(S, 0)) cls.push('mover');
       if (o.dianas && o.dianas.p === p && o.dianas.l.indexOf(i) >= 0) cls.push('diana');
@@ -555,10 +555,10 @@
   }
   function vRelato() {
     var c = st.cine, e = c.evs[c.i], quien = e.k === 'ronda' ? 'Ronda ' + e.t : e.k === 'choque' || e.k === 'pega' || e.k === 'muere' || e.k === 'boom' ? 'Ronda ' + e.t + ' · a hostias' : e.p === 0 ? 'Ronda ' + e.t + ' · tú' : e.p === 1 ? 'Ronda ' + e.t + ' · ' + FR().los : 'Ronda ' + e.t;
-    if (rapida()) return '<div class="relato calla"><p class="rf"></p><div class="rpie"><span class="toca">Jugada rápida</span><button class="salta" data-a="saltar">Saltar</button></div></div>';
+    if (rapida()) return '<div class="relato calla"><p class="rf"></p><div class="rpie"><span class="toca"></span>' + vRapPie() + '<button class="salta" data-a="saltar">Saltar</button></div></div>';
     var txt = dice(e);   /* sin nada que leer, el papel se quita y se mira la mesa */
     return '<div class="relato' + (txt ? '' : ' calla') + '"><p class="rq">' + esc(quien) + ' · ' + (c.i + 1) + ' de ' + c.evs.length + '</p><p class="rf">' + colores(txt) + '</p>' +
-      '<div class="rpie"><span class="toca">' + (st.auto && !st.tuto ? 'Toca para ir más rápido' : 'Toca para seguir') + '</span><button class="salta" data-a="saltar">Saltar</button></div></div>';
+      '<div class="rpie"><span class="toca">' + (st.auto && !st.tuto ? 'Toca para ir más rápido' : 'Toca para seguir') + '</span>' + vRapPie() + '<button class="salta" data-a="saltar">Saltar</button></div></div>';
   }
   function vResumen() {
     var r = st.resumen;
@@ -567,6 +567,17 @@
       '<div class="rpie" style="display:flex;justify-content:flex-end"><span class="toca" style="font-size:13px;font-weight:700;color:#7a4a2a">Toca para seguir</span></div></div>';
   }
   /* huecos vacíos donde una carta nueva se llevaría un golpe ahora mismo: [los míos, los suyos] */
+  /* con el Buitre elegido: a qué cartas heridas llegaría (y desde qué huecos) para pegarles con su +2 */
+  function buitre() {
+    var enMano = st.sel && st.sel.t === 'mano' && S.P[0].mano[st.sel.i] === 'buitres', enMesa = st.sel && st.sel.t === 'mesa' && st.sel.p === 0 && S.P[0].mesa[st.sel.i] && S.P[0].mesa[st.sel.i].id === 'buitres';
+    if (!enMano && !enMesa) return null;
+    var out = { cartas: {}, huecos: {} };
+    for (var i = 0; i < 6; i++) {
+      var T = B.copia(S); if (enMesa) T.P[0].mesa[st.sel.i] = null; T.P[0].mesa[i] = { u: -1, id: 'buitres', peg: 1, vida: 2, max: 2, ch: 0, n: 1 };
+      B.dianas(T, 0, i).forEach(function (d) { var Y = d === 'J' ? null : S.P[1].mesa[d]; if (Y && Y.vida < Y.max) { out.cartas[d] = 1; if (!S.P[0].mesa[i]) out.huecos[i] = 1; } });
+    }
+    return out;
+  }
   function cubiertos() {
     var out = [{}, {}];
     for (var q = 0; q < 2; q++) {
@@ -632,11 +643,7 @@
     else return '';
     return '<div class="cartelon paso ' + cl + '"><b>' + esc(t) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>';
   }
-  function vFinRonda() {
-    var c = st.cine, e = c.evs[c.i], V = e.snap, a = st.antes || V;
-    function caja(p) { var J = (p === 0 ? FACS[st.fac] : FR()).jefe, d = V.P[p].jv - a.P[p].jv; return '<span class="fj ' + (p === 0 ? 'mio' : 'suyo') + '"><small>' + esc(J.corto) + (p === 0 ? ', tu jefe' : '') + '</small><b><i>♥</i>' + Math.max(0, V.P[p].jv) + '</b><em' + (d < 0 ? ' class="menos"' : d > 0 ? ' class="mas"' : '') + '>' + (d < 0 ? '−' + (-d) + ' esta ronda' : d > 0 ? '+' + d + ' esta ronda' : 'ni un rasguño') + '</em></span>'; }
-    return '<div class="relato finronda"><p class="rq">Se acabó la ronda ' + e.t + '</p><div class="fjs">' + caja(0) + caja(1) + '</div><div class="frp">' + vRapida('Rápida') + '<button class="gordo" data-a="rondasig">Empezar la ronda ' + (e.t + 1) + '</button></div></div>';
-  }
+  function vRapPie() { return st.tuto ? '' : '<button class="salta rapp' + (st.rapida ? ' on' : '') + '" data-a="rapida" aria-pressed="' + !!st.rapida + '">Rápida: ' + (st.rapida ? 'sí' : 'no') + '</button>'; }
   function vRapida(rot) {
     return '<button class="flaco rapb' + (st.rapida ? ' on' : '') + '" data-a="rapida" aria-pressed="' + !!st.rapida + '">' + rot + ': ' + (st.rapida ? 'sí' : 'no') + '<small>sin texto</small></button>';
   }
@@ -658,17 +665,17 @@
       V.P.forEach(function (P) { P.mesa.forEach(function (X) { if (X) o.vivos[X.u] = 1; }); });
     } else {
       V = B.foto(S);
-      if (S.fin === null) o.cubre = cubiertos();
+      if (S.fin === null) { o.cubre = cubiertos(); o.buitre = buitre(); }
       if (st.sel && st.sel.t === 'mesa' && S.P[st.sel.p].mesa[st.sel.i]) { var ds = B.dianas(S, st.sel.p, st.sel.i); o.dianas = { p: 1 - st.sel.p, l: ds.filter(function (d) { return d !== 'J'; }), j: ds.indexOf('J') >= 0 }; }
     }
     var sub = S.fin !== null ? 'Se acabó' : st.cine ? '' : st.tuto ? 'Tutorial con Tony' : S.ini === 0 ? 'Colocas tú primero' : 'Colocas después: ya ves lo suyo';
     var Tt = pasoTuto(), abajo;
-    if (st.cine) abajo = st.cine.pausa ? vFinRonda() : vRelato(); else if (st.resumen) abajo = vResumen();
+    if (st.cine) abajo = vRelato(); else if (st.resumen) abajo = vResumen();
     else if (Tt && !Tt.toca) abajo = vTuto() + (Tt.luz === 'mano' ? vMano() : '');      /* mientras Tony explica, la mano y los botones no hacen falta */
     else abajo = (Tt ? vTuto() : vTira()) + vMiron() + vMano() + vBarra();
     return '<div class="mesa">' +
       '<div class="cab"><span class="tony" style="background-image:url(' + img('tonycara') + ')"></span><span class="donde"><b>Ronda ' + V.ronda + '</b><span>' + esc(sub) + '</span></span><button class="flaco" data-a="menu">Menú</button></div>' +
-      vJefe(V, 1, o) + '<div class="campo">' + vLado(V, 1, o) + vRaya(o) + vLado(V, 0, o) + (o.cine && !st.cine.pausa ? vCartel(o.ev, V) : '') + '</div>' + vJefe(V, 0, o) + abajo + '</div>';
+      vJefe(V, 1, o) + '<div class="campo">' + vLado(V, 1, o) + vRaya(o) + vLado(V, 0, o) + (o.cine ? vCartel(o.ev, V) : '') + '</div>' + vJefe(V, 0, o) + abajo + '</div>';
   }
 
   /* ---------- inicio y ventanas ---------- */
@@ -1120,7 +1127,7 @@
     if (a === 'reinicia') { if (puedoReiniciar()) st.modal = 'reinicia'; return pinta(); }
     if (a === 'reiniciasi') { if (st.modal === 'reinicia' && puedoReiniciar()) reinicia(); return; }
     if (a === 'flechas') { st.flechas = st.flechas === 'mias' ? 'todas' : st.flechas === 'todas' ? 'no' : 'mias'; guardalo('ratas-bronca-flechas', st.flechas); return pinta(); }
-    if (a === 'rapida') { st.rapida = !st.rapida; guardalo('ratas-bronca-rapida', st.rapida ? '1' : '0'); suena('carta'); return pinta(); }
+    if (a === 'rapida') { st.rapida = !st.rapida; guardalo('ratas-bronca-rapida', st.rapida ? '1' : '0'); suena('carta'); pinta(); if (st.cine) programa(); return; }
     if (a === 'auto') { st.auto = !st.auto; recuerda(false); return pinta(); }
     if (a === 'salir') { clearTimeout(reloj); st.tuto = null; st.cine = null; st.resumen = null; st.modal = null; st.pant = 'inicio'; recuerda(true); return pinta(); }
     if (a === 'empieza') return nueva(false);
@@ -1131,7 +1138,7 @@
     if (a === 'jefadasi') { st.modal = null; hago({ t: 'jefada' }); return pinta(); }
     if (st.modal) return;
     /* durante la jugada: cualquier toque pasa al paso siguiente */
-    if (st.cine) { if (a === 'rondasig') return sigueRonda(); if (a === 'saltar') return saltaCine(); return tocaCine(); }
+    if (st.cine) { if (a === 'saltar') return saltaCine(); return tocaCine(); }
     if (st.resumen) { st.resumen = null; if (S.fin !== null) st.modal = 'fin'; else { var ult = st.cron.filter(function (c) { return c.r === S.ronda && c.k === 'baja' && c.p === 1; }); st.aviso = ult.length ? ult.map(function (c) { return c.t; }).join(' ') : ''; } return pinta(); }
     if (S.fin !== null) { st.modal = 'fin'; return pinta(); }
     if (a === 'listo') { listo(false); return pinta(); }
@@ -1154,7 +1161,7 @@
     }
     if (st.sel || st.modo) { st.sel = null; st.modo = null; pinta(); }
   }
-  document.addEventListener('keydown', function (e) { if (st.cine && (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight')) { e.preventDefault(); if (st.cine.pausa) sigueRonda(); else tocaCine(); } });
+  document.addEventListener('keydown', function (e) { if (st.cine && (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight')) { e.preventDefault(); tocaCine(); } });
 
   /* ---------- arranque: recarga de la página, teléfono o nube ---------- */
   function arranca(d) {
