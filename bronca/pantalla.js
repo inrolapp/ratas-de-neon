@@ -1,7 +1,7 @@
 /* Ratas de Neón: Bronca. Prototipo 0.1: la pantalla (pensada para el teléfono). */
 (function () {
   var D = window.BRONCA_DATOS, B = window.BRONCA, C = D.CARTAS, AJ = D.AJUSTE, FACS = D.FACS;
-  var VERSION = '0.27', LLAVE = 'ratas-bronca-partida';
+  var VERSION = '0.27.1', LLAVE = 'ratas-bronca-partida';
   var app = document.getElementById('app');
   var NIVELES = { facil: { nom: 'Fácil', que: 'La máquina juega a lo loco', ia: 'facil' }, normal: { nom: 'Normal', que: 'Piensa antes de colocar', ia: 'normal' }, cabron: { nom: 'Cabrón', que: 'Y además con ventaja', ia: 'normal', cartas: 1, vida: 4 } };
 
@@ -63,6 +63,7 @@
     if (!d || d.v !== 2) return false;
     if (d.fac && FACS[d.fac]) st.fac = d.fac; if (d.riv && FACS[d.riv]) st.riv = d.riv; if (d.S && d.S.P && d.pant === 'mesa') { st.fac = d.S.P[0].fac; st.riv = d.S.P[1].fac; } cuadra(); if (d.nivel && NIVELES[d.nivel]) st.nivel = d.nivel; if (d.auto === false) st.auto = false;
     if (d.S && d.S.v === 2 && d.pant === 'mesa') { S = d.S; S.ev = []; st.S = S; st.pant = 'mesa'; st.fac = S.P[0].fac; st.riv = S.P[1].fac; st.sueltaFin = null; st.cron = d.cron || []; st.id = d.id || ('b' + Date.now()); st.hechas = d.hechas || 0; st.deshacer = []; st.cine = null; st.resumen = null; st.sel = null; st.modo = null; st.modal = S.fin !== null ? 'fin' : null; st.esTuto = !!d.esTuto; st.hist = d.hist && D.HISTORIA.C.broncas[d.hist.i] ? d.hist : null; st.histFin = null; st.tuto = d.tuto || null; if (st.tuto && !TUTO[st.tuto.r]) st.tuto = null;
+      if (!st.tuto && S.fin === null && S.cur === 1) S.cur = 0;   /* partida guardada a medio choque (el cuelgue de la 0.32): se vuelve a colocar */
       if (st.tuto && st.tuto.espera) { st.tuto.espera = false; st.tuto.fase = 'luego'; st.tuto.i = 0; if (!TUTO[st.tuto.r].luego.length) avanzaTuto(); }
       else if (st.tuto) { /* lo que estaba a medio tocar (carta elegida, chute, venta) se pierde al recargar: se vuelve al primer toque de ese gesto */
         var L = TUTO[st.tuto.r][st.tuto.fase], k = st.tuto.i;

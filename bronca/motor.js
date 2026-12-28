@@ -154,7 +154,7 @@
         var n = pw; if (tiene(S, q, 'pintada')) n = Math.max(0, n - 1);
         Q.jefe.vida -= n; a.push('j' + q); golpes.push([n, jefe(S, q).a]);
         if (n < pw) extra.push('La Pintada le quita 1 al golpe.');
-        if (n >= 4 && !S.mudo && Q.jefe.vida > 0) { var qj = QUEJA[jefe(S, q).id]; extra.push(jefe(S, q).corto + ': ' + qj[(S.ronda + Q.jefe.vida) % qj.length]); }
+        if (n >= 4 && !S.mudo && Q.jefe.vida > 0) { var qj = QUEJA[jefe(S, q).id]; if (qj) extra.push(jefe(S, q).corto + ': ' + qj[(S.ronda + Q.jefe.vida) % qj.length]); }
       } else {
         var T = objetivos[k]; if (!T) continue;
         var viva = T.vida > 0, m = pw; if (X.id === 'buitres' && T.vida < T.max) m += 2;
