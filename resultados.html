@@ -44,7 +44,7 @@ button { font: 600 16px 'Barlow Condensed', sans-serif; color: var(--texto); bac
 (function () {
   var URL_DIARIO = "https://rymnrrizrjrlxvjpeeaz.supabase.co/functions/v1/ratas";
   var NIVEL = { facil: "Fácil", normal: "Normal", dificil: "Difícil", cabron: "Cabrón" };
-  var FAC = { C: "Correcables", O: "Orcos", A: "Aether" };
+  var FAC = { C: "Correcables", O: "Orcos", A: "Aether", P: "La Cepa", S: "El Sindicato" };
   var cuerpo = document.getElementById("cuerpo"), estado = document.getElementById("estado"), otra = document.getElementById("otra");
   function el(t, txt, cls) { var e = document.createElement(t); if (txt !== undefined && txt !== null) e.textContent = String(txt); if (cls) e.className = cls; return e; }
   function fecha(s) { if (!s) return "—"; try { return new Date(s).toLocaleString("es-ES", { timeZone: "Europe/Madrid", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); } catch (e) { return String(s).slice(0, 16); } }

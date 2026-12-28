@@ -453,4 +453,19 @@ button.raya.toca b { color: var(--mio); }
 .abrec .anum { font-size: 16px; color: var(--tenue); } .abrec .anum b { color: var(--texto); font-size: 19px; } .abrec .anum i { font-style: normal; color: var(--rosa); } .abrec .anum svg { width: 16px; height: 16px; vertical-align: -2px; }
 .abrec .amb { font-style: italic; color: var(--tenue); font-size: 15.5px; }
 .naipe .cst.rebaja { background: var(--verde, #6fe38a); color: var(--tinta); }
-.naipe .nn.lg { font-size: 12.5px; letter-spacing: -.35px; }
+.naipe .nn.lg { font-size: 12.5px; letter-spacing: -.35px; } .naipe .nn.xl { font-size: 11.5px; letter-spacing: -.4px; }
+
+/* La Cepa: cuatro bandas en el inicio y las marcas de esporas y sello en la mesa */
+.bandas.cuatro { grid-template-columns: 1fr 1fr; gap: 7px; } .bandas.cuatro .banda { flex-direction: row; align-items: stretch; } .bandas.cuatro .banda .jf { flex: none; width: 62px; height: auto; min-height: 70px; } .bandas.cuatro .banda .bt { padding: 6px 7px; line-height: 1.12; min-width: 0; } .bandas.cuatro .banda .bn { font-size: 16.5px; letter-spacing: .01em; white-space: nowrap; } .bandas.cuatro .banda .bj { font-size: 12.5px; }
+.hueco .mks { position: absolute; left: 41px; right: 0; bottom: 5px; display: flex; justify-content: flex-start; pointer-events: none; }
+.hueco .mk { font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; padding: 1px 3px; border-radius: 3px; line-height: 1.2; }
+.hueco .mk.esp { background: #7bd13c; color: var(--tinta); box-shadow: 0 0 8px rgba(123,209,60,.7); }
+.hueco .mk.sel { position: absolute; right: 4px; bottom: 19px; width: 15px; height: 15px; padding: 0; border-radius: 50%; background: var(--rojo); color: #fff; border: 1.5px solid #fff; font-size: 9px; line-height: 12px; text-align: center; box-shadow: 0 0 6px rgba(255,70,70,.8); }
+
+/* El Sindicato: las piezas guardadas, junto al jefe */
+.jefe .jn .pz { font-style: normal; font-weight: 700; color: var(--tenue); } .jefe .jn .pz.hay { color: var(--ambar); }
+
+/* modo pruebas y reiniciar el progreso */
+.inicio .flaco.pruebas, .inicio .flaco.borra { display: block; width: 100%; text-align: left; margin-top: 7px; } .flaco.pruebas small, .flaco.borra small { display: block; font-weight: 400; font-size: 12.5px; color: var(--tenue); margin-top: 2px; }
+.flaco.pruebas[aria-pressed="true"] { border-color: var(--ambar); color: var(--ambar); }
+.flaco.borra { border-color: rgba(255,90,90,.55); color: #ff8a8a; }
