@@ -262,7 +262,40 @@
       lema: 'Limpian la columna de enfrente',
       mia: 'Al entrar: **limpian la columna de enfrente: desaparecen las cartas de {R} que haya en ella.** Sin muertos: nadie cobra nada.',
       suya: 'Al entrar: **limpian la columna de enfrente: desaparecen tus cartas de esa columna.** Sin muertos: no cobras nada.',
-      amb: 'Armadura blanca, casco cerrado y música de ascensor. Después huele a limón.' }
+      amb: 'Armadura blanca, casco cerrado y música de ascensor. Después huele a limón.' },
+    /* ---------- cartas de la torre (0.44): una cada 5 pisos; t = el piso donde se gana ---------- */
+    chungo: { fac: 'C', t: 5, nom: 'El Chungo', full: 'El Chungo, el de Al Lado', quien: 'Piltrafa de barrio', coste: 2, peg: 1, vida: 6, modo: 'F', lema: 'Las hostias, para él', mia: '**Bocazas: las cartas de {R} que irían a por su columna o las de al lado le pegan a él.** Las que pegan de lejos, cazan o van al más fuerte, no.', suya: '**Bocazas: tus cartas que irían a por su columna o las de al lado le pegan a él.** Las que pegan de lejos, cazan o van al más fuerte, no.', amb: 'Dos dientes y la boca más grande del barrio. No se calla ni debajo del agua.' },
+    medio: { fac: 'C', t: 10, nom: 'El Medio Muerto', full: 'Genaro el Medio Muerto', quien: 'Correcable', coste: 2, peg: 2, vida: 2, modo: 'F', lema: 'Se muere dos veces', mia: '**La primera vez que muere, cuenta como muerto y se levanta con 1 de vida.** Lo que cobres por un muerto, lo cobras dos veces.', suya: '**La primera vez que muere, cuenta como muerto y se levanta con 1 de vida.** Lo que cobren por un muerto, lo cobran dos veces.', amb: 'La Cepa ya lo ha pagado una vez. Él dice que fue un malentendido.' },
+    chupa: { fac: 'C', t: 15, nom: 'El Chupacables', full: 'Fede el Chupacables', quien: 'Correcable', coste: 3, peg: 2, vida: 5, modo: 'F', lema: '+1 por Voltio sin gastar', mia: '**+1 de pegada por cada Voltio que te quede sin gastar.** Hasta +4.', suya: '**+1 de pegada por cada Voltio que les quede sin gastar a {R}.** Hasta +4.', amb: 'Va enchufado a lo que sobra. Si no sobra nada, se pone de muy mal humor.' },
+    l713: { fac: 'C', t: 20, nom: 'La 713', full: 'La sardinera 713', quien: 'Sardinera', coste: 5, peg: 2, vida: 5, modo: 'F', lema: 'Bajan 2 baratas de tu mazo', mia: '**Al entrar: bajan de ella las 2 primeras cartas de coste 2 o menos de tu mazo,** gratis, a huecos libres.', suya: '**Al entrar: bajan de ella las 2 primeras cartas de coste 2 o menos del mazo de {R},** gratis, a huecos libres.', amb: 'Llega tarde, llena y torcida. Pero llega.' },
+    dedos: { fac: 'C', t: 25, nom: 'La Dedos', full: 'Mari la Dedos', quien: 'Piltrafa de barrio', coste: 2, peg: 1, vida: 3, modo: 'L', lema: 'Pega al jefe: roba 1 Voltio', mia: '**Cada vez que pega a {J}, le roba 1 Voltio:** la ronda siguiente, {R} tienen 1 menos y tú 1 más.', suya: '**Cada vez que pega a {J}, te roba 1 Voltio:** la ronda siguiente, tú tienes 1 menos y {R} 1 más.', amb: 'Te da la mano y luego te cuentas los dedos. Y los anillos.' },
+    sinfrenos: { fac: 'C', t: 30, nom: 'El Sinfrenos', full: 'Tito el Sinfrenos', quien: 'Correcable', coste: 3, peg: 3, vida: 2, modo: 'F', lema: 'Pega nada más entrar', mia: '**Al entrar, pega ya,** sin esperar a nadie. Luego pega otra vez, con todos.', suya: '**Al entrar, pega ya,** sin esperar a nadie. Luego pega otra vez, con todos.', amb: 'Los frenos los vendió. Dice que nunca los usaba.' },
+    petardo: { fac: 'C', t: 35, nom: 'El Petardo', full: 'Lucas el Petardo', quien: 'Correcable', coste: 2, peg: 3, vida: 2, modo: 'F', lema: 'Al morir, revienta: −2', mia: '**Al morir, revienta: −2 de vida a las cartas pegadas a él, las tuyas también,** y a las de {R} de su columna.', suya: '**Al morir, revienta: −2 de vida a las cartas pegadas a él, las suyas también,** y a las tuyas de su columna.', amb: 'Lleva las celdas pinchadas en serie. Se lo han dicho. Le da igual.' },
+    jax: { fac: 'C', t: 40, nom: 'Jax', full: 'Jax, el novato', quien: 'Correcable', coste: 4, peg: 3, vida: 3, modo: 'D', lema: 'Esquiva el primer golpe', mia: '**Esquiva el primer golpe que le den cada ronda.** Lo que quema o revienta le hace daño igual.', suya: '**Esquiva el primer golpe que le den cada ronda.** Lo que quema o revienta le hace daño igual.', amb: 'Una rodilla que chirría, una moto a medio pagar y más suerte que cabeza.' },
+    chivato: { fac: 'C', t: 45, nom: 'El Chivato', full: 'Santi el Chivato', quien: 'Piltrafa de barrio', coste: 3, peg: 2, vida: 3, modo: 'L', lema: 'Les quita su carta más cara', mia: '**Al entrar: la carta más cara de la mano de {R} vuelve al fondo de su mazo.**', suya: '**Al entrar: la carta más cara de tu mano vuelve al fondo de tu mazo.**', amb: 'Lo cuenta todo, a quien sea y casi gratis. Sigue vivo porque también cuenta lo de los demás.' },
+    kinetik: { fac: 'C', t: 50, nom: 'Kinetik', full: 'Kinetik, el de La Deriva', quien: 'Correcable', coste: 5, peg: 4, vida: 6, modo: 'F', lema: 'Salva a uno y se lo cobra', mia: '**Una vez por ronda: si va a morir otra carta tuya, vuelve a tu mano y te debe 1 Voltio,** que cobras la ronda siguiente.', suya: '**Una vez por ronda: si va a morir otra carta de {R}, vuelve a su mano y les debe 1 Voltio,** que cobran la ronda siguiente.', amb: '«Tu vida no vale nada en esta torre, novato. Así que hazla valer.»' },
+
+    primo: { fac: 'O', t: 5, nom: 'El Primo', full: 'El primo de alguien', quien: 'Orco', coste: 2, peg: 3, vida: 4, modo: 'F', lema: 'Pega y aguanta. Ya está', mia: 'No hace nada especial. **Pega y aguanta,** que para eso lo han traído.', suya: 'No hace nada especial. **Pega y aguanta,** que para eso lo han traído.', amb: 'Es primo de alguien. Aquí todo el mundo es primo de alguien.' },
+    canastas: { fac: 'O', t: 10, nom: 'El Trescanastas', full: 'Richi el Trescanastas', quien: 'Orco', coste: 3, peg: 2, vida: 5, modo: 'B', lema: 'Pega a las tres columnas', mia: 'No tiene truco: **pega en barrido,** a las tres columnas a la vez.', suya: 'No tiene truco: **pega en barrido,** a las tres columnas a la vez.', amb: 'Se ganó el nombre en la cancha. Hay quien le llama «el Trescanas». Solo una vez.' },
+    chapas: { fac: 'O', t: 15, nom: 'El Chapas', full: 'Ximo el Chapas', quien: 'Orco', coste: 3, peg: 3, vida: 5, modo: 'F', lema: 'Cada golpe le quita 1 menos', mia: '**Cada golpe le quita 1 menos de vida.**', suya: '**Cada golpe le quita 1 menos de vida.**', amb: 'Se ha atornillado media persiana al pecho. La otra media la lleva su hermano.' },
+    abuela: { fac: 'O', t: 20, nom: 'La Abuela', full: 'La abuela del Bloque', quien: 'Orca', coste: 3, peg: 2, vida: 4, modo: 'F', lema: 'Cura 4 a tu jefe', mia: '**Al entrar: +4 de vida a {M}.**', suya: '**Al entrar: +4 de vida a {M}.**', amb: 'Tiene cuarenta y un años. En el Bloque, con eso ya eres la abuela de todos.' },
+    hijo: { fac: 'O', t: 25, nom: 'El Niño de Mamá', full: 'Josemi, el niño de mamá', quien: 'Orco', coste: 2, peg: 2, vida: 4, modo: 'F', lema: 'Pegan a tu jefe: +1', mia: '**Cada golpe que le den a {M}: +1 de pegada.** Para siempre.', suya: '**Cada golpe que le des a {M}: +1 de pegada.** Para siempre.', amb: '«A mi madre, ni tocarla.» Lo dice llorando, que es cuando más pega.' },
+    apuestas: { fac: 'O', t: 30, nom: 'El Apuestas', full: 'Tino el Apuestas', quien: 'Orco', coste: 2, peg: 0, vida: 5, modo: 'N', lema: 'Muere un rival: +1 Voltio', mia: 'No pega. **Cada vez que muere una carta de {R}: +1 Voltio para ti** la ronda siguiente.', suya: 'No pega. **Cada vez que muere una carta tuya: +1 Voltio para {R}** la ronda siguiente.', amb: 'Lleva las apuestas de la Picadora. Gana siempre: apuesta a que alguien pierde.' },
+    machaca: { fac: 'O', t: 35, nom: 'El Machaca', full: 'Goyo el Machaca', quien: 'Orco', coste: 4, peg: 5, vida: 6, modo: 'F', lema: 'Lo que sobra, al jefe', mia: '**Si mata a una carta, lo que sobre del golpe se lo lleva {J}.**', suya: '**Si mata a una carta, lo que sobre del golpe se lo lleva {J}.**', amb: 'No sabe pegar flojo. Lo intentó una vez, con un amigo. Ya no tiene amigo.' },
+    portero: { fac: 'O', t: 40, nom: 'El Portero', full: 'El portero de la Cancha', quien: 'Orco', coste: 3, peg: 3, vida: 6, modo: 'F', lema: 'El rival no mueve cartas', mia: '**Mientras esté en la mesa, {R} no pueden mover cartas.** Por aquí no pasa nadie.', suya: '**Mientras esté en la mesa, no puedes mover cartas.** Por aquí no pasa nadie.', amb: 'Está en la puerta de la Cancha. La Cancha no tiene puerta. Da igual: no pasa nadie.' },
+    armario: { fac: 'O', t: 45, nom: 'El Armario', full: 'El Armario', quien: 'Orco', coste: 5, peg: 7, vida: 9, modo: 'F', lema: 'No hace nada. Ni falta', mia: 'No hace nada especial. **No le hace falta.**', suya: 'No hace nada especial. **No le hace falta.**', amb: 'Para pasar por las puertas se pone de lado. Las puertas, también.' },
+    campeon: { fac: 'O', t: 50, nom: 'El Campeón', full: 'El campeón de la Picadora', quien: 'Orco', coste: 5, peg: 6, vida: 7, modo: 'F', lema: 'Reta al que más pega', mia: '**Al entrar: reta a la carta de {R} que más pega. Se pegan los dos ahí mismo,** antes que nadie.', suya: '**Al entrar: reta a tu carta que más pega. Se pegan los dos ahí mismo,** antes que nadie.', amb: 'Veintitrés noches sin irse por los rodillos. La grada ya no apuesta contra él.' },
+
+    becario: { fac: 'A', t: 5, nom: 'El Becario', full: 'El becario', quien: 'Aether', coste: 2, peg: 3, vida: 3, modo: 'F', lema: 'No cobra. Pega igual', mia: 'No hace nada especial. **Pega porque se lo han mandado.**', suya: 'No hace nada especial. **Pega porque se lo han mandado.**', amb: 'Lleva nueve años de prueba. Le han dicho que va muy bien.' },
+    sustituto: { fac: 'A', t: 10, nom: 'El Sustituto', full: 'El sustituto', quien: 'Aether', coste: 2, peg: 2, vida: 3, modo: 'F', lema: 'Si muere, vuelve a tu mano', mia: '**Si muere, vuelve a tu mano.** Mandan a otro igual.', suya: '**Si muere, vuelve a la mano de {R}.** Mandan a otro igual.', amb: 'Arriba nadie es imprescindible. Siempre hay otro esperando la mesa.' },
+    retoque: { fac: 'A', t: 15, nom: 'La del Retoque', full: 'La del retoque', quien: 'Aether', coste: 2, peg: 1, vida: 3, modo: 'L', lema: 'Cura del todo a una tuya', mia: '**Al entrar: cura del todo a tu carta más herida.**', suya: '**Al entrar: cura del todo a la carta más herida de {R}.**', amb: 'Te deja como nuevo. Lo de dentro ya es cosa tuya.' },
+    guardia: { fac: 'A', t: 20, nom: 'El Guardia', full: 'El Guardia Blanco', quien: 'Aether', coste: 3, peg: 1, vida: 7, modo: 'F', lema: 'Se come los golpes al jefe', mia: '**Los golpes a {M} se los lleva él.**', suya: '**Los golpes a {M} se los lleva él.**', amb: 'Armadura blanca y ni una palabra. Le pagan por estar en medio.' },
+    corte: { fac: 'A', t: 25, nom: 'El del Corte', full: 'El del corte de suministro', quien: 'Aether', coste: 3, peg: 2, vida: 3, modo: 'L', lema: 'Les corta 2 Voltios', mia: '**Al entrar: {R} tienen 2 Voltios menos la ronda siguiente.**', suya: '**Al entrar: tienes 2 Voltios menos la ronda siguiente.**', amb: '«Corte por mantenimiento. Disculpen las molestias.» No hay mantenimiento.' },
+    rrhh: { fac: 'A', t: 30, nom: 'El de Personal', full: 'El de Recursos Humanos', quien: 'Aether', coste: 4, peg: 1, vida: 4, modo: 'L', lema: '−1 de pegada a todas', mia: '**Al entrar: −1 de pegada a todas las cartas de {R}.**', suya: '**Al entrar: −1 de pegada a todas tus cartas.**', amb: 'Os reúne a todos para deciros que sois una gran familia. Luego cesa a tres.' },
+    directo: { fac: 'A', t: 35, nom: 'El Directo', full: 'La Picadora, en directo', quien: 'Aether', coste: 3, peg: 0, vida: 3, modo: 'N', lema: 'Cada muerte cura a tu jefe', mia: 'No pega. **Cada vez que muere una carta, de quien sea: +1 de vida a {M}.**', suya: 'No pega. **Cada vez que muere una carta, de quien sea: +1 de vida a {M}.**', amb: 'Arriba lo televisan. Cada muerto sube la audiencia, y la audiencia sienta de maravilla.' },
+    accionista: { fac: 'A', t: 40, nom: 'La Accionista', full: 'La accionista', quien: 'Aether', coste: 4, peg: 2, vida: 4, modo: 'L', lema: 'Tus cartas cuestan 1 menos', mia: '**Mientras esté en la mesa, tus cartas cuestan 1 Voltio menos.** Nunca menos de 1.', suya: '**Mientras esté en la mesa, las cartas de {R} cuestan 1 Voltio menos.** Nunca menos de 1.', amb: 'No ha bajado nunca. Tiene gente que baja por ella.' },
+    seguridad: { fac: 'A', t: 45, nom: 'El de Seguridad', full: 'El de seguridad', quien: 'Aether', coste: 4, peg: 4, vida: 6, modo: 'F', lema: 'Pega, aguanta y sonríe', mia: 'No hace nada especial. **Pega, aguanta** y te desea un buen día.', suya: 'No hace nada especial. **Pega, aguanta** y te desea un buen día.', amb: 'Te parte la cara y te desea un buen día. Las dos cosas van en el sueldo.' },
+    desinf: { fac: 'A', t: 50, nom: 'La Desinfección', full: 'La desinfección del barrio', quien: 'Aether', coste: 5, peg: 2, vida: 6, modo: 'F', lema: '−2 a todas las demás', mia: '**Al entrar: −2 de vida a todas las demás cartas, las tuyas también.**', suya: '**Al entrar: −2 de vida a todas las demás cartas, las suyas también.**', amb: 'Primero fumigan el barrio. Luego preguntan si había alguien.' }
   };
 
   var MODOS = {
@@ -307,7 +340,8 @@
     robaDesde: 99,    /* ronda desde la que se roban roba2 */
     roba2: 1,
     manoMin: 2,       /* si al empezar la ronda tienes menos, robas hasta llegar (pedido en la 0.42: que al final no te quedes con una sola carta) */
-    vidaSuelta: { C: -8, O: 0, A: 5 },   /* vida de más o de menos de cada jefe en la bronca suelta: la mano mínima ayuda más a los baratos y esto lo cuadra (medido) */
+    vidaSuelta: { C: -8, O: 0, A: 0 },   /* vida de más o de menos de cada jefe en la bronca suelta: la mano mínima ayuda más a los baratos y esto lo cuadra (medido) */
+    vidaAether: { O: [2, 3, 5], C: [8, 0, 2] },   /* y la de más del Primero según contra quién: [cartas ganadas desde las que cambia, antes, después] (medido en la 0.44, con mazos de 12) */
     recicla: true,    /* al acabarse el mazo, los muertos vuelven a él, barajados */
     viuda: 1,         /* cartas que roba La Viuda por ronda, como mucho (0 = sin tope) */
     robaVeces: 0,     /* veces por ronda que se puede robar pagando (0 = sin tope) */
@@ -323,18 +357,23 @@
     holo: 2,          /* lo más que le quita un golpe al Holotraje */
     piropo: 3,        /* pegada que quita la Piropos */
     boom: 2,          /* lo que quita un reventón */
+    desinf: 2,        /* lo que quita La Desinfección a todas las demás cartas */
     estiron: 5,       /* pegada a la que revienta el Estirón */
     calor: 10         /* ronda desde la que la bronca se calienta */
   };
 
-  function mazo(fac) { var out = []; for (var k in CARTAS) if (CARTAS[k].fac === fac) out.push(k); return out; }
+  /* el mazo clásico de una banda: sus 17 cartas de siempre, sin las de la torre */
+  function mazo(fac) { var out = []; for (var k in CARTAS) if (CARTAS[k].fac === fac && !CARTAS[k].t) out.push(k); return out; }
 
   /* ---------- modo historia ----------
      Categorías de carta: 0 morralla, 1 con nombre, 2 leyenda. Las que no salen aquí son morralla. */
   var RAREZA = { nom: ['Morralla', 'Con nombre', 'Leyenda'], de: {
     puri: 1, chato: 1, sobrevoltado: 1, subastador: 1, veterana: 2, kilo: 2, nido: 2,
     saltadientes: 1, velatorio: 1, sacudidas: 1, cazador: 1, muro: 2, vigas: 2, familia: 2,
-    orconuevo: 1, escudo: 1, rifle: 1, holo: 1, trato: 2, noche: 2, fregonas: 2 } };
+    orconuevo: 1, escudo: 1, rifle: 1, holo: 1, trato: 2, noche: 2, fregonas: 2,
+    chungo: 1, medio: 1, chupa: 1, l713: 2, dedos: 1, sinfrenos: 1, jax: 2, chivato: 1, kinetik: 2,
+    canastas: 1, chapas: 1, abuela: 2, hijo: 1, apuestas: 1, machaca: 1, portero: 2, armario: 1, campeon: 2,
+    sustituto: 1, retoque: 1, guardia: 2, corte: 1, rrhh: 1, directo: 1, accionista: 2, seguridad: 1, desinf: 2 } };
   /* La colección de cada banda: con qué se empieza (morralla y una sola buena, la última de la lista) y lo que se gana jugando.
      Los mazos de salida están elegidos midiendo: los tres cruces salen entre el 47 % y el 55 % (colec.js).
      Vale para la historia y para la bronca suelta. abre: la bronca de la historia que hay que ganar para que la banda aparezca. */
@@ -346,6 +385,8 @@
     A: { inicial: ['paseo', 'mudado', 'catador', 'miron', 'piropo', 'caldera', 'prueba', 'manten', 'ascenso', 'agua', 'orconuevo'],
       botin: ['holo', 'escudo', 'rifle', 'trato', 'noche', 'fregonas'], abre: 'c5', abreTxt: 'Se abre al ganar a La Madre' }
   };
+  /* las cartas de la torre de cada banda, en el orden en que se ganan: la del piso 5, la del 10… */
+  ['C', 'O', 'A'].forEach(function (f) { var l = []; for (var k in CARTAS) if (CARTAS[k].fac === f && CARTAS[k].t) l.push(k); COLEC[f].torre = l.sort(function (a, b) { return CARTAS[a].t - CARTAS[b].t; }); });
   /* botín de la bronca suelta: puntos por bronca y los que hacen falta para elegir carta */
   var BOTIN = { gana: 2, pierde: 1, hacen: 3 };
   /* Cada historia: la banda con la que juegas, el mazo cutre de salida, lo que se puede ganar y las broncas.
@@ -426,8 +467,8 @@
       { nom: 'Las esclusas', img: 's_esclusa', que: 'El paso lo cierra el Sindicato. Y el Voltio, también.', pisos: [['@chungo', 'esclusa'], ['vigas', 'apagon'], ['orconuevo', 'esclusa'], ['familia', null], ['agua', 'apagon'], ['manten', 'esclusa'], ['@barreras', 'sobrado'], ['caldera', 'horno'], ['noche', 'apagon'], ['@madre', 'esclusa']] },
       { nom: 'Aether', img: 's_muelles', que: 'La punta. Limpio, frío y con sonrisa.', pisos: [['paseo', 'calma'], ['mudado', null], ['catador', 'sobrado'], ['piropo', 'calma'], ['miron', 'apagon'], ['ascenso', 'chapa'], ['trato', 'calma'], ['rifle', 'armados'], ['holo', 'sobrado'], ['@primero', 'calma']] }
     ],
-    /* medidas con partidas simuladas; en negativo, los pisos con el rival torpe */
-    vidas: {C:[21,19,19,25,-24,-24,-29,-23,-32,-29,-26,-16,-30,-25,-28,-30,16,17,-30,17,-20,-28,-20,-28,-32,-23,17,-29,-24,22,19,26,28,22,42,26,23,30,36,29,27,28,23,30,43,26,30,35,25,37],O:[18,15,11,20,-19,-21,-23,-23,-25,-25,-16,-10,-25,-17,-18,-28,17,-29,-25,17,-13,-21,-16,-25,-31,-15,-32,-27,-17,18,-32,-29,23,18,19,19,23,23,18,23,21,20,20,26,18,17,24,17,21,29],A:[19,16,17,19,-19,-19,-23,-20,-24,-22,-17,-13,-21,-17,-17,-20,18,-22,-22,-27,-13,-20,-13,-20,-25,-14,-21,-23,-14,18,-27,-19,19,-27,-27,19,19,21,-24,20,20,20,21,23,-31,23,23,19,22,25]}
+    /* medidas con partidas simuladas (0.44: con las cartas de la torre en los dos mazos); en negativo, los pisos con el rival torpe */
+    vidas: {C:[21,17,19,25,-24,-24,-28,-25,-33,-30,-22,-17,-25,-23,-23,-32,17,20,-25,14,-19,-23,-20,-24,-30,-20,14,-27,-22,25,19,39,26,27,40,27,27,32,42,35,26,28,22,28,43,21,29,34,26,35],O:[19,16,11,21,-19,-23,-24,-23,-27,-26,-17,-8,-29,-15,-17,-35,20,-38,-22,13,-13,-25,-12,-25,-31,-15,-26,-30,-15,16,-27,-41,26,20,23,23,28,25,20,33,22,22,22,26,32,18,25,21,23,33],A:[18,17,15,20,-19,-19,-23,-21,-25,-23,-18,-11,-19,-19,-17,-19,19,-21,-21,-27,-15,-20,-17,-20,-27,-17,-23,-26,-17,16,-26,-15,21,-23,-26,19,19,23,-28,17,20,21,20,20,-33,23,24,19,21,25]}
   };
   var CONTR = { al: function (n) { return /^El /.test(n) ? 'al ' + n.slice(3) : /^La /.test(n) ? 'a la ' + n.slice(3) : 'a ' + n; }, del: function (n) { return /^El /.test(n) ? 'del ' + n.slice(3) : /^La /.test(n) ? 'de la ' + n.slice(3) : 'de ' + n; } };
   /* el piso n (1 a 50) para la banda f: rival, mazo, norma y vida */
@@ -440,8 +481,9 @@
     F = FACS[fac]; for (k in F.jefe) jefe[k] = F.jefe[k]; for (k in base) jefe[k] = base[k];
     jefe.cargo = Z.nom + ', piso ' + n + '.'; var tv = TORRE.vidas[f][n - 1]; jefe.vida = vida || Math.abs(tv);
     var banda = {}; for (k in F) banda[k] = F[k]; banda.nom = jefe.nom; banda.los = 'los ' + CONTR.del(jefe.nom); banda.Los = 'Los ' + CONTR.del(jefe.nom); if (quien === 'madre' || quien === 'primero') { banda.los = F.los; banda.Los = F.Los; } banda.jefe = jefe;
-    var bot = COLEC[fac].botin, nb = [1, 2, 3, 5, 6][z], mz = COLEC[fac].inicial.concat(bot.slice(0, nb)).filter(function (x) { return fuera.indexOf(x) < 0; });
-    return { n: n, zona: z, fac: fac, jefe: jefe, banda: banda, mazo: mz, norma: d[1], ia: n <= 4 || tv < 0 ? 'facil' : 'normal', gordo: n % 10 === 0, premio: n % 5 === 0 };
+    /* el mazo de enfrente crece con la zona: más cartas de botín y, desde la segunda, también de las de la torre */
+    var bot = COLEC[fac].botin, nb = [1, 2, 3, 5, 6][z], mz = COLEC[fac].inicial.concat(bot.slice(0, nb), COLEC[fac].torre.slice(0, [0, 1, 3, 5, 7][z])).filter(function (x) { return fuera.indexOf(x) < 0; });
+    return { n: n, zona: z, fac: fac, jefe: jefe, banda: banda, mazo: mz, norma: d[1], ia: n <= 4 || tv < 0 ? 'facil' : 'normal', gordo: n % 10 === 0, premio: n % 5 === 0, carta: n % 5 === 0 ? COLEC[f].torre[n / 5 - 1] : null };
   }
 
   root.BRONCA_DATOS = { CARTAS: CARTAS, MODOS: MODOS, FACS: FACS, MOTES: MOTES, AJUSTE: AJUSTE, mazo: mazo, HISTORIA: HISTORIA, RAREZA: RAREZA, COLEC: COLEC, BOTIN: BOTIN, bandaHist: bandaHist, TORRE: TORRE, piso: piso };

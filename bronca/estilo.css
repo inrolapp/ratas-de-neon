@@ -442,3 +442,15 @@ button.raya.toca b { color: var(--mio); }
 @keyframes abrepop { from { transform: scale(.7); opacity: 0; } 60% { transform: scale(1.04); opacity: 1; } to { transform: none; } }
 .gordo.azul { background: var(--voltio); color: var(--tinta); box-shadow: 0 0 18px rgba(69,210,255,.4); }
 .raya .rn { color: var(--ambar); }
+
+/* cartas de la torre */
+.torrep .ne em.pc { display: inline-flex; align-items: center; gap: 5px; padding: 2px 6px 2px 2px; } .torrep .ne em.pc u { width: 20px; height: 24px; border-radius: 3px; background-size: cover; background-position: center 20%; text-decoration: none; }
+.premio { display: flex; gap: 10px; align-items: center; border: 1.5px solid var(--voltio); border-radius: 10px; padding: 7px; background: rgba(69,210,255,.08); text-align: left; } .premio.r2 { border-color: var(--ambar); background: rgba(255,181,74,.1); }
+.premio .foto { flex: none; width: 52px; height: 64px; border-radius: 6px; background-size: cover; background-position: center 20%; } .premio i { display: block; font-style: normal; font-size: 13.5px; color: var(--voltio); } .premio.r2 i { color: var(--ambar); } .premio b { display: block; font-family: var(--titulo); font-weight: 400; font-size: 23px; line-height: 1.05; } .premio small { display: block; font-size: 15px; color: var(--tenue); line-height: 1.2; }
+.abrec.carta .aimg { position: relative; flex: 0 1 300px; align-self: center; width: min(240px, 62vw); min-height: 150px; background-position: center 18%; } .abrec.carta.r0 .aimg, .abrec.carta.r1 .aimg { border-color: var(--voltio); box-shadow: 0 0 34px rgba(69,210,255,.4); }
+.abrec.carta .aimg .cst { position: absolute; top: 8px; left: 8px; width: 34px; height: 34px; border-radius: 50%; background: var(--voltio); color: var(--tinta); font-family: var(--titulo); font-size: 23px; display: flex; align-items: center; justify-content: center; }
+.abrec.carta .aimg .rz { position: absolute; left: 0; right: 0; bottom: 0; padding: 5px; font-size: 14px; font-weight: 700; color: var(--ambar); background: rgba(17,15,28,.78); border-radius: 0 0 12px 12px; }
+.abrec .anum { font-size: 16px; color: var(--tenue); } .abrec .anum b { color: var(--texto); font-size: 19px; } .abrec .anum i { font-style: normal; color: var(--rosa); } .abrec .anum svg { width: 16px; height: 16px; vertical-align: -2px; }
+.abrec .amb { font-style: italic; color: var(--tenue); font-size: 15.5px; }
+.naipe .cst.rebaja { background: var(--verde, #6fe38a); color: var(--tinta); }
+.naipe .nn.lg { font-size: 12.5px; letter-spacing: -.35px; }
