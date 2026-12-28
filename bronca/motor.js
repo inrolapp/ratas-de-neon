@@ -20,9 +20,11 @@
   function del(n) { if (/^El /.test(n)) return 'del ' + n.slice(3); if (/^La /.test(n)) return 'de la ' + n.slice(3); if (/^Las /.test(n)) return 'de las ' + n.slice(4); if (/^Los /.test(n)) return 'de los ' + n.slice(4); return 'de ' + n; }
   function min(n) { if (/^(El|La|Las|Los) /.test(n)) return n.charAt(0).toLowerCase() + n.slice(1); return n; }
   function lista(a) { if (a.length < 2) return a.join(''); return a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1]; }
-  function jefe(S, p) { return FACS[S.P[p].fac].jefe; }
-  function los(S, p) { return FACS[S.P[p].fac].los; }
-  function Los(S, p) { return FACS[S.P[p].fac].Los; }
+  /* en el modo historia la otra banda trae nombre y jefe propios (P.banda); si no, los de su facción */
+  function bandaDe(S, p) { return S.P[p].banda || FACS[S.P[p].fac]; }
+  function jefe(S, p) { return bandaDe(S, p).jefe; }
+  function los(S, p) { return bandaDe(S, p).los; }
+  function Los(S, p) { return bandaDe(S, p).Los; }
   function soy(S, p) { return S.yo === p; }
   function varios(n) { return /^(Los|Las) /.test(n); }
   function volts(n) { return n + (n === 1 ? ' Voltio' : ' Voltios'); }
@@ -31,7 +33,7 @@
   function fotoC(X) { return X ? { u: X.u, id: X.id, peg: X.peg, vida: X.vida, max: X.max, ch: X.ch, mote: X.mote, n: X.n, trato: X.trato } : null; }
   function foto(S) {
     return { ronda: S.ronda, ini: S.ini, cur: S.cur, fin: S.fin, P: S.P.map(function (P) {
-      return { fac: P.fac, jv: P.jefe.vida, jm: P.jefe.max, volt: P.volt, mano: P.mano.length, mazo: P.mazo.length, jefada: P.jefada, colleja: P.colleja, mesa: P.mesa.map(fotoC) };
+      return { fac: P.fac, banda: P.banda || null, jv: P.jefe.vida, jm: P.jefe.max, volt: P.volt, mano: P.mano.length, mazo: P.mazo.length, jefada: P.jefada, colleja: P.colleja, mesa: P.mesa.map(fotoC) };
     }) };
   }
   function ev(S, k, p, de, txt, mas) {
@@ -44,7 +46,7 @@
   function copiaC(X) { return X ? { u: X.u, id: X.id, peg: X.peg, vida: X.vida, max: X.max, ch: X.ch, mote: X.mote, nm: X.nm, pg: X.pg, boom: X.boom, vend: X.vend, n: X.n, trato: X.trato } : null; }
   function copia(S) {
     return { v: S.v, ronda: S.ronda, ini: S.ini, cur: S.cur, fin: S.fin, yo: S.yo, uid: S.uid, muertes: S.muertes, mudo: true, ev: [],
-      P: S.P.map(function (P) { return { fac: P.fac, jefe: { vida: P.jefe.vida, max: P.jefe.max }, mano: P.mano.slice(), mazo: P.mazo.slice(), muertos: P.muertos.slice(), mesa: P.mesa.map(copiaC),
+      P: S.P.map(function (P) { return { fac: P.fac, banda: P.banda || null, jefe: { vida: P.jefe.vida, max: P.jefe.max }, mano: P.mano.slice(), mazo: P.mazo.slice(), muertos: P.muertos.slice(), mesa: P.mesa.map(copiaC),
         volt: P.volt, guarda: P.guarda, extra: P.extra, debe: P.debe, movs: P.movs, chute: P.chute, jefada: P.jefada, colleja: P.colleja, robR: P.robR || 0, llam: P.llam || 0, viu: P.viu || 0 }; }) };
   }
 
@@ -433,13 +435,16 @@
     var facs = o.facs || ['C', 'O'];
     var S = { v: 2, ronda: 0, ini: 0, cur: 0, fin: null, yo: o.yo === undefined ? 0 : o.yo, uid: 0, muertes: 0, mudo: !!o.mudo, ev: [], P: [] };
     for (var p = 0; p < 2; p++) {
-      var J = FACS[facs[p]].jefe, fijo = o.mazos && o.mazos[p], mz = fijo ? fijo.concat(baraja(D.mazo(facs[p]).filter(function (c) { return fijo.indexOf(c) < 0; }), rnd)) : baraja(D.mazo(facs[p]), rnd), k;
+      var bnd = (o.bandas && o.bandas[p]) || null, J = (bnd || FACS[facs[p]]).jefe, fijo = o.mazos && o.mazos[p], k;
+      /* o.solo: el mazo es exactamente el que se pasa, barajado (modo historia); sin él, el orden fijo del tutorial y detrás el resto de la facción */
+      var mz = fijo ? (o.solo ? baraja(fijo.slice(), rnd) : fijo.concat(baraja(D.mazo(facs[p]).filter(function (c) { return fijo.indexOf(c) < 0; }), rnd))) : baraja(D.mazo(facs[p]), rnd);
+      if (o.solo) fijo = null;
       /* que la mano de salida no sea un atasco: una carta de coste 1 entre las 4 primeras y otra de coste 2 o menos entre las 5 */
-      function sube(tope, hasta) { for (k = 0; k < hasta; k++) if (C[mz[k]].coste <= tope && !mz[k + '_']) { } var ok = 0, j; for (k = 0; k < hasta; k++) if (C[mz[k]].coste <= tope) ok++; return ok; }
+      function sube(tope, hasta) { hasta = Math.min(hasta, mz.length); for (k = 0; k < hasta; k++) if (C[mz[k]].coste <= tope && !mz[k + '_']) { } var ok = 0, j; for (k = 0; k < hasta; k++) if (C[mz[k]].coste <= tope) ok++; return ok; }
       if (!fijo && sube(1, 4) < 1) { for (k = 4; k < mz.length; k++) if (C[mz[k]].coste <= 1) { var j1 = Math.floor(rnd() * 4), t1 = mz[j1]; mz[j1] = mz[k]; mz[k] = t1; break; } }
       if (!fijo && sube(2, 5) < 2) { for (k = 5; k < mz.length; k++) if (C[mz[k]].coste <= 2) { var j2 = 4, t2 = mz[j2]; mz[j2] = mz[k]; mz[k] = t2; break; } }
       var vidaJ = J.vida + ((o.vidaMas && o.vidaMas[p]) || 0), nMano = AJ.mano + ((o.cartasMas && o.cartasMas[p]) || 0);
-      S.P.push({ fac: facs[p], jefe: { vida: vidaJ, max: vidaJ }, mano: mz.splice(0, nMano), mazo: mz, muertos: [], mesa: [null, null, null, null, null, null],
+      S.P.push({ fac: facs[p], banda: bnd, jefe: { vida: vidaJ, max: vidaJ }, mano: mz.splice(0, nMano), mazo: mz, muertos: [], mesa: [null, null, null, null, null, null],
         volt: 0, guarda: 0, extra: 0, debe: 0, movs: 0, chute: false, jefada: true, colleja: 0 });
     }
     S.ini = o.primero === undefined ? (rnd() < 0.5 ? 0 : 1) : o.primero;
