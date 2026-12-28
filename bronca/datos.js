@@ -402,5 +402,47 @@
     b.nom = L.nom; b.los = L.los; b.Los = L.Los; b.jefe = {}; for (k in F.jefe) b.jefe[k] = F.jefe[k]; for (k in L.jefe) b.jefe[k] = L.jefe[k];
     return b;
   }
-  root.BRONCA_DATOS = { CARTAS: CARTAS, MODOS: MODOS, FACS: FACS, MOTES: MOTES, AJUSTE: AJUSTE, mazo: mazo, HISTORIA: HISTORIA, RAREZA: RAREZA, COLEC: COLEC, BOTIN: BOTIN, bandaHist: bandaHist };
+  /* ---------- la torre: 50 pisos, los mismos para las tres bandas ----------
+     Cada piso: quién manda (una carta de la casa hecha jefe, o un jefe de la historia), su norma y la vida del jefe según con qué banda subes.
+     VIDAS sale de medir (bronca_herr/torre.js): jugador «persona» con las cartas que tocaría tener en ese piso. */
+  var TORRE = {
+    normas: {
+      horno: { nom: 'El horno', que: 'Desde la ronda 5, −1 de vida a los dos jefes cada ronda.' },
+      armados: { nom: 'Se entra armado', que: 'Todas las cartas entran con +1 de pegada.' },
+      chutes: { nom: 'Barra libre', que: 'El chute cuesta 1 Voltio.' },
+      cepa: { nom: 'La Cepa paga a todos', que: 'Por cada carta que muere, +1 Voltio de más para su banda la ronda siguiente.' },
+      esporas: { nom: 'Esporas en el aire', que: 'Al acabar cada ronda, −1 de vida a todas las cartas de delante.' },
+      gentio: { nom: 'Hora punta', que: 'Si empiezas la ronda con menos de 4 cartas, robas hasta tener 4.' },
+      chapa: { nom: 'Chatarra para todos', que: 'Todas las cartas entran con +1 de vida.' },
+      esclusa: { nom: 'De dos en dos', que: 'Cada banda baja 2 cartas por ronda, como mucho.' },
+      apagon: { nom: 'Apagón', que: 'La ronda da 4 Voltios, como mucho.' },
+      sobrado: { nom: 'Cable pinchado', que: 'Cada ronda, 1 Voltio de más para las dos bandas.' },
+      calma: { nom: 'Sin escándalos', que: 'Nadie puede tirar de jefada.' }
+    },
+    zonas: [
+      { nom: 'El Bloque', img: 's_bloque', que: 'Abajo del todo. El barrio de los Orcos.', pisos: [['orquillo', null], ['pintada', null], ['estiron', 'armados'], ['rapero', null], ['jessi', 'chutes'], ['bidon', 'horno'], ['muro', 'chapa'], ['termostato', 'horno'], ['saltadientes', 'armados'], ['@prima', 'horno']] },
+      { nom: 'El Sumidero', img: 's_sumidero', que: 'La casa de La Cepa. Aquí se cobra por los muertos.', pisos: [['novato', 'cepa'], ['malnegocio', null], ['carne', 'esporas'], ['buitres', 'cepa'], ['sole', 'chutes'], ['cazador', 'esporas'], ['libreta', 'cepa'], ['sacudidas', 'esporas'], ['puri', 'cepa'], ['chato', 'cepa']] },
+      { nom: 'La Colmena', img: 's_nido', que: 'De pared a pared y sin sitio para nadie.', pisos: [['jeta', 'gentio'], ['perro', 'chapa'], ['mudanzas', 'gentio'], ['blas', null], ['fiador', 'sobrado'], ['veterana', 'gentio'], ['sobrevoltado', 'chutes'], ['kilo', 'chapa'], ['nido', 'gentio'], ['@perista', 'sobrado']] },
+      { nom: 'Las esclusas', img: 's_esclusa', que: 'El paso lo cierra el Sindicato. Y el Voltio, también.', pisos: [['@chungo', 'esclusa'], ['vigas', 'apagon'], ['orconuevo', 'esclusa'], ['familia', null], ['agua', 'apagon'], ['manten', 'esclusa'], ['@barreras', 'sobrado'], ['caldera', 'horno'], ['noche', 'apagon'], ['@madre', 'esclusa']] },
+      { nom: 'Aether', img: 's_muelles', que: 'La punta. Limpio, frío y con sonrisa.', pisos: [['paseo', 'calma'], ['mudado', null], ['catador', 'sobrado'], ['piropo', 'calma'], ['miron', 'apagon'], ['ascenso', 'chapa'], ['trato', 'calma'], ['rifle', 'armados'], ['holo', 'sobrado'], ['@primero', 'calma']] }
+    ],
+    /* medidas con partidas simuladas; en negativo, los pisos con el rival torpe */
+    vidas: {C:[21,19,19,25,-24,-24,-29,-23,-32,-29,-26,-16,-30,-25,-28,-30,16,17,-30,17,-20,-28,-20,-28,-32,-23,17,-29,-24,22,19,26,28,22,42,26,23,30,36,29,27,28,23,30,43,26,30,35,25,37],O:[18,15,11,20,-19,-21,-23,-23,-25,-25,-16,-10,-25,-17,-18,-28,17,-29,-25,17,-13,-21,-16,-25,-31,-15,-32,-27,-17,18,-32,-29,23,18,19,19,23,23,18,23,21,20,20,26,18,17,24,17,21,29],A:[19,16,17,19,-19,-19,-23,-20,-24,-22,-17,-13,-21,-17,-17,-20,18,-22,-22,-27,-13,-20,-13,-20,-25,-14,-21,-23,-14,18,-27,-19,19,-27,-27,19,19,21,-24,20,20,20,21,23,-31,23,23,19,22,25]}
+  };
+  var CONTR = { al: function (n) { return /^El /.test(n) ? 'al ' + n.slice(3) : /^La /.test(n) ? 'a la ' + n.slice(3) : 'a ' + n; }, del: function (n) { return /^El /.test(n) ? 'del ' + n.slice(3) : /^La /.test(n) ? 'de la ' + n.slice(3) : 'de ' + n; } };
+  /* el piso n (1 a 50) para la banda f: rival, mazo, norma y vida */
+  function piso(n, f, vida) {
+    var z = Math.floor((n - 1) / 10), Z = TORRE.zonas[z], d = Z.pisos[(n - 1) % 10], quien = d[0], fac, jefe = {}, k, F, H = HISTORIA.C.broncas, fuera = [], base;
+    if (quien.charAt(0) === '@') {
+      quien = quien.slice(1); base = { prima: H[3].jefe, perista: H[1].jefe, chungo: H[0].jefe, barreras: H[2].jefe, madre: FACS.O.jefe, primero: FACS.A.jefe }[quien];
+      fac = { prima: 'O', barreras: 'O', madre: 'O', perista: 'C', chungo: 'C', primero: 'A' }[quien]; fuera = { prima: ['velatorio'], perista: ['subastador'], barreras: ['cobrador'] }[quien] || [];
+    } else { fac = CARTAS[quien].fac; var nm = CARTAS[quien].nom; base = { id: 't_' + quien, nom: nm, corto: nm, img: 'c_' + quien, a: CONTR.al(nm), el: nm }; fuera = [quien]; }
+    F = FACS[fac]; for (k in F.jefe) jefe[k] = F.jefe[k]; for (k in base) jefe[k] = base[k];
+    jefe.cargo = Z.nom + ', piso ' + n + '.'; var tv = TORRE.vidas[f][n - 1]; jefe.vida = vida || Math.abs(tv);
+    var banda = {}; for (k in F) banda[k] = F[k]; banda.nom = jefe.nom; banda.los = 'los ' + CONTR.del(jefe.nom); banda.Los = 'Los ' + CONTR.del(jefe.nom); if (quien === 'madre' || quien === 'primero') { banda.los = F.los; banda.Los = F.Los; } banda.jefe = jefe;
+    var bot = COLEC[fac].botin, nb = [1, 2, 3, 5, 6][z], mz = COLEC[fac].inicial.concat(bot.slice(0, nb)).filter(function (x) { return fuera.indexOf(x) < 0; });
+    return { n: n, zona: z, fac: fac, jefe: jefe, banda: banda, mazo: mz, norma: d[1], ia: n <= 4 || tv < 0 ? 'facil' : 'normal', gordo: n % 10 === 0, premio: n % 5 === 0 };
+  }
+
+  root.BRONCA_DATOS = { CARTAS: CARTAS, MODOS: MODOS, FACS: FACS, MOTES: MOTES, AJUSTE: AJUSTE, mazo: mazo, HISTORIA: HISTORIA, RAREZA: RAREZA, COLEC: COLEC, BOTIN: BOTIN, bandaHist: bandaHist, TORRE: TORRE, piso: piso };
 })(typeof window !== 'undefined' ? window : globalThis);

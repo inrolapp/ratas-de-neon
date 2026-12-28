@@ -45,9 +45,9 @@
   /* ---------- copia rápida (para que la máquina piense) ---------- */
   function copiaC(X) { return X ? { u: X.u, id: X.id, peg: X.peg, vida: X.vida, max: X.max, ch: X.ch, mote: X.mote, nm: X.nm, pg: X.pg, boom: X.boom, vend: X.vend, n: X.n, trato: X.trato } : null; }
   function copia(S) {
-    return { v: S.v, ronda: S.ronda, ini: S.ini, cur: S.cur, fin: S.fin, yo: S.yo, uid: S.uid, muertes: S.muertes, mudo: true, ev: [],
+    return { v: S.v, ronda: S.ronda, ini: S.ini, cur: S.cur, fin: S.fin, yo: S.yo, uid: S.uid, muertes: S.muertes, mudo: true, norma: S.norma || null, ev: [],
       P: S.P.map(function (P) { return { fac: P.fac, banda: P.banda || null, jefe: { vida: P.jefe.vida, max: P.jefe.max }, mano: P.mano.slice(), mazo: P.mazo.slice(), muertos: P.muertos.slice(), mesa: P.mesa.map(copiaC),
-        volt: P.volt, guarda: P.guarda, extra: P.extra, debe: P.debe, movs: P.movs, chute: P.chute, jefada: P.jefada, colleja: P.colleja, robR: P.robR || 0, llam: P.llam || 0, viu: P.viu || 0 }; }) };
+        volt: P.volt, guarda: P.guarda, extra: P.extra, debe: P.debe, movs: P.movs, chute: P.chute, jefada: P.jefada, colleja: P.colleja, robR: P.robR || 0, llam: P.llam || 0, viu: P.viu || 0, baj: P.baj || 0 }; }) };
   }
 
   /* ---------- consultas ---------- */
@@ -72,7 +72,9 @@
     if (aJefe) out.push('J');
     return out;
   }
-  function calor(S) { return Math.max(0, S.ronda - AJ.calor + 1); }   /* lo que pierden los dos jefes al empezar la ronda */
+  /* la norma del piso (modo torre): vale para las dos bandas. Los textos, en D.TORRE.normas */
+  function chuteC(S) { return S.norma === 'chutes' ? 1 : AJ.chute; }
+  function calor(S) { return Math.max(0, S.ronda - AJ.calor + 1) + (S.norma === 'horno' && S.ronda >= 5 ? 1 : 0); }   /* lo que pierden los dos jefes al empezar la ronda */
   function pegada(S, p, i) {
     var P = S.P[p], X = P.mesa[i]; if (!X) return 0; if (C[X.id].modo === 'N') return 0;
     var n = X.peg + (X.ch || 0) + P.colleja, v = vecinas(i);
@@ -102,7 +104,7 @@
   }
   /* lo que se roba al empezar la ronda: lo de siempre y, si hace falta, lo que falte para tener la mano mínima */
   function precioLlamar(S, p) { return AJ.robaCuesta + (AJ.robaSube ? AJ.robaSube * (S.P[p].llam || 0) : 0); }
-  function robaRonda(S, p) { var P = S.P[p], n = 0, base = S.ronda >= AJ.robaDesde ? AJ.roba2 : AJ.roba; for (var k = 0; k < base; k++) if (roba(S, p)) n++; while (!S.guion && P.mano.length < AJ.manoMin && roba(S, p)) n++; return n; }
+  function robaRonda(S, p) { var P = S.P[p], n = 0, base = S.ronda >= AJ.robaDesde ? AJ.roba2 : AJ.roba; for (var k = 0; k < base; k++) if (roba(S, p)) n++; while (!S.guion && P.mano.length < (S.norma === 'gentio' ? 4 : AJ.manoMin) && roba(S, p)) n++; return n; }
   function mira(S) {
     if (S.fin !== null) return;
     var a = S.P[0].jefe.vida <= 0, b = S.P[1].jefe.vida <= 0;
@@ -129,7 +131,7 @@
       fr.push(quien.length ? 'La onda: −' + AJ.boom + ' de vida ' + lista(quien.map(al)) + '.' : 'No pilla a nadie cerca.');
     }
     if (X.id === 'paseo' && roba(S, p)) fr.push('Consta como baja voluntaria: ' + (soy(S, p) ? 'robas' : los(S, p) + ' roban') + ' una carta.');
-    if (P.fac === 'C') { var paga = X.id === 'novato' ? 2 : 1; P.extra += paga; fr.push('La Cepa ' + (soy(S, p) ? 'te paga' : 'les paga') + ' el muerto: +' + volts(paga) + ' la ronda siguiente.'); }
+    if (P.fac === 'C' || S.norma === 'cepa') { var paga = (P.fac === 'C' ? (X.id === 'novato' ? 2 : 1) : 0) + (S.norma === 'cepa' ? 1 : 0); P.extra += paga; fr.push('La Cepa ' + (soy(S, p) ? 'te paga' : 'les paga') + ' el muerto: +' + volts(paga) + ' la ronda siguiente.'); }
     for (k = 0; k < 6; k++) {
       Y = P.mesa[k]; if (!Y || Y.vida <= 0) continue;
       if (Y.id === 'puri' && !(AJ.viuda && (S.P[p].viu || 0) >= AJ.viuda)) { if (roba(S, p) && ((S.P[p].viu = (S.P[p].viu || 0) + 1), true)) fr.push('La Viuda cobra por el difunto: ' + (soy(S, p) ? 'robas' : los(S, p) + ' roban') + ' una carta.'); }
@@ -206,6 +208,7 @@
   }
   function cierre(S) {
     var ps = [S.ini, 1 - S.ini], i, k, Y;
+    if (S.norma === 'esporas') { var to = []; for (k = 0; k < 2; k++) for (i = 0; i < 3; i++) { Y = S.P[k].mesa[i]; if (Y && Y.vida > 0) { Y.vida--; to.push(Y.u); } } if (to.length && !S.mudo) ev(S, 'efecto', null, null, 'Esporas en el aire: −1 de vida a todas las cartas de delante.', { a: to }); }
     for (var n = 0; n < 2 && S.fin === null; n++) {
       var p = ps[n], P = S.P[p], q = 1 - p, Q = S.P[q];
       for (i = 0; i < 6 && S.fin === null; i++) {
@@ -283,10 +286,10 @@
     var ps = [S.ini, 1 - S.ini], n, p, P, i, partes = [], robos = [];
     for (n = 0; n < 2; n++) {
       p = ps[n]; P = S.P[p];
-      var base = Math.min(S.ronda, AJ.voltMax), v = base + P.guarda + P.extra - P.debe, pt = [base + ' de la ronda'];
+      var base = Math.min(S.ronda, S.norma === 'apagon' ? 4 : AJ.voltMax) + (S.norma === 'sobrado' ? 1 : 0), v = base + P.guarda + P.extra - P.debe, pt = [base + ' de la ronda'];
       if (P.guarda) pt.push('+' + P.guarda + ' guardado'); if (P.extra) pt.push('+' + P.extra + ' cobrados'); if (P.debe) pt.push('−' + P.debe + ' que ' + (soy(S, p) ? 'debías' : 'debían'));
       if (v < 0) v = 0;
-      P.volt = v; P.guarda = 0; P.extra = 0; P.debe = 0; P.movs = 0; P.chute = false; P.colleja = 0; P.robR = 0; P.viu = 0;
+      P.volt = v; P.guarda = 0; P.extra = 0; P.debe = 0; P.movs = 0; P.chute = false; P.colleja = 0; P.robR = 0; P.viu = 0; P.baj = 0;
       for (i = 0; i < 6; i++) if (P.mesa[i]) { P.mesa[i].ch = 0; P.mesa[i].pg = 0; }
       robos[p] = robaRonda(S, p); partes[p] = volts(v) + (pt.length > 1 ? ' (' + pt.join(', ') + ')' : '');
     }
@@ -297,7 +300,7 @@
       ev(S, 'ronda', null, null, t);
     }
     S.P[0].vuelta = false; S.P[1].vuelta = false;
-    if (calor(S) > 0) { S.P[0].jefe.vida -= calor(S); S.P[1].jefe.vida -= calor(S); if (!S.mudo) ev(S, 'efecto', null, null, 'La bronca se alarga y aquí ya no aguanta nadie: −' + calor(S) + ' de vida a los dos jefes. La ronda que viene, más.', { a: ['j0', 'j1'] }); mira(S); }
+    if (calor(S) > 0) { S.P[0].jefe.vida -= calor(S); S.P[1].jefe.vida -= calor(S); if (!S.mudo) ev(S, 'efecto', null, null, (S.ronda < AJ.calor ? 'El horno aprieta: −' + calor(S) + ' de vida a los dos jefes.' : 'La bronca se alarga y aquí ya no aguanta nadie: −' + calor(S) + ' de vida a los dos jefes. La ronda que viene, más.'), { a: ['j0', 'j1'] }); mira(S); }
     for (n = 0; n < 2 && S.fin === null; n++) inicioDe(S, ps[n]);
     mira(S);
     if (!S.mudo && S.fin === null) ev(S, 'coloca', S.cur, null, soy(S, S.cur) ? 'Colocas tú primero: ' + los(S, 1 - S.cur) + ' verán lo tuyo antes de colocar.' : Los(S, S.cur) + ' colocan primero: tú colocas después, viendo lo suyo.');
@@ -321,6 +324,7 @@
       var id = P.mano[a.i]; if (!id) return 'Esa carta no está en la mano.';
       if (a.a < 0 || a.a > 5 || P.mesa[a.a]) return 'Ese hueco está ocupado.';
       if (vetada(S, p, id, a.a)) return 'Las Zapatillas cuelgan en esa columna: ahí no entra una carta de coste 2 o menos.';
+      if (S.norma === 'esclusa' && (P.baj || 0) >= 2) return 'Aquí se pasa de dos en dos: ya has bajado 2 cartas esta ronda.';
       var c = coste(S, p, id, a.a); if (c > P.volt) return 'Ahí cuesta ' + volts(c) + ' y tienes ' + P.volt + '.';
       return '';
     }
@@ -333,7 +337,7 @@
     if (a.t === 'chute') {
       X = P.mesa[a.a]; if (!X) return 'Ahí no hay carta tuya.';
       if (P.chute) return 'Un chute por ronda.';
-      if (P.volt < AJ.chute) return 'El chute cuesta ' + volts(AJ.chute) + '.';
+      if (P.volt < chuteC(S)) return 'El chute cuesta ' + volts(chuteC(S)) + '.';
       if (C[X.id].modo === 'N') return C[X.id].nom + ' no pega: el chute no le sirve.';
       return '';
     }
@@ -347,7 +351,7 @@
     }
     if (a.t === 'jefada') {
       if (!P.jefada) return 'La jefada es una vez por partida.';
-      if (P.fac === 'C') { if (a.a === undefined || !P.mesa[a.a]) return 'Elige a quién vende Tony.'; }
+      if (P.fac === 'C') { if (a.a === undefined || !P.mesa[a.a]) return 'Elige a quién vende ' + jefe(S, p).corto + '.'; }
       return '';
     }
     return '';
@@ -402,14 +406,15 @@
     if (a.t === 'baja') {
       var id = P.mano[a.i], c = coste(S, p, id, a.a);
       P.volt -= c; P.mano.splice(a.i, 1);
-      X = { u: ++S.uid, id: id, peg: C[id].peg, vida: C[id].vida, max: C[id].vida, ch: 0, n: 1 }; P.mesa[a.a] = X;
+      X = { u: ++S.uid, id: id, peg: C[id].peg, vida: C[id].vida, max: C[id].vida, ch: 0, n: 1 }; P.mesa[a.a] = X; P.baj = (P.baj || 0) + 1;
+      if (S.norma === 'chapa') { X.vida++; X.max++; } if (S.norma === 'armados' && C[id].modo !== 'N') X.peg++;
       if (!S.mudo) ev(S, 'baja', p, X.u, (soy(S, p) ? 'Bajas ' : Los(S, p) + ' bajan ') + al(C[id].nom) + (fila(a.a) === 0 ? ', delante.' : ', detrás.'));
       entra(S, p, a.a); limpia(S);
     } else if (a.t === 'mueve') {
       X = P.mesa[a.de]; Y = P.mesa[a.a]; P.mesa[a.a] = X; P.mesa[a.de] = Y; P.movs++;
       if (!S.mudo) ev(S, 'mueve', p, X.u, Y ? (soy(S, p) ? 'Cambias de sitio ' : Los(S, p) + ' cambian de sitio ') + al(nomC(X)) + ' y ' + al(nomC(Y)) + '.' : (soy(S, p) ? 'Mueves ' : Los(S, p) + ' mueven ') + al(nomC(X)) + (fila(a.a) === 0 ? ' delante.' : ' detrás.'), { a: Y ? [Y.u] : [] });
     } else if (a.t === 'chute') {
-      X = P.mesa[a.a]; X.ch = AJ.chuteDa; P.chute = true; P.volt -= AJ.chute;
+      X = P.mesa[a.a]; X.ch = AJ.chuteDa; P.chute = true; P.volt -= chuteC(S);
       if (!S.mudo) ev(S, 'chute', p, X.u, 'Chute para ' + min(nomC(X)) + ': +' + AJ.chuteDa + ' de pegada esta ronda.', { a: [X.u] });
     } else if (a.t === 'roba') {
       var pr = precioLlamar(S, p); P.volt -= pr; roba(S, p); P.robR = (P.robR || 0) + 1; P.llam = (P.llam || 0) + 1;
@@ -420,10 +425,10 @@
       if (P.fac === 'C') { X = P.mesa[a.a]; X.vend = true; X.vida = 0; P.volt += AJ.venta; limpia(S); }
       else if (P.fac === 'A') {
         var QJ = S.P[1 - p], aj = []; for (var kj = 0; kj < 6; kj++) { Y = QJ.mesa[kj]; if (Y && Y.vida > 1) { Y.vida = Math.ceil(Y.vida / 2); aj.push(Y.u); } }
-        if (!S.mudo) ev(S, 'jefada', p, null, 'El Primero corta el aire: ' + (soy(S, 1 - p) ? 'tus cartas' : 'las cartas de ' + los(S, 1 - p)) + ' se quedan con la mitad de la vida. «Disculpen las molestias.»', { a: aj });
+        if (!S.mudo) ev(S, 'jefada', p, null, jefe(S, p).el + ' corta el aire: ' + (soy(S, 1 - p) ? 'tus cartas' : 'las cartas de ' + los(S, 1 - p)) + ' se quedan con la mitad de la vida. «Disculpen las molestias.»', { a: aj });
         limpia(S);
       }
-      else { P.colleja = AJ.colleja; if (!S.mudo) ev(S, 'jefada', p, null, 'La Madre reparte collejas: todas las cartas ' + (soy(S, p) ? 'tuyas' : 'de ' + los(S, p)) + ' pegan con +' + AJ.colleja + ' esta ronda.'); }
+      else { P.colleja = AJ.colleja; if (!S.mudo) ev(S, 'jefada', p, null, jefe(S, p).el + ' reparte collejas: todas las cartas ' + (soy(S, p) ? 'tuyas' : 'de ' + los(S, p)) + ' pegan con +' + AJ.colleja + ' esta ronda.'); }
     } else if (a.t === 'listo') { listo(S); }
     return '';
   }
@@ -433,7 +438,7 @@
     o = o || {};
     var rnd = azar(o.semilla === undefined ? Math.floor(Math.random() * 1e9) : o.semilla);
     var facs = o.facs || ['C', 'O'];
-    var S = { v: 2, ronda: 0, ini: 0, cur: 0, fin: null, yo: o.yo === undefined ? 0 : o.yo, uid: 0, muertes: 0, mudo: !!o.mudo, guion: !!o.guion, ev: [], P: [] };
+    var S = { v: 2, ronda: 0, ini: 0, cur: 0, fin: null, yo: o.yo === undefined ? 0 : o.yo, uid: 0, muertes: 0, mudo: !!o.mudo, guion: !!o.guion, norma: o.norma || null, ev: [], P: [] };
     for (var p = 0; p < 2; p++) {
       var bnd = (o.bandas && o.bandas[p]) || null, J = (bnd || FACS[facs[p]]).jefe, fijo = o.mazos && o.mazos[p], k;
       /* o.solo: el mazo es exactamente el que se pasa, barajado (modo historia); sin él, el orden fijo del tutorial y detrás el resto de la facción */
@@ -445,7 +450,7 @@
       if (!fijo && sube(2, 5) < 2) { for (k = 5; k < mz.length; k++) if (C[mz[k]].coste <= 2) { var j2 = 4, t2 = mz[j2]; mz[j2] = mz[k]; mz[k] = t2; break; } }
       var vidaJ = J.vida + ((o.vidaMas && o.vidaMas[p]) || 0), nMano = AJ.mano + ((o.cartasMas && o.cartasMas[p]) || 0);
       S.P.push({ fac: facs[p], banda: bnd, jefe: { vida: vidaJ, max: vidaJ }, mano: mz.splice(0, nMano), mazo: mz, muertos: [], mesa: [null, null, null, null, null, null],
-        volt: 0, guarda: 0, extra: 0, debe: 0, movs: 0, chute: false, jefada: true, colleja: 0 });
+        volt: 0, guarda: 0, extra: 0, debe: 0, movs: 0, chute: false, jefada: o.norma !== 'calma', colleja: 0, baj: 0 });
     }
     S.ini = o.primero === undefined ? (rnd() < 0.5 ? 0 : 1) : o.primero;
     inicio(S);
@@ -477,7 +482,7 @@
     for (i = 0; i < P.mano.length; i++) { if (vistos[P.mano[i]]) continue; vistos[P.mano[i]] = 1; for (k = 0; k < 6; k++) { var a = { t: 'baja', i: i, a: k }; if (!porque(S, a)) out.push(a); } }
     if (P.movs < movsMax(S, p)) for (i = 0; i < 6; i++) if (P.mesa[i]) { var v = vecinas(i); for (k = 0; k < v.length; k++) if (!(P.mesa[v[k]] && v[k] < i)) out.push({ t: 'mueve', de: i, a: v[k] }); }
     if (AJ.robaCuesta && !(AJ.robaNo && AJ.robaNo.indexOf(P.fac) >= 0) && !porque(S, { t: 'roba' })) out.push({ t: 'roba' });
-    if (!P.chute && P.volt >= AJ.chute) for (i = 0; i < 6; i++) if (P.mesa[i] && C[P.mesa[i].id].modo !== 'N' && dianas(S, p, i).length) out.push({ t: 'chute', a: i });
+    if (!P.chute && P.volt >= chuteC(S)) for (i = 0; i < 6; i++) if (P.mesa[i] && C[P.mesa[i].id].modo !== 'N' && dianas(S, p, i).length) out.push({ t: 'chute', a: i });
     if (P.jefada) { if (P.fac === 'C') { for (i = 0; i < 6; i++) if (P.mesa[i]) out.push({ t: 'jefada', a: i }); } else if (P.fac === 'A') { if (cuantas(S, 1 - p) >= 3) out.push({ t: 'jefada' }); } else { var pegan = 0; for (i = 0; i < 6; i++) if (P.mesa[i] && C[P.mesa[i].id].modo !== 'N' && dianas(S, p, i).length) pegan++; if (pegan >= 3) out.push({ t: 'jefada' }); } }
     return out;
   }
@@ -499,5 +504,5 @@
   }
 
   root.BRONCA = { nueva: nueva, haz: haz, porque: porque, listo: listo, ia: ia, foto: foto, copia: copia, dianas: dianas, pegada: pegada, coste: coste, vetada: vetada, tapada: tapada,
-    movsMax: movsMax, vecinas: vecinas, fila: fila, col: col, calor: calor, tiene: tiene, cuantas: cuantas, intocable: intocable, valora: valora, acciones: acciones, al: al, del: del, min: min, nomC: nomC };
+    movsMax: movsMax, vecinas: vecinas, fila: fila, col: col, calor: calor, chuteC: chuteC, tiene: tiene, cuantas: cuantas, intocable: intocable, valora: valora, acciones: acciones, al: al, del: del, min: min, nomC: nomC };
 })(typeof window !== 'undefined' ? window : globalThis);
