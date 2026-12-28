@@ -386,7 +386,7 @@
           pierde: 'La Familia de la Cancha te ha enseñado la cancha. Desde el suelo. Al muerto lo siguen llorando. A ti, no.', pimg: 'h_c4_p', ppos: 50,
           retos: [{ t: 'vida', n: 12 }, { t: 'jefada' }] },
         { id: 'c5', fac: 'O', nom: 'La Madre', los: 'los Orcos', Los: 'Los Orcos', que: 'La jefa. Con todos los suyos',
-          jefe: null, mazo: null, ia: 'normal',
+          jefe: { vida: 20 }, mazo: null, ia: 'normal',   /* la misma Madre, con todas sus cartas; 20 de vida en vez de 30 para que un jugador de carne y hueso le gane 1 de cada 3 */
           vin: [{ img: 'h_c5_1', ar: 1, pos: 40, t: '**La Madre** nos recibe sentada, con nuestro Voltio debajo de la mesa y un papel en la mano. El papel dice que el bidón lo empeñó anoche un tal Tony el Rata.' }, { img: 'h_c5_2b', ar: 1, pos: 50, t: 'Firmado con una rata. Podría ser de cualquiera. Vale: fue una noche de las mías. Pero aquí las deudas se arreglan como se arregla todo. Lleva tu mejor mazo y no le regales ni un hueco.' }],
           gana: 'La Madre nos tira el Voltio a los pies y dice que no volvamos. Hemos recuperado lo que era nuestro, que ya es más de lo que solemos. Lo importante es que no se ha perdido nada. Bueno: los dientes del Chungo.', gimg: 'h_c5_g', gpos: 50,
           pierde: 'La Madre ni se ha levantado de la silla. Dice que la deuda sube, y que mañana manda a los primos a cobrar.', pimg: 'h_c5_p', ppos: 50,

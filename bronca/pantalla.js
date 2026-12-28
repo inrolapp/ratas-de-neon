@@ -1,7 +1,7 @@
 /* Ratas de Neón: Bronca. Prototipo 0.1: la pantalla (pensada para el teléfono). */
 (function () {
   var D = window.BRONCA_DATOS, B = window.BRONCA, C = D.CARTAS, AJ = D.AJUSTE, FACS = D.FACS;
-  var VERSION = '0.40', LLAVE = 'ratas-bronca-partida';
+  var VERSION = '0.41', LLAVE = 'ratas-bronca-partida';
   var app = document.getElementById('app');
   var NIVELES = { facil: { nom: 'Fácil', que: 'La máquina juega a lo loco', ia: 'facil' }, normal: { nom: 'Normal', que: 'Piensa antes de colocar', ia: 'normal' }, cabron: { nom: 'Cabrón', que: 'Y además con ventaja', ia: 'normal', cartas: 1, vida: 4 } };
 
@@ -710,7 +710,7 @@
     if (txt) base().then(function (db) { if (db) return db.doc('estado/historia').set({ json: txt, cuando: new Date().toISOString() }); }).catch(function () {});
   }
   function HL(i) { return Hd().broncas[i === undefined ? st.hist.i : i]; }
-  function jefeL(L) { return L.jefe || FACS[L.fac].jefe; }
+  function jefeL(L) { var b = D.bandaHist(L); return b ? b.jefe : FACS[L.fac].jefe; }   /* lo que la bronca no diga de su jefe, lo pone el de la facción */
   function tamMazo() { return Math.min(Hd().tam, pH().col.length); }
   function estrellas(id) { var h = pH().hechos[id]; return h && h.e ? h.e : [0, 0, 0]; }
   function abierta(i) { return i === 0 || !!estrellas(Hd().broncas[i - 1].id)[0]; }
