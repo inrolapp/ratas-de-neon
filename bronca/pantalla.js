@@ -1,7 +1,7 @@
 /* Ratas de Neón: Bronca. Prototipo 0.1: la pantalla (pensada para el teléfono). */
 (function () {
   var D = window.BRONCA_DATOS, B = window.BRONCA, C = D.CARTAS, AJ = D.AJUSTE, FACS = D.FACS;
-  var VERSION = '0.63', LLAVE = 'ratas-bronca-partida';
+  var VERSION = '0.64', LLAVE = 'ratas-bronca-partida';
   var app = document.getElementById('app');
   var NIVELES = { facil: { nom: 'Fácil', que: 'La máquina juega a lo loco', ia: 'facil' }, normal: { nom: 'Normal', que: 'Piensa antes de colocar', ia: 'normal' }, cabron: { nom: 'Cabrón', que: 'Y además con ventaja', ia: 'normal', cartas: 1, vida: 4 } };
 
@@ -343,6 +343,14 @@
   }
   /* la vida de salida de cada jefe en la bronca suelta; la del Primero y la del Nosotros dependen de contra quién y de cuántas cartas has ganado */
   function vidaSuelta(f, r) { var v = (AJ.vidaSuelta || {})[f] || 0, t = AJ.vidaCruce && AJ.vidaCruce[f] ? AJ.vidaCruce[f][r] : null; return v + (t ? (ganadas(st.fac) < t[0] ? t[1] : t[2]) : 0); }
+  /* la norma del piso, para verla de un golpe: lo que cambia, en dos palabras */
+  var NORMA_YA = { horno: '−1 ♥ a los jefes', armados: '+1 de pegada', chutes: 'Chute: 1 Voltio', cepa: '+1 Voltio por muerto', esporas: '−1 ♥ delante', gentio: '4 cartas en mano', chapa: '+1 ♥', esclusa: '2 cartas por ronda', apagon: '4 Voltios, tope', sobrado: '+1 Voltio', calma: 'Sin jefada' };
+  /* sale con la partida ya a la vista, y la partida no sigue hasta dar a «Entendido» */
+  function vNorma() {
+    var N = D.TORRE.normas[S.norma];
+    return '<div class="velo vnorma"><div class="hoja hnorma"><p class="ceja">En este piso</p><h3>' + esc(N.nom) + '</h3><div class="ya">' + NORMA_YA[S.norma] + '</div><p class="qn2">' + colores(N.que) + '</p><button class="gordo" data-a="normaok">Entendido</button></div></div>';
+  }
+  function sacaNorma() { clearTimeout(reloj); if (!st.normaVe || !st.cine) return; if (st.modal) { reloj = setTimeout(sacaNorma, 400); return; } st.modal = 'norma'; suena('sello'); pinta(); }
   function PT() { return st.torre ? D.piso(st.torre.n, st.torre.f) : null; }
   function nueva(tuto, hi, tn) {
     var n = NIVELES[st.nivel], esH = !tuto && hi !== undefined && hi !== null;
@@ -357,6 +365,7 @@
     st.S = S;
     st.pant = 'mesa'; st.cron = []; st.id = 'b' + Date.now(); st.deshacer = []; st.hechas = 0; st.sel = null; st.modo = null; st.modal = null; st.resumen = null; st.aviso = ''; st.ojo = false; st.guardado = '';
     st.antes = B.foto(S); st.antes.P.forEach(function (P) { P.mesa = [null, null, null, null, null, null]; });
+    var pisoN = tn ? tn.f + tn.n : ''; st.normaVe = !!(tn && S.norma && st.normaUlt !== pisoN); st.normaUlt = pisoN;   /* al repetir el mismo piso no se vuelve a parar */
     maquina();
     var evs = S.ev.splice(0); apunta(evs); recuerda(true); cineDe(evs);
   }
@@ -366,7 +375,7 @@
     var evs = S.ev.splice(0); apunta(evs); st.hechas++;
     if (S.P[0].mazo.length !== mz) st.deshacer = []; else st.deshacer.push({ s: antes, nc: nc });
     st.aviso = evs.filter(function (e) { return e.k !== 'baja' && e.k !== 'mueve'; }).map(function (e) { return e.txt; }).join(' '); st.ojo = false; st.sel = null; st.modo = null;
-    st.flash = evs.length ? evs[0].de : null;
+    st.flash = evs.length ? evs[0].de : null; st.entra = a.t === 'baja' && evs.length ? evs[0].de : null;
     suena(evs.length ? sonidoDe(evs[evs.length - 1]) || sonidoDe(evs[0]) : '');
     if (S.fin !== null) { cierraPartida(); st.modal = 'fin'; }
     recuerda(false);
@@ -450,7 +459,7 @@
     if (!evs.length) { st.cine = null; pinta(); return; }
     st.cine = { evs: evs, i: 0, t0: Date.now() }; pinta(); suena(sonidoDe(evs[0])); programa();
   }
-  function programa() { clearTimeout(reloj); st.nota = null; if (st.esTuto && st.cine && notaDe(st.cine.evs[st.cine.i])) { reloj = setTimeout(sacaNota, st.cine.evs[st.cine.i].k === 'pega' ? 1150 : 700); return; } if ((st.auto || st.rapida || st.esTuto) && st.cine) reloj = setTimeout(avanza, dura(st.cine.evs[st.cine.i])); }
+  function programa() { clearTimeout(reloj); st.nota = null; if (st.normaVe && st.cine) { reloj = setTimeout(sacaNorma, 1300); return; } if (st.esTuto && st.cine && notaDe(st.cine.evs[st.cine.i])) { reloj = setTimeout(sacaNota, st.cine.evs[st.cine.i].k === 'pega' ? 1150 : 700); return; } if ((st.auto || st.rapida || st.esTuto) && st.cine) reloj = setTimeout(avanza, dura(st.cine.evs[st.cine.i])); }
   /* la ronda se acaba donde el paso siguiente es «Ronda N» y antes ha habido choque. La jugada no se para: sale el cartel de la ronda nueva y sigue */
   function finDeRonda(j) { var c = st.cine; if (st.tuto || !c || j >= c.evs.length || c.evs[j].k !== 'ronda') return false; for (var k = 0; k < j; k++) if (c.evs[k].k === 'choque') return true; return false; }
   function avanza() {
@@ -767,7 +776,7 @@
   function vRaya(o) {
     if (o.cine || S.fin !== null) return '<div class="raya">la raya</div>';
     var N = S.norma ? D.TORRE.normas[S.norma] : null;
-    return '<button class="raya toca" data-a="flechas"><span>' + (N ? '<b class="rn">' + esc(N.nom) + '</b> · ' : '') + 'Flechas: <b>' + FLECHAS[st.flechas] + '</b>' + (N ? '' : ' · cambiar') + '</span></button>';
+    return '<button class="raya toca" data-a="flechas"><span>' + (N ? '<b class="rn">' + NORMA_YA[S.norma] + '</b>' : '') + 'Flechas: <b>' + FLECHAS[st.flechas] + '</b>' + (N ? '' : ' · cambiar') + '</span></button>';
   }
   function vCartelon() {
     var g = S.fin, el = FR().jefe, yo = FACS[st.fac].jefe;
@@ -1420,7 +1429,7 @@
     if (st.pant !== 'mesa' && !st.modal && !st.buscando) { var nv = novedad(); if (nv) { st.modal = { t: 'abre', k: nv }; suena('gana'); } }
     if (!st.modal && !st.buscando && pideMote()) st.modal = 'mote';
     var h = st.pant === 'inicio' ? vInicio() : st.pant === 'suelta' ? vSuelta() : st.pant === 'barajas' ? vBarajas() : st.pant === 'historia' ? vHistoria() : st.pant === 'torre' ? vTorre() : vMesa(), m = st.modal;
-    if (m === 'reglas') h += vReglas(); else if (m === 'menu') h += vMenu(); else if (m === 'reinicia') h += vReinicia(); else if (m === 'borra') h += vBorra(); else if (m === 'mote') h += vMote(); else if (m === 'cronica') h += vCronica(); else if (m === 'seguro') h += vSeguro(); else if (m === 'fin') h += vFin();
+    if (m === 'reglas') h += vReglas(); else if (m === 'menu') h += vMenu(); else if (m === 'reinicia') h += vReinicia(); else if (m === 'borra') h += vBorra(); else if (m === 'mote') h += vMote(); else if (m === 'norma') h += vNorma(); else if (m === 'cronica') h += vCronica(); else if (m === 'seguro') h += vSeguro(); else if (m === 'fin') h += vFin();
     else if (m && m.t === 'carta') h += vGrande(m); else if (m && m.t === 'jefe') h += vJefeGrande(m.p); else if (m && m.t === 'confirma') h += vConfirma(); else if (m && m.t === 'previa') h += vPrevia(m); else if (m && m.t === 'hmazo') h += vMazoH(m); else if (m && m.t === 'botin') h += vBotin(m); else if (m && m.t === 'pisot') h += vPisoT(m); else if (m && m.t === 'abre') h += vAbre(m); else if (m && m.t === 'primera') h += vPrimera(); else if (m && m.t === 'cambio') h += vCambio(m); else if (m && m.t === 'nuevac') h += vNuevaCarta(m); else if (m && m.t === 'vin') h += vVin(m); else if (m && m.t === 'colec') h += vColec(m); else if (m && m.t === 'cver') h += vCartaVer(m);
     var man = app.querySelector('.mano'), sx = man ? man.scrollLeft : 0, ini = app.querySelector('.inicio'), sy = ini && pinta.pant === st.pant ? ini.scrollTop : 0; pinta.pant = st.pant;
     if (st.lupa) h += vLupa(st.lupa);
@@ -1428,6 +1437,11 @@
     man = app.querySelector('.mano'); if (man) { man.scrollLeft = sx; man.addEventListener('scroll', masCartas, { passive: true }); masCartas(); } ini = app.querySelector('.inicio'); if (ini) ini.scrollTop = sy;
     st.flash = null;
     encuadra(); dibujaLineas(); marcaTuto(); musica();
+    if (S && st.pant === 'mesa' && !st.modal && (S.norma === 'chapa' || S.norma === 'armados')) {
+      var ee = st.cine ? st.cine.evs[st.cine.i] : null, eu = ee ? (ee.k === 'baja' ? ee.de : null) : st.entra, eh = eu ? app.querySelector('.hueco[data-u="' + eu + '"]') : null;
+      if (eh) { var es = document.createElement('span'); es.className = 'plus' + (S.norma === 'chapa' ? ' vd' : ''); es.textContent = S.norma === 'chapa' ? '+1 ♥' : '+1 pegada'; eh.appendChild(es); }
+    }
+    st.entra = null;
     if (st.cine && !st.modal && st.pant === 'mesa') { var pe = st.cine.evs[st.cine.i]; if (pe !== ultPaso) { ultPaso = pe; animaPaso(pe); } } else ultPaso = null;
   }
 
@@ -1443,6 +1457,9 @@
         if (T.toca === 'listo') { listo(true); return; }
       }
     }
+    if (a === 'normaok') { st.normaVe = false; st.modal = null; suena('carta'); pinta(); return programa(); }
+    if (st.modal === 'norma') return;
+    if (st.normaVe && st.cine && !st.modal && a !== 'menu') return sacaNorma();
     if (st.lupa) { st.lupa = null; return pinta(); }
     if (a === 'lupa') { st.lupa = el.getAttribute('data-id'); suena('carta'); return pinta(); }
     if (hayAdios()) { if (Date.now() - focoT < 350 && !window.BRONCA_RAPIDO) return; guardalo('ratas-bronca-suelto', '0'); suena('carta'); return pinta(); }
