@@ -1,7 +1,7 @@
 /* Ratas de Neón: Bronca. Prototipo 0.1: la pantalla (pensada para el teléfono). */
 (function () {
   var D = window.BRONCA_DATOS, B = window.BRONCA, C = D.CARTAS, AJ = D.AJUSTE, FACS = D.FACS;
-  var VERSION = '0.59', LLAVE = 'ratas-bronca-partida';
+  var VERSION = '0.60', LLAVE = 'ratas-bronca-partida';
   var app = document.getElementById('app');
   var NIVELES = { facil: { nom: 'Fácil', que: 'La máquina juega a lo loco', ia: 'facil' }, normal: { nom: 'Normal', que: 'Piensa antes de colocar', ia: 'normal' }, cabron: { nom: 'Cabrón', que: 'Y además con ventaja', ia: 'normal', cartas: 1, vida: 4 } };
 
@@ -427,8 +427,11 @@
     if (!APUNTA) return ''; guardalo('ratas-bronca-aviso', '1');
     return '<p class="pie aviso">Esta versión de prueba apunta tus partidas, sin nombres, para afinar el juego. <button class="enlace" data-a="mote">' + (mote() ? 'Tu mote: ' + esc(mote()) + ' · cambiar' : 'Ponerte un mote') + '</button></p>';
   }
+  /* página pública: la primera vez que se entra, se pide el mote sin que haya que buscarlo. Una sola vez, y se puede pasar */
+  function pideMote() { return !!APUNTA && st.pant === 'inicio' && !mote() && guardadito('ratas-bronca-motepedido') !== '1'; }
   function vMote() {
-    return '<div class="velo"><div class="hoja"><h3>¿Cómo te llaman?</h3><p>Pon un mote para saber de quién es cada partida. Si no quieres, déjalo en blanco.</p><input id="mote" class="motec" type="text" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="Tu mote" value="' + esc(mote()) + '"><div class="fila"><button class="flaco" data-a="cierra">Cancelar</button><button class="gordo" data-a="moteok">Guardar</button></div></div></div>';
+    var solo = pideMote();
+    return '<div class="velo"><div class="hoja"><h3>¿Cómo te llaman?</h3><p>' + (solo ? 'Ponte el mote que quieras. Esta versión de prueba apunta las partidas para afinar el juego, y así sabemos cuáles son tuyas. Si no quieres, sigue sin mote.' : 'Pon un mote para saber de quién es cada partida. Si no quieres, déjalo en blanco.') + '</p><input id="mote" class="motec" type="text" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="Tu mote" value="' + esc(mote()) + '"><div class="fila"><button class="flaco" data-a="cierra">' + (solo ? 'Sin mote' : 'Cancelar') + '</button><button class="gordo" data-a="moteok">Guardar</button></div></div></div>';
   }
   function apuntaPartida(como) {
     var d = { id: st.id, cuando: new Date().toISOString(), version: VERSION, juego: 'bronca', nivel: st.esTuto ? 'tutorial' : st.torre ? 'torre ' + st.torre.n : st.hist ? 'historia ' + HL().id : st.nivel, yo: st.fac, rival: rival(), gana: como || (S.fin === 0 ? 'yo' : S.fin === 1 ? 'rival' : 'empate'), rondas: S.ronda, vidaYo: S.P[0].jefe.vida, vidaRival: S.P[1].jefe.vida, muertes: S.muertes,
@@ -1426,6 +1429,7 @@
   function pinta() {
     limpiaVuelo();
     if (st.pant !== 'mesa' && !st.modal && !st.buscando) { var nv = novedad(); if (nv) { st.modal = { t: 'abre', k: nv }; suena('gana'); } }
+    if (!st.modal && !st.buscando && pideMote()) st.modal = 'mote';
     var h = st.pant === 'inicio' ? vInicio() : st.pant === 'suelta' ? vSuelta() : st.pant === 'barajas' ? vBarajas() : st.pant === 'historia' ? vHistoria() : st.pant === 'torre' ? vTorre() : vMesa(), m = st.modal;
     if (m === 'reglas') h += vReglas(); else if (m === 'menu') h += vMenu(); else if (m === 'reinicia') h += vReinicia(); else if (m === 'borra') h += vBorra(); else if (m === 'mote') h += vMote(); else if (m === 'cronica') h += vCronica(); else if (m === 'seguro') h += vSeguro(); else if (m === 'fin') h += vFin();
     else if (m && m.t === 'carta') h += vGrande(m); else if (m && m.t === 'jefe') h += vJefeGrande(m.p); else if (m && m.t === 'confirma') h += vConfirma(); else if (m && m.t === 'previa') h += vPrevia(m); else if (m && m.t === 'hmazo') h += vMazoH(m); else if (m && m.t === 'botin') h += vBotin(m); else if (m && m.t === 'pisot') h += vPisoT(m); else if (m && m.t === 'abre') h += vAbre(m); else if (m && m.t === 'primera') h += vPrimera(); else if (m && m.t === 'cambio') h += vCambio(m); else if (m && m.t === 'nuevac') h += vNuevaCarta(m); else if (m && m.t === 'vin') h += vVin(m); else if (m && m.t === 'colec') h += vColec(m); else if (m && m.t === 'cver') h += vCartaVer(m);
@@ -1470,6 +1474,7 @@
     if (a === 'borra') { st.modal = 'borra'; suena('carta'); return pinta(); }
     if (a === 'borrasi') { if (st.modal === 'borra') borraTodo(); return; }
     if (st.modal === 'borra' && a !== 'cierra') return;
+    if (st.modal === 'mote' && (a === 'cierra' || a === 'moteok')) guardalo('ratas-bronca-motepedido', '1');
     if (a === 'cierra') { if (st.modal === 'reglas' && !el.classList.contains('gordo') && ev.target.closest('.hoja')) return; st.modal = st.modal === 'cronica' && S && S.fin !== null ? 'fin' : null; return pinta(); }
     if (a === 'cronica') { st.modal = 'cronica'; return pinta(); }
     if (a === 'mote') { st.modal = 'mote'; return pinta(); }
@@ -1520,7 +1525,7 @@
     }
     if (st.sel || st.modo) { st.sel = null; st.modo = null; pinta(); }
   }
-  document.addEventListener('keydown', function (e) { if (st.cine && (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight')) { e.preventDefault(); tocaCine(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && st.modal === 'mote') { var bk = app.querySelector('[data-a="moteok"]'); if (bk) { e.preventDefault(); bk.click(); } return; } if (st.cine && (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight')) { e.preventDefault(); tocaCine(); } });
 
   /* ---------- arranque: recarga de la página, teléfono o nube ---------- */
   function arranca(d) {
