@@ -1,7 +1,7 @@
 /* Ratas de Neón: Bronca. Prototipo 0.1: la pantalla (pensada para el teléfono). */
 (function () {
   var D = window.BRONCA_DATOS, B = window.BRONCA, C = D.CARTAS, AJ = D.AJUSTE, FACS = D.FACS;
-  var VERSION = '0.61', LLAVE = 'ratas-bronca-partida';
+  var VERSION = '0.62', LLAVE = 'ratas-bronca-partida';
   var app = document.getElementById('app');
   var NIVELES = { facil: { nom: 'Fácil', que: 'La máquina juega a lo loco', ia: 'facil' }, normal: { nom: 'Normal', que: 'Piensa antes de colocar', ia: 'normal' }, cabron: { nom: 'Cabrón', que: 'Y además con ventaja', ia: 'normal', cartas: 1, vida: 4 } };
 
@@ -164,7 +164,7 @@
       ], luego: [] },
     2: { m: [['rapero', 1]],
       antes: [
-        { flecha: [1, 1], luz: ['h11', 'h01'], dice: 'Las **flechas naranjas** son las suyas. Su Tuberías va **a por tu Pagaré.**' },
+        { flecha: [1, 1], luz: ['h11', 'h01'], dice: 'Las **flechas naranjas** son las suyas. Su Bafles va **a por tu Pagaré.**' },
         { toca: 'naipe', id: 'libreta', dice: 'Cada ronda tienes 1 Voltio más. Gástate los 2 en **la Cuentas.**' },
         { toca: 'hueco', i: 4, dice: '**Detrás del Pagaré.** El de delante tapa al de detrás.' },
         { toca: 'listo', dice: 'Ellos ya han colocado. **¡A hostias!**' }
@@ -175,14 +175,14 @@
     3: { m: [['saltadientes', 2]],
       antes: [
         { flecha: [1, 0], luz: ['h10', 'jefeY'], dice: 'El Orquillo me sigue zurrando porque **nadie se le pone delante.** Eso se acabó.' },
-        { toca: 'naipe', id: 'perro', dice: 'Tienes 5 Voltios. Primero, **el Revisor.**' },
+        { toca: 'naipe', id: 'perro', dice: 'Tienes 5 Voltios. Primero, **el Perro.**' },
         { toca: 'hueco', i: 0, dice: '**Enfrente del Orquillo.**' },
         { toca: 'naipe', id: 'blas', dice: 'Y con los 3 que quedan, **el Recibos.** Aguanta mucho.' },
         { toca: 'hueco', i: 1, dice: 'Aquí, para **tapar a la Cuentas.**' },
         { toca: 'listo', dice: '**Listo.**' }
       ],
       cine: [
-        { k: 'pega', id: 'perro', luz: ['h00', 'h10'], dice: 'El Revisor le suelta **−2 de vida** y el Orquillo, al hoyo. **A mí ya no me toca.**' },
+        { k: 'pega', id: 'perro', luz: ['h00', 'h10'], dice: 'El Perro le suelta **−2 de vida** y el Orquillo, al hoyo. **A mí ya no me toca.**' },
         { k: 'pega', id: 'saltadientes', luz: ['h12', 'jefeY'], dice: 'Pero este se ha colado **por el hueco que quedaba.** Si colocas primero, ellos lo ven.' }
       ], luego: [] },
     4: { m: [['muro', 0], ['jessi', 3]],

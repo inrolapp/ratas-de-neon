@@ -318,12 +318,12 @@
   /* ---------- principio de ronda ---------- */
   function inicioDe(S, p) {
     var P = S.P[p], q = 1 - p, Q = S.P[q], i, X, Y, k;
-    /* el Revisor tapa huecos él solo */
+    /* el Perro tapa huecos él solo */
     for (i = 3; i < 6; i++) {
       X = P.mesa[i]; if (!X || X.id !== 'perro') continue;
       var c = col(i), dest = -1;
       if (!P.mesa[c]) dest = c; else { for (k = 0; k < 3; k++) if (!P.mesa[k]) { dest = k; break; } }
-      if (dest >= 0) { P.mesa[dest] = X; P.mesa[i] = null; if (!S.mudo) ev(S, 'mueve', p, X.u, 'El Revisor se va él solo a tapar el hueco de delante.'); }
+      if (dest >= 0) { P.mesa[dest] = X; P.mesa[i] = null; if (!S.mudo) ev(S, 'mueve', p, X.u, 'El Perro se va él solo a tapar el hueco de delante.'); }
     }
     /* la Farmacia cura a quien tiene delante */
     for (i = 3; i < 6; i++) {
