@@ -562,5 +562,24 @@
     return { n: n, zona: z, fac: fac, jefe: jefe, banda: banda, mazo: mz, norma: d[1], ia: n <= 4 || tv < 0 ? 'facil' : 'normal', gordo: n % 10 === 0, premio: n % 5 === 0, carta: n % 5 === 0 ? COLEC[f].torre[n / 5 - 1] : null };
   }
 
-  root.BRONCA_DATOS = { CARTAS: CARTAS, MODOS: MODOS, FACS: FACS, MOTES: MOTES, AJUSTE: AJUSTE, mazo: mazo, HISTORIA: HISTORIA, RAREZA: RAREZA, COLEC: COLEC, BOTIN: BOTIN, bandaHist: bandaHist, TORRE: TORRE, piso: piso, BANDAS: BANDAS };
+  /* dónde está la cara de cada dibujo (o lo que lo identifica), en % : centro a lo ancho, principio y final a lo alto. Lo usa encuadra() en pantalla.js. Si se cambia un dibujo, repasar su línea */
+  var FOCO = {
+    novato: [51, 0, 28], malnegocio: [36, 10, 28], buitres: [33, 4, 29], perro: [30, 8, 38], libreta: [37, 4, 31], jeta: [64, 10, 29], mudanzas: [42, 9, 32], sole: [52, 5, 36], blas: [60, 5, 34],
+    fiador: [28, 1, 26], puri: [37, 4, 28], chato: [48, 1, 36], subastador: [60, 9, 42], sobrevoltado: [70, 6, 43], veterana: [45, 5, 36], kilo: [45, 2, 34], nido: [50, 15, 60], chungo: [53, 1, 29],
+    medio: [70, 17, 48], chupa: [52, 23, 58], l713: [47, 10, 68], dedos: [62, 3, 34], sinfrenos: [52, 49, 74], petardo: [45, 24, 66], jax: [27, 23, 47], chivato: [47, 25, 62], kinetik: [38, 4, 40],
+    orquillo: [51, 3, 37], cobrador: [37, 3, 28], estiron: [58, 2, 31], zapas: [56, 28, 75], rapero: [58, 8, 58], carne: [21, 8, 35], jessi: [62, 22, 55], pintada: [53, 5, 74], bidon: [58, 6, 55],
+    termostato: [50, 20, 72], cazador: [60, 3, 40], saltadientes: [40, 8, 43], velatorio: [48, 4, 47], sacudidas: [45, 1, 29], muro: [52, 9, 36], vigas: [36, 5, 24], familia: [50, 5, 55], primo: [40, 2, 24],
+    canastas: [46, 37, 72], chapas: [55, 2, 33], abuela: [45, 2, 37], hijo: [52, 2, 47], apuestas: [51, 45, 74], machaca: [32, 18, 50], portero: [36, 2, 30], armario: [56, 2, 25], campeon: [63, 7, 38],
+    paseo: [32, 0, 33], mudado: [46, 43, 80], catador: [36, 9, 48], miron: [33, 8, 40], piropo: [57, 0, 41], caldera: [71, 6, 37], prueba: [50, 10, 43], manten: [24, 3, 28], ascenso: [40, 8, 55],
+    agua: [70, 2, 30], orconuevo: [54, 7, 42], holo: [37, 3, 30], escudo: [53, 12, 72], rifle: [32, 10, 43], trato: [48, 28, 78], noche: [22, 22, 48], fregonas: [35, 13, 48], becario: [44, 7, 29],
+    sustituto: [52, 10, 60], retoque: [44, 4, 37], guardia: [41, 20, 45], corte: [23, 18, 46], rrhh: [54, 0, 32], directo: [26, 8, 42], accionista: [41, 11, 48], seguridad: [58, 18, 62], desinf: [30, 32, 66],
+    porteador: [56, 9, 30], tolvero: [65, 29, 58], plato: [48, 42, 75], cajas: [39, 18, 45], abuelos: [60, 36, 66], humos: [70, 15, 38], sello: [52, 4, 41], recoge: [53, 11, 38], grifo: [45, 12, 55],
+    cocinero: [47, 14, 43], venenos: [60, 5, 50], frascos: [28, 7, 42], coro: [50, 20, 58], seis: [54, 14, 42], megapocho: [60, 12, 42], brotada: [48, 5, 22], cuatro: [53, 13, 34], tragona: [56, 16, 52],
+    tresmanos: [46, 20, 45], cambista: [29, 11, 46], cultivo: [38, 46, 80], nube: [28, 50, 85], cena: [48, 15, 65], jardinera: [64, 17, 44], encargo: [48, 40, 76], tolva: [62, 10, 52], jaula: [52, 50, 92],
+    montado: [76, 32, 54], ventanilla: [72, 18, 50], soldador: [63, 8, 30], etiqueta: [36, 21, 58], montacargas: [30, 2, 30], contable: [44, 18, 43], palanca: [29, 13, 35], repuestos: [76, 2, 26], compuerta: [53, 5, 42],
+    contador: [32, 28, 50], encargado: [42, 12, 42], pintado: [56, 10, 40], refinador: [52, 11, 38], pesado: [55, 16, 38], auditor: [49, 1, 21], reprog: [55, 8, 50], moneda: [45, 5, 48], antidist: [57, 10, 45],
+    bandeja: [42, 5, 24], formulario: [51, 9, 36], canon: [51, 17, 44], red: [50, 10, 45], tirador: [42, 22, 46], embargo: [58, 30, 72], m01: [48, 30, 75], viga: [58, 26, 44], precinto: [52, 8, 45]
+  };
+
+  root.BRONCA_DATOS = { FOCO: FOCO, CARTAS: CARTAS, MODOS: MODOS, FACS: FACS, MOTES: MOTES, AJUSTE: AJUSTE, mazo: mazo, HISTORIA: HISTORIA, RAREZA: RAREZA, COLEC: COLEC, BOTIN: BOTIN, bandaHist: bandaHist, TORRE: TORRE, piso: piso, BANDAS: BANDAS };
 })(typeof window !== 'undefined' ? window : globalThis);

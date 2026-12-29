@@ -1,7 +1,7 @@
 /* Ratas de Neón: Bronca. Prototipo 0.1: la pantalla (pensada para el teléfono). */
 (function () {
   var D = window.BRONCA_DATOS, B = window.BRONCA, C = D.CARTAS, AJ = D.AJUSTE, FACS = D.FACS;
-  var VERSION = '0.62', LLAVE = 'ratas-bronca-partida';
+  var VERSION = '0.63', LLAVE = 'ratas-bronca-partida';
   var app = document.getElementById('app');
   var NIVELES = { facil: { nom: 'Fácil', que: 'La máquina juega a lo loco', ia: 'facil' }, normal: { nom: 'Normal', que: 'Piensa antes de colocar', ia: 'normal' }, cabron: { nom: 'Cabrón', que: 'Y además con ventaja', ia: 'normal', cartas: 1, vida: 4 } };
 
@@ -40,6 +40,25 @@
   function lema(id) { return C[id].lema.replace(/\{J\}/g, FR().jefe.corto); }
   function img(k) { return 'img/' + k + '.jpg'; }
   function imgC(id) { return img('c_' + id); }
+  function fotoC(id) { return 'data-enc="' + id + '" style="background-image:url(' + imgC(id) + ')"'; }
+  /* encuadra cada dibujo en su hueco: la cara centrada y entera, y más cerca si es pequeña. En la mesa se centra más arriba, porque abajo van el nombre y los números */
+  function encuadra() {
+    var L = [].map.call(app.querySelectorAll('[data-enc]'), function (x) { return { x: x, w: x.clientWidth || x.offsetWidth, h: x.clientHeight || x.offsetHeight, f: D.FOCO[x.getAttribute('data-enc')], mesa: !!x.closest('.hueco'), gr: !!x.closest('.grande, .abrec, .cg') }; });
+    L.forEach(function (o) {
+      if (!o.w || !o.h || !o.f) return;
+      var R = 1.25, cubre = Math.max(o.w, o.h / R), cab = (o.f[2] - o.f[1]) / 100, quiero = o.h * (o.mesa ? .5 : .66) / (cab * R), W = o.gr ? cubre : Math.max(cubre, Math.min(quiero, cubre * 1.6)), H;
+      if (!o.gr && !o.mesa && o.f[0] < 38) W = Math.max(W, Math.min(o.w * .46 / (o.f[0] / 100), o.h / (cab * R), cubre * 1.9));      /* caras muy a la izquierda: que no las tape el número del coste */
+      H = W * R;
+      var cy = (o.f[1] + o.f[2]) / 200 * H, x = Math.min(Math.max(o.f[0] / 100 * W - o.w * (o.mesa || o.gr ? .5 : .54), 0), W - o.w), y = cy - o.h * (o.mesa ? .36 : .5);
+      if (cab * H > o.h * .9) y = Math.max(y, o.f[1] / 100 * H - 1);      /* si la cara no cabe entera, manda la de arriba: ojos antes que barbilla */
+      if (cab * H > o.h * .9) y = Math.min(y, o.f[1] / 100 * H + cab * H * .16);
+      y = Math.min(Math.max(y, 0), H - o.h);
+      o.x.style.backgroundSize = W.toFixed(1) + 'px ' + H.toFixed(1) + 'px'; o.x.style.backgroundPosition = (-x).toFixed(1) + 'px ' + (-y).toFixed(1) + 'px';
+    });
+  }
+  /* el dibujo entero, a toda pantalla */
+  function vLupa(id) { return '<div class="velo lupa" data-a="lupano"><img src="' + imgC(id) + '" alt="' + esc(C[id].full) + '"><p><b>' + esc(C[id].full) + '</b><span>Toca para cerrar</span></p></div>'; }
+  function lupaBt(id) { return '<button class="blupa" data-a="lupa" data-id="' + id + '" aria-label="Ver el dibujo entero"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3h5v5M8 17H3v-5M17 3l-6 6M3 17l6-6"/></svg>Ampliar</button>'; }
   function imgJ(fac) { var j = FACS[fac].jefe.img; return img(j); }
 
   /* el dibujito de a quién pega: dos filas de tres casillas de la otra banda. alreves = carta de la máquina (su fila cercana queda arriba) */
@@ -250,7 +269,7 @@
   /* una carta en grande con lo que significa cada número */
   function vCartaGuia(id) {
     var c = C[id];
-    return '<span class="cguia"><span class="cg"><span class="foto" style="background-image:url(' + imgC(id) + ')"></span><span class="n1 cst">' + c.coste + '</span><span class="cn">' + esc(c.nom) + '</span><span class="n2">' + icono(c.modo) + c.peg + '</span><span class="n3"><i>♥</i>' + c.vida + '</span></span>' +
+    return '<span class="cguia"><span class="cg"><span class="foto" ' + fotoC(id) + '></span><span class="n1 cst">' + c.coste + '</span><span class="cn">' + esc(c.nom) + '</span><span class="n2">' + icono(c.modo) + c.peg + '</span><span class="n3"><i>♥</i>' + c.vida + '</span></span>' +
       '<span class="cl"><span class="l1"><b class="cst">' + c.coste + '</b>Los Voltios que cuesta</span><span class="l2"><b>' + c.peg + '</b>Lo que pega</span><span class="l3"><b><i>♥</i>' + c.vida + '</b>La vida que aguanta</span></span></span>';
   }
   /* la flecha de una carta, gorda y creciendo desde la carta hasta su objetivo, una y otra vez; las demás se apagan */
@@ -553,7 +572,7 @@
     if (!fant && (Z.esp || Z.sello)) extra += '<span class="mks">' + (Z.esp ? '<span class="mk esp">Esporas</span>' : '') + (Z.sello ? '<span class="mk sel" title="Sello">S</span>' : '') + '</span>';
     var nombre = corto(Z.mote || c.nom);
     return '<button class="' + cls.join(' ') + '" data-a="hueco" data-p="' + p + '" data-i="' + i + '" data-u="' + Z.u + '">' +
-      '<span class="foto" style="background-image:url(' + imgC(Z.id) + ')"></span>' + chapas +
+      '<span class="foto" ' + fotoC(Z.id) + '></span>' + chapas +
       '<span class="nomb">' + esc(nombre) + '</span>' +
       (c.modo === 'N' ? '<span class="peg">' + icono('N') + '</span>' : '<span class="peg' + (peg > base ? ' sube' : '') + '">' + icono(c.modo, p === 1) + peg + '</span>') +
       '<span class="vid' + (Z.vida < Z.max ? ' herida' : '') + '"' + (ant !== null ? ' data-ant="' + ant + '" data-new="' + Math.max(0, Z.vida) + '"' : '') + '><i>♥</i><span class="n">' + Math.max(0, Z.vida) + '</span></span>' + extra + '</button>';
@@ -618,14 +637,14 @@
   function vMiron() {
     if (!S || S.fin !== null || !B.tiene(S, 0, 'miron') || !S.P[1].mano.length) return '';
     var m = S.P[1].mano.slice().sort(function (a, b) { return C[b].coste - C[a].coste; }).slice(0, 2);
-    return '<div class="miron"><span class="ml">El Mirón ve:</span>' + m.map(function (id) { return '<button class="mcarta" data-a="vermano" data-id="' + id + '"><span class="foto" style="background-image:url(' + imgC(id) + ')"></span><span class="cst">' + C[id].coste + '</span><span class="mn">' + esc(corto(C[id].nom)) + '</span></button>'; }).join('') + '</div>';
+    return '<div class="miron"><span class="ml">El Mirón ve:</span>' + m.map(function (id) { return '<button class="mcarta" data-a="vermano" data-id="' + id + '"><span class="foto" ' + fotoC(id) + '></span><span class="cst">' + C[id].coste + '</span><span class="mn">' + esc(corto(C[id].nom)) + '</span></button>'; }).join('') + '</div>';
   }
   function vMano() {
     var P = S.P[0], s = '';
     P.mano.forEach(function (id, i) {
       var c = C[id], barato = false, rebaja = B.tiene(S, 0, 'accionista'); for (var k = 0; k < 6; k++) if (!B.porque(S, { t: 'baja', i: i, a: k })) { barato = true; break; }
       s += '<button class="naipe' + (st.hist && D.RAREZA.de[id] ? ' r' + D.RAREZA.de[id] : '') + (st.sel && st.sel.t === 'mano' && st.sel.i === i ? ' sel' : '') + (barato ? '' : ' caro') + '" data-a="naipe" data-i="' + i + '" data-id="' + id + '">' +
-        '<span class="foto" style="background-image:url(' + imgC(id) + ')"></span><span class="cst' + (rebaja && c.coste > 1 ? ' rebaja' : '') + '">' + (rebaja ? Math.max(1, c.coste - 1) : c.coste) + '</span><span class="nn">' + esc(c.nom.length > 12 ? corto(c.nom) : c.nom) + '</span>' +
+        '<span class="foto" ' + fotoC(id) + '></span><span class="cst' + (rebaja && c.coste > 1 ? ' rebaja' : '') + '">' + (rebaja ? Math.max(1, c.coste - 1) : c.coste) + '</span><span class="nn">' + esc(c.nom.length > 12 ? corto(c.nom) : c.nom) + '</span>' +
         '<span class="st"><span class="p">' + icono(c.modo) + (c.modo === 'N' ? '' : c.peg) + '</span><span class="v"><i>♥</i>' + c.vida + '</span></span><span class="lm">' + esc(lema(id)) + '</span></button>';
     });
     if (!s) s = '<span class="vaciam">No te quedan cartas en la mano. Mueve, métete un chute o tira de jefada.' + (S.P[0].mazo.length || S.P[0].muertos.length ? ' La ronda que viene robas más.' : '') + '</span>';
@@ -729,7 +748,7 @@
     svg.innerHTML = '<defs>' + punta('mia', '#45d2ff') + punta('suya', '#ff9a4a') + punta('sel', '#ff5a5a') + '</defs>' + tr + dib;
     m.appendChild(svg);
   }
-  window.addEventListener('resize', function () { dibujaLineas(); marcaTuto(); });
+  window.addEventListener('resize', function () { encuadra(); dibujaLineas(); marcaTuto(); });
   if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(function () { dibujaLineas(); marcaTuto(); });
   function vCartel(e, V) {
     if (e.k === 'fin') return vCartelon();
@@ -876,7 +895,7 @@
   function queEs(id) { var r = D.RAREZA.de[id] || 0; return esc(C[id].nom) + (r ? ' · ' + D.RAREZA.nom[r] : '') + (C[id].modo === 'N' ? '' : ' · ' + esc(D.MODOS[C[id].modo].nom)); }
   function vFicha(id, o) {
     var c = C[id], r = D.RAREZA.de[id] || 0;
-    return '<button class="naipe r' + r + (o.sel ? ' sel' : '') + (o.fuera ? ' fuera' : '') + '" data-a="' + o.a + '" data-id="' + id + '"><span class="foto" style="background-image:url(' + imgC(id) + ')"></span><span class="cst">' + c.coste + '</span>' + (r ? '<span class="rz">' + (r === 2 ? '★★' : '★') + '</span>' : '') +
+    return '<button class="naipe r' + r + (o.sel ? ' sel' : '') + (o.fuera ? ' fuera' : '') + '" data-a="' + o.a + '" data-id="' + id + '"><span class="foto" ' + fotoC(id) + '></span><span class="cst">' + c.coste + '</span>' + (r ? '<span class="rz">' + (r === 2 ? '★★' : '★') + '</span>' : '') +
       nnC(c.nom) + '<span class="st"><span class="p">' + icono(c.modo) + (c.modo === 'N' ? '' : c.peg) + '</span><span class="v"><i>♥</i>' + c.vida + '</span></span><span class="lm">' + esc(lema(id)) + '</span></button>';
   }
   /* la historia, en grande y arriba del todo: es por donde queremos que se empiece */
@@ -920,7 +939,7 @@
     var X = D.piso(m.n, m.f), q = pF(m.f), falta = tamMazo(m.f) - q.mazo.length, N = X.norma ? D.TORRE.normas[X.norma] : null, pc = cartaPiso(m.f, m.n);
     return '<div class="velo" data-a="hcierra"><div class="hoja previa"><p class="ceja">' + esc(D.TORRE.zonas[X.zona].nom) + ' · piso ' + m.n + '</p><div class="pcab"><span class="nj" style="background-image:url(' + img(X.jefe.img) + ')"></span><span><b>' + esc(X.jefe.nom) + '</b><small>' + esc(FACS[X.fac].nom) + ' · ' + X.jefe.vida + ' de vida</small></span></div>' +
       '<div class="norma">' + (N ? '<b>' + esc(N.nom) + '</b><span>' + colores(N.que) + '</span>' : '<b>Sin normas</b><span>Una bronca de las de siempre.</span>') + '</div>' +
-      (pc && q.col.indexOf(pc) < 0 ? '<div class="premio r' + (D.RAREZA.de[pc] || 0) + '"><span class="foto" style="background-image:url(' + imgC(pc) + ')"></span><span><i>Si ganas, carta nueva' + (D.RAREZA.de[pc] === 2 ? ' · Leyenda' : '') + '</i><b>' + esc(C[pc].nom) + '</b><small>' + esc(lema(pc)) + '</small></span></div>' : '') +
+      (pc && q.col.indexOf(pc) < 0 ? '<div class="premio r' + (D.RAREZA.de[pc] || 0) + '"><span class="foto" ' + fotoC(pc) + '></span><span><i>Si ganas, carta nueva' + (D.RAREZA.de[pc] === 2 ? ' · Leyenda' : '') + '</i><b>' + esc(C[pc].nom) + '</b><small>' + esc(lema(pc)) + '</small></span></div>' : '') +
       (falta !== 0 ? '<p class="aviso">' + (falta > 0 ? 'A tu mazo le faltan ' + falta + ' cartas.' : 'A tu mazo le sobran ' + (-falta) + ' cartas.') + '</p><button class="gordo" data-a="hmazo" data-f="' + m.f + '">Arreglar el mazo</button>' : '<button class="gordo" data-a="tva">A la bronca</button>') +
       '<div class="fila"><button class="flaco" data-a="hmazo" data-f="' + m.f + '">Tu mazo</button><button class="flaco" data-a="hcierra">Ahora no</button></div></div></div>';
   }
@@ -959,7 +978,7 @@
   function vAbre(m) {
     if (m.k.indexOf('c:') === 0) {
       var id = m.k.slice(2), c = C[id], rz = D.RAREZA.de[id] || 0, dentro = pF(c.fac).mazo.indexOf(id) >= 0;
-      return '<div class="velo abre"><div class="abrec carta r' + rz + '"><p class="ceja">' + esc(FACS[c.fac].nom) + ' · piso ' + c.t + ' de la torre</p><h2>¡Carta nueva!</h2><div class="aimg" style="background-image:url(' + imgC(id) + ')"><span class="cst">' + c.coste + '</span>' + (rz ? '<span class="rz">' + (rz === 2 ? '★★ Leyenda' : '★ Con nombre') + '</span>' : '') + '</div><h3>' + esc(c.full) + '</h3>' +
+      return '<div class="velo abre"><div class="abrec carta r' + rz + '"><p class="ceja">' + esc(FACS[c.fac].nom) + ' · piso ' + c.t + ' de la torre</p><h2>¡Carta nueva!</h2><div class="aimg" ' + fotoC(id) + '><span class="cst">' + c.coste + '</span>' + (rz ? '<span class="rz">' + (rz === 2 ? '★★ Leyenda' : '★ Con nombre') + '</span>' : '') + '</div><h3>' + esc(c.full) + '</h3>' +
         '<p class="anum">' + (c.modo === 'N' ? 'No pega' : icono(c.modo) + ' <b>' + c.peg + '</b> de pegada · ' + esc(D.MODOS[c.modo].nom.toLowerCase())) + ' · <i>♥</i> <b>' + c.vida + '</b> de vida</p><p>' + colores(hace(id, true)) + '</p><p class="amb">' + esc(c.amb) + '</p>' +
         '<button class="gordo" data-a="abreok">' + (dentro ? 'Al mazo que va' : 'Meterla en el mazo') + '</button></div></div>';
     }
@@ -1172,7 +1191,7 @@
   function dondeSale(id, largo) { return C[id].t ? (largo ? 'Se gana en el piso ' + C[id].t + ' de la torre.' : 'Torre · piso ' + C[id].t) : (largo ? 'Sale en el botín: en la historia y en la bronca suelta.' : 'Botín'); }
   function vCromo(id, falta) {
     var c = C[id], r = D.RAREZA.de[id] || 0;
-    return '<button class="cromo r' + r + (falta ? ' falta' : '') + '" data-a="bver" data-id="' + id + '"><span class="foto" style="background-image:url(' + imgC(id) + ')"></span><span class="cst">' + c.coste + '</span>' + (r ? '<span class="rz">' + (r === 2 ? '★★' : '★') + '</span>' : '') +
+    return '<button class="cromo r' + r + (falta ? ' falta' : '') + '" data-a="bver" data-id="' + id + '"><span class="foto" ' + fotoC(id) + '></span><span class="cst">' + c.coste + '</span>' + (r ? '<span class="rz">' + (r === 2 ? '★★' : '★') + '</span>' : '') +
       nnC(c.nom) + '<span class="st"><span class="p">' + icono(c.modo) + (c.modo === 'N' ? '' : c.peg) + '</span><span class="v"><i>♥</i>' + c.vida + '</span></span>' + (falta ? '<span class="de">' + dondeSale(id) + '</span>' : '') + '</button>';
   }
   function vBarajas() {
@@ -1189,7 +1208,7 @@
   }
   function vCartaVer(m) {
     var id = m.id, c = C[id], f = c.fac, q = pF(f), r = D.RAREZA.de[id] || 0, tengo = q.col.indexOf(id) >= 0, llevo = q.mazo.indexOf(id) >= 0, P = partesB(f), L = P.mazo.concat(P.casa, P.faltan), k = L.indexOf(id);
-    return '<div class="velo" data-a="bcierra"><div class="grande ficha r' + r + (tengo ? '' : ' falta') + '"><div class="foto" style="background-image:url(' + imgC(id) + ')"><span class="cst">' + c.coste + '</span>' + (r ? '<span class="rz">' + (r === 2 ? '★★ Leyenda' : '★ Con nombre') + '</span>' : '') + '</div><div class="cuerpo">' +
+    return '<div class="velo" data-a="bcierra"><div class="grande ficha r' + r + (tengo ? '' : ' falta') + '"><div class="foto" ' + fotoC(id) + '><span class="cst">' + c.coste + '</span>' + (r ? '<span class="rz">' + (r === 2 ? '★★ Leyenda' : '★ Con nombre') + '</span>' : '') + lupaBt(id) + '</div><div class="cuerpo">' +
       '<span class="qn">' + esc(c.quien) + ' · <b class="' + (llevo ? 'llevo' : tengo ? 'casa' : 'nola') + '">' + (llevo ? 'en tu mazo' : tengo ? 'en casa' : 'te falta') + '</b></span><h3>' + esc(c.full) + '</h3>' +
       '<div class="nums">' + (c.modo === 'N' ? '' : '<span class="p">' + c.peg + '<small>de pegada</small></span>') + '<span class="v"><i>♥</i> ' + c.vida + '<small>de vida</small></span></div>' +
       '<div class="modo">' + icono(c.modo) + '<span><b>' + D.MODOS[c.modo].nom + '.</b> ' + esc(D.MODOS[c.modo].que) + '</span></div>' +
@@ -1239,7 +1258,7 @@
     var id = m.id, c = C[id], mia = m.p === 0, X = m.X, peg = X ? X.peg : c.peg, vida = X ? X.vida : c.vida;
     var pegaA = '';
     if (X && m.i !== undefined && !st.cine && S.P[m.p].mesa[m.i] === undefined) pegaA = '';
-    return '<div class="velo" data-a="cierra"><div class="grande ' + (mia ? 'mia' : 'suya') + '"><div class="foto" style="background-image:url(' + imgC(id) + ')"><span class="cst">' + c.coste + '</span></div><div class="cuerpo">' +
+    return '<div class="velo" data-a="cierra"><div class="grande ' + (mia ? 'mia' : 'suya') + '"><div class="foto" ' + fotoC(id) + '><span class="cst">' + c.coste + '</span>' + lupaBt(id) + '</div><div class="cuerpo">' +
       '<span class="qn">' + esc(c.quien) + ' · ' + (mia ? 'carta tuya' : 'carta de ' + FR().los) + '</span><h3>' + esc(c.full) + (X && X.mote ? ', «' + esc(B.min(X.mote)) + '»' : '') + '</h3>' +
       '<div class="nums">' + (c.modo === 'N' ? '' : '<span class="p">' + peg + '<small>de pegada</small></span>') + '<span class="v"><i>♥</i> ' + Math.max(0, vida) + (X && X.max !== vida ? '<small>de ' + X.max + '</small>' : '<small>de vida</small>') + '</span></div>' +
       '<div class="modo">' + icono(c.modo) + '<span><b>' + D.MODOS[c.modo].nom + '.</b> ' + esc(D.MODOS[c.modo].que) + '</span></div>' +
@@ -1404,10 +1423,11 @@
     if (m === 'reglas') h += vReglas(); else if (m === 'menu') h += vMenu(); else if (m === 'reinicia') h += vReinicia(); else if (m === 'borra') h += vBorra(); else if (m === 'mote') h += vMote(); else if (m === 'cronica') h += vCronica(); else if (m === 'seguro') h += vSeguro(); else if (m === 'fin') h += vFin();
     else if (m && m.t === 'carta') h += vGrande(m); else if (m && m.t === 'jefe') h += vJefeGrande(m.p); else if (m && m.t === 'confirma') h += vConfirma(); else if (m && m.t === 'previa') h += vPrevia(m); else if (m && m.t === 'hmazo') h += vMazoH(m); else if (m && m.t === 'botin') h += vBotin(m); else if (m && m.t === 'pisot') h += vPisoT(m); else if (m && m.t === 'abre') h += vAbre(m); else if (m && m.t === 'primera') h += vPrimera(); else if (m && m.t === 'cambio') h += vCambio(m); else if (m && m.t === 'nuevac') h += vNuevaCarta(m); else if (m && m.t === 'vin') h += vVin(m); else if (m && m.t === 'colec') h += vColec(m); else if (m && m.t === 'cver') h += vCartaVer(m);
     var man = app.querySelector('.mano'), sx = man ? man.scrollLeft : 0, ini = app.querySelector('.inicio'), sy = ini && pinta.pant === st.pant ? ini.scrollTop : 0; pinta.pant = st.pant;
+    if (st.lupa) h += vLupa(st.lupa);
     app.innerHTML = h;
     man = app.querySelector('.mano'); if (man) { man.scrollLeft = sx; man.addEventListener('scroll', masCartas, { passive: true }); masCartas(); } ini = app.querySelector('.inicio'); if (ini) ini.scrollTop = sy;
     st.flash = null;
-    dibujaLineas(); marcaTuto(); musica();
+    encuadra(); dibujaLineas(); marcaTuto(); musica();
     if (st.cine && !st.modal && st.pant === 'mesa') { var pe = st.cine.evs[st.cine.i]; if (pe !== ultPaso) { ultPaso = pe; animaPaso(pe); } } else ultPaso = null;
   }
 
@@ -1423,6 +1443,8 @@
         if (T.toca === 'listo') { listo(true); return; }
       }
     }
+    if (st.lupa) { st.lupa = null; return pinta(); }
+    if (a === 'lupa') { st.lupa = el.getAttribute('data-id'); suena('carta'); return pinta(); }
     if (hayAdios()) { if (Date.now() - focoT < 350 && !window.BRONCA_RAPIDO) return; guardalo('ratas-bronca-suelto', '0'); suena('carta'); return pinta(); }
     if (!T && !st.cine && !st.modal && suelto() && app.querySelector('.globo')) {   /* el cartel se quita con cualquier toque */
       if (Date.now() - focoT < 300 && !window.BRONCA_RAPIDO) return;
