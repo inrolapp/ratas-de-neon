@@ -175,7 +175,7 @@
     }
     for (k = 0; k < 6; k++) { Y = S.P[q].mesa[k]; if (Y && Y.vida > 0 && Y.id === 'apuestas') { S.P[q].extra++; fr.push('El Apuestas cobra la apuesta: +1 Voltio para ' + (soy(S, q) ? 'ti' : los(S, q)) + ' la ronda siguiente.'); } }
     for (var pp = 0; pp < 2; pp++) for (k = 0; k < 6; k++) { Y = S.P[pp].mesa[k]; if (!Y || Y.vida <= 0) continue;
-      if (Y.id === 'kilo') { Y.peg++; Y.vida++; Y.max++; fr.push('La Desguaces lo despieza: +1 de pegada, +1 de vida.'); }
+      if (Y.id === 'kilo') { var tk = Y.peg >= AJ.kilo; if (!tk) Y.peg++; Y.vida++; Y.max++; fr.push('La Desguaces lo despieza: ' + (tk ? '' : '+1 de pegada, ') + '+1 de vida.'); }
       else if (Y.id === 'recoge') { Y.peg++; fr.push('El Recogemuertos se lo lleva: +1 de pegada.'); }
       else if (Y.id === 'tolva') { var nt = 0; for (var zt = 0; zt < 6; zt++) { var W = S.P[pp].mesa[zt]; if (W && W !== Y && W.vida > 0) { W.vida++; W.max++; nt++; tocadas.push(W.u); } } if (nt) fr.push('A la Tolva: +1 de vida a todas las otras cartas ' + (soy(S, pp) ? 'tuyas.' : 'de ' + los(S, pp) + '.')); }
       else if (Y.id === 'directo' && S.P[pp].jefe.vida < S.P[pp].jefe.max) { S.P[pp].jefe.vida++; tocadas.push('j' + pp); fr.push('Sube la audiencia del Directo: +1 de vida ' + jefe(S, pp).a + '.'); } }

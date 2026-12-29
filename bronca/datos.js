@@ -87,8 +87,8 @@
       amb: 'Solo apuesta a caballo ganador. Luego dice que lo sabía.' },
     kilo: { fac: 'C', nom: 'La Desguaces', full: 'Kika la Desguaces', quien: 'Correcable', coste: 5, peg: 3, vida: 5, modo: 'F',
       lema: '+1 y +1 por cada muerto',
-      mia: '**Cada vez que muere otra carta, de quien sea: +1 de pegada y +1 de vida.**',
-      suya: '**Cada vez que muere otra carta, de quien sea: +1 de pegada y +1 de vida.**',
+      mia: '**Cada vez que muere otra carta, de quien sea: +1 de pegada y +1 de vida.** La pegada le crece hasta 10; la vida, sin tope.',
+      suya: '**Cada vez que muere otra carta, de quien sea: +1 de pegada y +1 de vida.** La pegada le crece hasta 10; la vida, sin tope.',
       amb: 'Para ella un muerto es un despiece con papeleo.' },
 
     /* ---------- ORCOS del Bloque ---------- */
@@ -397,7 +397,7 @@
   var MOTES = ['El Mediahostia', 'El Grifos', 'El Dospuertas', 'El Tresmuelas', 'El Cuñas', 'El Portazo', 'El Persianas', 'El Radiador'];
 
   /* números generales del juego */
-  var AJUSTE = {
+  var AJUSTE = { kilo: 10, /* tope de pegada de La Desguaces (0.66) */
     mano: 4,          /* cartas al empezar */
     manoMax: 7,
     roba: 1,          /* cartas que se roban por ronda */
@@ -543,9 +543,9 @@
     /* medidas con partidas simuladas (0.44: con las cartas de la torre en los dos mazos); en negativo, los pisos con el rival torpe */
     /* 0.45, pedido por Cruz: los pisos con carta (cada 5) son más duros, para que cueste unas pocas partidas: rival que piensa siempre y la vida medida para que el jugador «persona» gane el 40 % (el 33 % en los de fin de zona, menos cuanto más arriba) */
     /* 0.65, pedido por Cruz: piso 5, +4 de vida; piso 10, +6, en las cinco bandas */
-    vidas: {C:[21,17,19,25,22,-24,-28,-25,-33,30,-22,-17,-25,-23,19,-32,17,20,-25,26,-19,-23,-20,-24,24,-20,14,-27,-22,35,19,39,26,27,50,27,27,32,42,44,26,28,22,28,50,21,29,34,26,36],O:[19,16,11,21,18,-23,-24,-23,-27,27,-17,-8,-29,-15,15,-35,20,-38,-22,27,-13,-25,-12,-25,25,-15,-26,-30,-15,30,-27,-41,26,20,35,23,28,25,20,38,22,22,22,26,39,18,25,21,23,33],A:[18,17,15,20,18,-19,-23,-21,-25,24,-18,-11,-19,-19,17,-19,19,-21,-21,23,-15,-20,-17,-20,19,-17,-23,-26,-17,24,-26,-15,21,-23,20,19,19,23,-28,21,20,21,20,20,23,23,24,19,21,27],
-      P:[14,11,9,17,15,-19,-24,-21,16,26,-21,-16,-25,-23,20,-30,27,17,20,38,-19,-28,-19,16,35,-17,18,-31,-20,37,16,23,32,22,34,25,24,30,29,33,23,26,27,23,38,23,25,31,28,30],
-      S:[18,17,16,20,20,-20,-22,-21,17,26,-13,-9,-23,-14,15,-22,19,-24,-18,17,-14,-19,-17,-20,18,-20,-22,-22,-19,22,-26,-27,21,17,32,21,16,25,23,22,18,19,21,19,34,18,21,18,21,24]}
+    vidas: {C: [21, 17, 19, 25, 22, 17, 18, 18, 28, 30,-22,-17,-25,-23,19,-32,17,20,-25,26,-19,-23,-20,-24,24,-20,14,-27,-22,35,19,39,26,27,50,27,27,32,42,44,26,28,22,28,50,21,29,34,26,36],O: [19, 16, 11, 21, 18, 13, 14, 14, 19, 27,-17,-8,-29,-15,15,-35,20,-38,-22,27,-13,-25,-12,-25,25,-15,-26,-30,-15,30,-27,-41,26,20,35,23,28,25,20,38,22,22,22,26,39,18,25,21,23,33],A: [18, 17, 15, 20, 18, 15, 18, 16, 21, 24,-18,-11,-19,-19,17,-19,19,-21,-21,23,-15,-20,-17,-20,19,-17,-23,-26,-17,24,-26,-15,21,-23,20,19,19,23,-28,21,20,21,20,20,23,23,24,19,21,27],
+      P: [14, 11, 9, 17, 15, 15, 14, 14, 26, 26,-21,-16,-25,-23,20,-30,27,17,20,38,-19,-28,-19,16,35,-17,18,-31,-20,37,16,23,32,22,34,25,24,30,29,33,23,26,27,23,38,23,25,31,28,30],
+      S: [18, 17, 16, 20, 20, 15, 14, 15, 24, 26,-13,-9,-23,-14,15,-22,19,-24,-18,17,-14,-19,-17,-20,18,-20,-22,-22,-19,22,-26,-27,21,17,32,21,16,25,23,22,18,19,21,19,34,18,21,18,21,24]}
   };
   var CONTR = { al: function (n) { return /^El /.test(n) ? 'al ' + n.slice(3) : /^La /.test(n) ? 'a la ' + n.slice(3) : 'a ' + n; }, del: function (n) { return /^El /.test(n) ? 'del ' + n.slice(3) : /^La /.test(n) ? 'de la ' + n.slice(3) : 'de ' + n; } };
   /* el piso n (1 a 50) para la banda f: rival, mazo, norma y vida */
