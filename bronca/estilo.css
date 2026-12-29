@@ -576,3 +576,7 @@ svg.lineas .crece .cama { stroke-width: 5; opacity: .25; } svg.lineas .crece .cu
 .relato:not(.calla) { background: var(--chapa); color: var(--texto); border: 1.5px solid var(--linea); }
 .relato:not(.calla) .rq { color: var(--tenue); } .relato:not(.calla) .toca { color: var(--tenue); } .relato:not(.calla) .salta { border-color: var(--linea); color: var(--texto); }
 .relato .mas { color: var(--verde); } .relato .menos { color: var(--rojo); } .relato .volt { color: var(--voltio); }
+
+/* ---------- 0.61: con la historia pasada, la torre en grande y la historia en pequeño ---------- */
+.acceso.hist { border-color: var(--rosa); box-shadow: 0 0 16px rgba(255,61,139,.28); }
+.granh .gbt.azul.flojo { background: transparent; border: 1.5px solid var(--voltio); color: var(--voltio); }
