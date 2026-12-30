@@ -85,7 +85,8 @@
       mia: 'Al acabar la ronda, **si a tu jefe le queda más vida que a {J}: +1 de pegada.**',
       suya: 'Al acabar la ronda, **si a su jefe le queda más vida que al tuyo: +1 de pegada.**',
       amb: 'Solo apuesta a caballo ganador. Luego dice que lo sabía.' },
-    kilo: { fac: 'C', nom: 'La Desguaces', full: 'Kika la Desguaces', quien: 'Correcable', coste: 5, peg: 3, vida: 5, modo: 'F',
+    /* u: carta única, solo se gana acabando la historia de su banda (0.69) */
+    kilo: { fac: 'C', u: 1, nom: 'La Desguaces', full: 'Kika la Desguaces', quien: 'Correcable', coste: 5, peg: 3, vida: 5, modo: 'F',
       lema: '+1 y +1 por cada muerto',
       mia: '**Cada vez que muere otra carta, de quien sea: +1 de pegada y +1 de vida.** La pegada le crece hasta 10; la vida, sin tope.',
       suya: '**Cada vez que muere otra carta, de quien sea: +1 de pegada y +1 de vida.** La pegada le crece hasta 10; la vida, sin tope.',
@@ -264,8 +265,6 @@
       suya: 'Al entrar: **limpian la columna de enfrente: desaparecen tus cartas de esa columna.** Sin muertos: no cobras nada.',
       amb: 'Armadura blanca, casco cerrado y música de ascensor. Después huele a limón.' },
     /* ---------- cartas de la torre (0.44): una cada 5 pisos; t = el piso donde se gana ---------- */
-    /* la carta única de los Correcables: eres tú. El nombre lo pone pantalla.js con tu mote (ponNombre) */
-    nuevo: { fac: 'C', u: 1, nom: 'El Nuevo', full: 'El Nuevo', quien: 'De la banda de Tony', coste: 7, peg: 5, vida: 6, modo: 'F', lema: '−1 Voltio por muerto tuyo', mia: '**Cuesta 1 Voltio menos por cada carta tuya que haya muerto en esta bronca.** Como poco, 1.', suya: '**Le cuesta 1 Voltio menos por cada carta suya que haya muerto en esta bronca.** Como poco, 1.', amb: '«Apuntado. Ya eres de los nuestros. Te he hecho una carta y todo. Cuando palmes, se la doy a otro.»' },
     chungo: { fac: 'C', t: 5, nom: 'El Chungo', full: 'El Chungo, el de Al Lado', quien: 'Piltrafa de barrio', coste: 2, peg: 1, vida: 6, modo: 'F', lema: 'Las hostias, para él', mia: '**Bocazas: las cartas de {R} que irían a por su columna o las de al lado le pegan a él.** Las que pegan de lejos, cazan o van al más fuerte, no.', suya: '**Bocazas: tus cartas que irían a por su columna o las de al lado le pegan a él.** Las que pegan de lejos, cazan o van al más fuerte, no.', amb: 'Dos dientes y la boca más grande del barrio. No se calla ni debajo del agua.' },
     medio: { fac: 'C', t: 10, nom: 'El Medio Muerto', full: 'Genaro el Medio Muerto', quien: 'Correcable', coste: 2, peg: 2, vida: 2, modo: 'F', lema: 'Se muere dos veces', mia: '**La primera vez que muere, cuenta como muerto y se levanta con 1 de vida.** Lo que cobres por un muerto, lo cobras dos veces.', suya: '**La primera vez que muere, cuenta como muerto y se levanta con 1 de vida.** Lo que cobren por un muerto, lo cobran dos veces.', amb: 'La Cepa ya lo ha pagado una vez. Él dice que fue un malentendido.' },
     chupa: { fac: 'C', t: 15, nom: 'El Chupacables', full: 'Fede el Chupacables', quien: 'Correcable', coste: 3, peg: 2, vida: 5, modo: 'F', lema: '+1 por Voltio sin gastar', mia: '**+1 de pegada por cada Voltio que te quede sin gastar.** Hasta +4.', suya: '**+1 de pegada por cada Voltio que les quede sin gastar a {R}.** Hasta +4.', amb: 'Va enchufado a lo que sobra. Si no sobra nada, se pone de muy mal humor.' },
@@ -433,7 +432,7 @@
   };
 
   /* el mazo clásico de una banda: sus 17 cartas de siempre, sin las de la torre */
-  function mazo(fac) { var out = []; for (var k in CARTAS) if (CARTAS[k].fac === fac && !CARTAS[k].t && !CARTAS[k].u) out.push(k); return out; }
+  function mazo(fac) { var out = []; for (var k in CARTAS) if (CARTAS[k].fac === fac && !CARTAS[k].t) out.push(k); return out; }
   var BANDAS = ['C', 'O', 'A', 'P', 'S'];
 
   /* ---------- modo historia ----------
@@ -442,7 +441,7 @@
     puri: 1, chato: 1, sobrevoltado: 1, subastador: 1, veterana: 2, kilo: 2, nido: 2,
     saltadientes: 1, velatorio: 1, sacudidas: 1, cazador: 1, muro: 2, vigas: 2, familia: 2,
     orconuevo: 1, escudo: 1, rifle: 1, holo: 1, trato: 2, noche: 2, fregonas: 2,
-    nuevo: 2, chungo: 1, medio: 1, chupa: 1, l713: 2, dedos: 1, sinfrenos: 1, jax: 2, chivato: 1, kinetik: 2,
+    chungo: 1, medio: 1, chupa: 1, l713: 2, dedos: 1, sinfrenos: 1, jax: 2, chivato: 1, kinetik: 2,
     canastas: 1, chapas: 1, abuela: 2, hijo: 1, apuestas: 1, machaca: 1, portero: 2, armario: 1, campeon: 2,
     sustituto: 1, retoque: 1, guardia: 2, corte: 1, rrhh: 1, directo: 1, accionista: 2, seguridad: 1, desinf: 2,
     seis: 1, venenos: 1, frascos: 1, coro: 1, megapocho: 2, cuatro: 2, brotada: 2, tresmanos: 1, cambista: 1, cultivo: 2, nube: 1, cena: 1, jardinera: 1, encargo: 2, tolva: 1, jaula: 2,
@@ -453,7 +452,7 @@
   /* unica: la carta que solo se gana acabando la historia de esa banda */
   var COLEC = {
     C: { inicial: ['novato', 'malnegocio', 'buitres', 'perro', 'libreta', 'jeta', 'mudanzas', 'sole', 'blas', 'fiador', 'puri'],
-      botin: ['chato', 'subastador', 'sobrevoltado', 'veterana', 'kilo', 'nido'], unica: 'nuevo' },
+      botin: ['chato', 'subastador', 'sobrevoltado', 'veterana', 'nido'], unica: 'kilo' },
     O: { inicial: ['orquillo', 'cobrador', 'estiron', 'zapas', 'rapero', 'carne', 'jessi', 'pintada', 'bidon', 'termostato', 'cazador'],
       botin: ['saltadientes', 'velatorio', 'sacudidas', 'muro', 'vigas', 'familia'] },
     A: { inicial: ['paseo', 'mudado', 'catador', 'miron', 'piropo', 'caldera', 'prueba', 'manten', 'ascenso', 'agua', 'orconuevo'],
@@ -473,7 +472,7 @@
       fac: 'C', banda: 'Los Correcables de Tony', cap: 'Capítulo 1', nom: 'El bidón', tam: 12,
       intro: 'A la banda de Tony le han mangado **el bidón de Voltio de la semana.** Sin bidón no hay motos, y sin motos esto es un club de punto.',
       /* el prólogo: sale siempre la primera vez, después del vídeo del capítulo 1 (0.68) */
-      video: 'A3VK2AqeliA', unica: 'nuevo',
+      video: 'A3VK2AqeliA', unica: 'kilo',
       pro: [{ tit: 'La torre', img: 'h_p1', ar: 1, pos: 30, t: 'Esto es **la Cuna de Hierro:** una torre de tres kilómetros, cerrada a cal y canto. Fuera, la radiación te cuece en cinco minutos. Aquí dentro tardan más, pero también.' },
         { tit: 'La calle', img: 'h_p2', ar: 1, pos: 60, t: 'Tú vives por la mitad, en **la Colmena,** en un barrio que se llama el Nido. Aquí todo va con **Voltio:** la luz, las motos y el dinero. Sin Voltio no eres pobre, eres un mueble.' },
         { tit: 'La banda', img: 'h_c1_1', ar: 1, pos: 55, t: 'Yo soy **Tony el Rata** y estos son **los Correcables:** los de las motos. Tú eres el nuevo. Te llamo chaval, como a todos. No me aprendo los nombres hasta ver quién dura.' }],
@@ -579,7 +578,7 @@
 
   /* dónde está la cara de cada dibujo (o lo que lo identifica), en % : centro a lo ancho, principio y final a lo alto. Lo usa encuadra() en pantalla.js. Si se cambia un dibujo, repasar su línea */
   var FOCO = {
-    nuevo: [70, 20, 62], novato: [51, 0, 28], malnegocio: [36, 10, 28], buitres: [33, 4, 29], perro: [30, 8, 38], libreta: [37, 4, 31], jeta: [64, 10, 29], mudanzas: [42, 9, 32], sole: [52, 5, 36], blas: [60, 5, 34],
+    novato: [51, 0, 28], malnegocio: [36, 10, 28], buitres: [33, 4, 29], perro: [30, 8, 38], libreta: [37, 4, 31], jeta: [64, 10, 29], mudanzas: [42, 9, 32], sole: [52, 5, 36], blas: [60, 5, 34],
     fiador: [28, 1, 26], puri: [37, 4, 28], chato: [48, 1, 36], subastador: [60, 9, 42], sobrevoltado: [70, 6, 43], veterana: [45, 5, 36], kilo: [45, 2, 34], nido: [50, 15, 60], chungo: [53, 1, 29],
     medio: [70, 17, 48], chupa: [52, 23, 58], l713: [47, 10, 68], dedos: [62, 3, 34], sinfrenos: [52, 49, 74], petardo: [45, 24, 66], jax: [27, 23, 47], chivato: [47, 25, 62], kinetik: [38, 4, 40],
     orquillo: [51, 3, 37], cobrador: [37, 3, 28], estiron: [58, 2, 31], zapas: [56, 28, 75], rapero: [58, 8, 58], carne: [21, 8, 35], jessi: [62, 22, 55], pintada: [53, 5, 74], bidon: [58, 6, 55],

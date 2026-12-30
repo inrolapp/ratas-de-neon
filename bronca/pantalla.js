@@ -1,7 +1,7 @@
 /* Ratas de Neón: Bronca. Prototipo 0.1: la pantalla (pensada para el teléfono). */
 (function () {
   var D = window.BRONCA_DATOS, B = window.BRONCA, C = D.CARTAS, AJ = D.AJUSTE, FACS = D.FACS;
-  var VERSION = '0.68.1', LLAVE = 'ratas-bronca-partida';
+  var VERSION = '0.69', LLAVE = 'ratas-bronca-partida';
   var app = document.getElementById('app');
   var NIVELES = { facil: { nom: 'Fácil', que: 'La máquina juega a lo loco', ia: 'facil' }, normal: { nom: 'Normal', que: 'Piensa antes de colocar', ia: 'normal' }, cabron: { nom: 'Cabrón', que: 'Y además con ventaja', ia: 'normal', cartas: 1, vida: 4 } };
 
@@ -86,7 +86,7 @@
     clearTimeout(recuerda.reloj);
     recuerda.reloj = setTimeout(function () { base().then(function (db) { if (db) return db.doc('estado/actual').set({ json: txt, cuando: new Date().toISOString() }); }).catch(function () {}); }, 500);
   }
-  function retoma(d) {
+  function retoma(d) { if (d) d = JSON.parse(JSON.stringify(d).replace(/"nuevo"(?!:)/g, '"kilo"')); /* partidas de la 0.68 con la carta retirada */
     if (!d || d.v !== 2) return false;
     if (d.fac && FACS[d.fac]) st.fac = d.fac; if (d.riv && FACS[d.riv]) st.riv = d.riv; if (d.S && d.S.P && d.pant === 'mesa') { st.fac = d.S.P[0].fac; st.riv = d.S.P[1].fac; } cuadra(); if (d.nivel && NIVELES[d.nivel]) st.nivel = d.nivel; if (d.auto === false) st.auto = false;
     if (d.S && d.S.v === 2 && d.pant === 'mesa') { S = d.S; S.ev = []; st.S = S; st.pant = 'mesa'; st.fac = S.P[0].fac; st.riv = S.P[1].fac; st.sueltaFin = null; st.cron = d.cron || []; st.id = d.id || ('b' + Date.now()); st.hechas = d.hechas || 0; st.deshacer = []; st.cine = null; st.resumen = null; st.sel = null; st.modo = null; st.modal = S.fin !== null ? 'fin' : null; st.esTuto = !!d.esTuto; st.hist = d.hist && D.HISTORIA.C.broncas[d.hist.i] ? d.hist : null; st.histFin = null; st.torre = d.torre && d.torre.n >= 1 && d.torre.n <= 50 && FACS[d.torre.f] ? d.torre : null; st.torreFin = null; st.tuto = d.tuto || null; if (st.tuto && (!TUTO[st.tuto.r] || (!st.tuto.espera && !TUTO[st.tuto.r][st.tuto.fase][st.tuto.i]))) st.tuto = null;
@@ -409,8 +409,6 @@
      El mote y el identificador al azar son los mismos del primer juego (comparten página). */
   var APUNTA = window.BRONCA_APUNTA || null;
   function mote() { return guardadito('ratas-de-neon-mote') || ''; }
-  /* tu carta única lleva tu mote */
-  function ponNombre() { var n = mote().replace(/[^0-9A-Za-zÁÉÍÓÚÜÑÇáéíóúüñçÀÈÒàèò .,'!¡?¿_-]/g, '').trim(); C.nuevo.nom = n || 'El Nuevo'; C.nuevo.full = n ? n + ', de los de Tony' : 'El Nuevo'; }
   function quien() { var q = guardadito('ratas-de-neon-quien'); if (!q) { q = 'j' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); guardalo('ratas-de-neon-quien', q); } return q; }
   function envia(d) {
     if (!APUNTA || guardadito('ratas-bronca-aviso') !== '1') return;
@@ -653,7 +651,7 @@
   function vMano() {
     var P = S.P[0], s = '';
     P.mano.forEach(function (id, i) {
-      var c = C[id], barato = false, rebaja = B.tiene(S, 0, 'accionista'), ct = id === 'nuevo' ? B.coste(S, 0, id) : rebaja ? Math.max(1, c.coste - 1) : c.coste; for (var k = 0; k < 6; k++) if (!B.porque(S, { t: 'baja', i: i, a: k })) { barato = true; break; }
+      var c = C[id], barato = false, rebaja = B.tiene(S, 0, 'accionista'), ct = rebaja ? Math.max(1, c.coste - 1) : c.coste; for (var k = 0; k < 6; k++) if (!B.porque(S, { t: 'baja', i: i, a: k })) { barato = true; break; }
       s += '<button class="naipe' + (st.hist && D.RAREZA.de[id] ? ' r' + D.RAREZA.de[id] : '') + (st.sel && st.sel.t === 'mano' && st.sel.i === i ? ' sel' : '') + (barato ? '' : ' caro') + '" data-a="naipe" data-i="' + i + '" data-id="' + id + '">' +
         '<span class="foto" ' + fotoC(id) + '></span><span class="cst' + (ct < c.coste ? ' rebaja' : '') + '">' + ct + '</span><span class="nn">' + esc(c.nom.length > 12 ? corto(c.nom) : c.nom) + '</span>' +
         '<span class="st"><span class="p">' + icono(c.modo) + (c.modo === 'N' ? '' : c.peg) + '</span><span class="v"><i>♥</i>' + c.vida + '</span></span><span class="lm">' + esc(lema(id)) + '</span></button>';
@@ -818,7 +816,7 @@
       var K = D.COLEC[f], q = d[f] || (d[f] = {}), todas = K.inicial.concat(K.botin, K.torre, K.unica || []);
       q.col = (q.col || []).filter(function (c) { return todas.indexOf(c) >= 0; });
       K.inicial.forEach(function (c) { if (q.col.indexOf(c) < 0) q.col.push(c); });
-      q.pend = q.pend || 0; q.pts = q.pts || 0; q.ley = q.ley || 0; q.ops = q.ops || null;
+      q.pend = Math.min(q.pend || 0, K.botin.filter(function (c) { return q.col.indexOf(c) < 0; }).length); q.pts = q.pts || 0; q.ley = q.ley || 0; q.ops = q.ops || null;
     });
     d.C.hechos = d.C.hechos || {}; d.vis = d.vis || {}; d.nuevas = (d.nuevas || []).filter(function (c) { return !!C[c]; });
     BANDAS.forEach(function (f) { var c = d[f];
@@ -826,7 +824,7 @@
       D.COLEC[f].torre.forEach(function (x, k) { if ((k + 1) * 5 <= c.torre && c.col.indexOf(x) < 0) { c.col.push(x); d.nuevas.push(x); } });
       c.col.forEach(function (x) { if (c.mazo.length < Math.min(Hd().tam, c.col.length) && c.mazo.indexOf(x) < 0) c.mazo.push(x); });
     });
-    daUnica(d); ponNombre(); PR = d; return PR;
+    daUnica(d); PR = d; return PR;
   }
   /* la carta única: al ganar la última bronca de la historia (y a quien ya la hubiera ganado antes de la 0.68, al entrar) */
   function daUnica(d) {
@@ -844,7 +842,7 @@
   function cartaPiso(f, n) { return n % 5 === 0 ? D.COLEC[f].torre[n / 5 - 1] || null : null; }
   function proxCarta(f) { var q = pF(f); for (var n = 5; n <= 50; n += 5) if (n > q.torre && q.col.indexOf(cartaPiso(f, n)) < 0) return n; return 0; }
   /* el mazo de la máquina en la bronca suelta: su mazo de salida y tantas cartas ganadas (de botín o de la torre), al azar, como lleves tú con tu banda; si pasa del tamaño del tuyo, se le quitan al azar */
-  function mazoRival(f, k, n) { var K = D.COLEC[f], pool = K.botin.concat(K.torre), m = K.inicial.slice(); while (k-- > 0 && pool.length) m.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]); while (n && m.length > n) m.splice(Math.floor(Math.random() * m.length), 1); return m; }
+  function mazoRival(f, k, n) { var K = D.COLEC[f], pool = K.botin.concat(K.torre, K.unica || []), m = K.inicial.slice(); while (k-- > 0 && pool.length) m.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]); while (n && m.length > n) m.splice(Math.floor(Math.random() * m.length), 1); return m; }
   /* en la bronca suelta se juega con tu mazo, el mismo de la historia y la torre (desde la 0.44; antes, con todas tus cartas) */
   function mazoSuelto(f) { var q = pF(f), m = q.mazo.slice(), t = tamMin(f); q.col.forEach(function (c) { if (m.length < t && m.indexOf(c) < 0) m.push(c); }); return m.slice(0, tamMazo(f)); }
   function guardaProg() {
@@ -1027,16 +1025,15 @@
     var v = prog().vis, mx = Math.max.apply(null, BANDAS.map(function (f) { return pF(f).torre; })), L = [['A', abreReal('A')], ['P', abreReal('P')], ['S', abreReal('S')], ['torre', torreReal()], ['z1', mx >= 10], ['z2', mx >= 20], ['z3', mx >= 30], ['z4', mx >= 40], ['cima', mx >= 50]];
     for (var i = 0; i < L.length; i++) if (L[i][1] && !v[L[i][0]]) return L[i][0]; return null;
   }
-  /* tu carta: la única de la historia, con tu mote. Si no hay mote, se pide aquí */
-  function vTuCarta(id) {
-    var c = C[id], n = mote(), dentro = pF(c.fac).mazo.indexOf(id) >= 0;
-    return '<div class="velo abre"><div class="abrec carta r2 unica"><p class="ceja">Carta única · ' + esc(Hd().nom) + '</p><h2>Tu carta</h2><div class="aimg" ' + fotoC(id) + '><span class="cst">' + c.coste + '</span><span class="rz">★★ Única</span></div>' +
-      (n ? '<h3>' + esc(c.nom) + '</h3>' : '<p>' + colores('**Tony:** ¿Tú cómo te llamabas?') + '</p><input id="mote" class="motec" type="text" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="Tu mote">') +
+  /* la carta única: la protagonista de la historia que acabas de completar */
+  function vUnica(id) {
+    var c = C[id], dentro = pF(c.fac).mazo.indexOf(id) >= 0;
+    return '<div class="velo abre"><div class="abrec carta r2 unica"><p class="ceja">Historia completada · ' + esc(Hd().nom) + '</p><h2>¡Carta única!</h2><div class="aimg" ' + fotoC(id) + '><span class="cst">' + c.coste + '</span><span class="rz">★★ Única</span></div><h3>' + esc(c.full) + '</h3>' +
       '<p class="anum">' + icono(c.modo) + ' <b>' + c.peg + '</b> de pegada · <i>♥</i> <b>' + c.vida + '</b> de vida</p><p>' + colores(hace(id, true)) + '</p><p class="amb">' + esc(c.amb) + '</p>' +
-      '<button class="gordo" data-a="abreok">' + (dentro ? 'Al mazo que voy' : 'Meterme en el mazo') + '</button></div></div>';
+      '<button class="gordo" data-a="abreok">' + (dentro ? 'Al mazo que va' : 'Meterla en el mazo') + '</button></div></div>';
   }
   function vAbre(m) {
-    if (m.k.indexOf('c:') === 0 && C[m.k.slice(2)].u) return vTuCarta(m.k.slice(2));
+    if (m.k.indexOf('c:') === 0 && C[m.k.slice(2)].u) return vUnica(m.k.slice(2));
     if (m.k.indexOf('c:') === 0) {
       var id = m.k.slice(2), c = C[id], rz = D.RAREZA.de[id] || 0, dentro = pF(c.fac).mazo.indexOf(id) >= 0;
       return '<div class="velo abre"><div class="abrec carta r' + rz + '"><p class="ceja">' + esc(FACS[c.fac].nom) + ' · piso ' + c.t + ' de la torre</p><h2>¡Carta nueva!</h2><div class="aimg" ' + fotoC(id) + '><span class="cst">' + c.coste + '</span>' + (rz ? '<span class="rz">' + (rz === 2 ? '★★ Leyenda' : '★ Con nombre') + '</span>' : '') + '</div><h3>' + esc(c.full) + '</h3>' +
@@ -1067,7 +1064,7 @@
   }
   function vUnicaMapa() {
     var u = D.COLEC.C.unica, si = pH().col.indexOf(u) >= 0;
-    return '<div class="nodo unica' + (si ? ' hecha' : '') + '"><span class="nj" style="background-image:url(' + imgC(u) + ')"></span><span class="nt"><b>' + (si ? 'Tu carta: ' + esc(C[u].nom) : 'Carta única') + '</b><small>' + (si ? 'La única que lleva tu nombre' : 'Solo se gana acabando esta historia') + '</small></span><span class="ne">' + (si ? '<i class="si">✓</i>' : '<em class="pc">única</em>') + '</span></div>';
+    return '<div class="nodo unica' + (si ? ' hecha' : '') + '"><span class="nj" style="background-image:url(' + imgC(u) + ')"></span><span class="nt"><b>Carta única: ' + esc(C[u].nom) + '</b><small>' + (si ? 'Ya es tuya' : 'Solo se gana acabando esta historia') + '</small></span><span class="ne">' + (si ? '<i class="si">✓</i>' : '<em class="pc">única</em>') + '</span></div>';
   }
   function vHistoria() {
     var H = Hd(), p = pH(), tot = H.broncas.length, hechas = H.broncas.filter(function (L) { return estrellas(L.id)[0]; }).length;
@@ -1182,7 +1179,7 @@
     }
     if ((st.pant === 'inicio' || st.pant === 'suelta') && !m && (a === 'hist' || a === 'empieza') && guardadito('ratas-bronca-visto') !== '1') { st.modal = { t: 'primera', sigue: a }; suena('carta'); pinta(); return true; }
     if (a === 'yase') { var sg = m && m.sigue; guardalo('ratas-bronca-visto', '1'); st.modal = null; if (sg === 'empieza') nueva(false); else { st.pant = 'historia'; pinta(); } return true; }
-    if (a === 'abreok' && m && m.t === 'abre' && m.k.indexOf('c:') === 0) { var nid = m.k.slice(2), mj = C[nid].u && document.getElementById('mote'); if (mj && mj.value.trim()) { guardalo('ratas-de-neon-mote', mj.value.replace(/\s+/g, ' ').trim().slice(0, 20)); ponNombre(); } var nf = C[nid].fac, nq = prog().nuevas, nk = nq.indexOf(nid); if (nk >= 0) nq.splice(nk, 1); guardaProg(); st.modal = pF(nf).mazo.indexOf(nid) < 0 ? { t: 'cambio', f: nf, id: nid, sal: null, luego: null } : null; suena('voltio'); pinta(); return true; }
+    if (a === 'abreok' && m && m.t === 'abre' && m.k.indexOf('c:') === 0) { var nid = m.k.slice(2); var nf = C[nid].fac, nq = prog().nuevas, nk = nq.indexOf(nid); if (nk >= 0) nq.splice(nk, 1); guardaProg(); st.modal = pF(nf).mazo.indexOf(nid) < 0 ? { t: 'cambio', f: nf, id: nid, sal: null, luego: null } : null; suena('voltio'); pinta(); return true; }
     if (a === 'abreok') { if (m && m.t === 'abre') { prog().vis[m.k] = 1; guardaProg(); st.modal = null; if (m.k === 'torre' && !novedad()) { st.pant = 'torre'; st.zona = null; } } suena('carta'); pinta(); return true; }
     if (a === 'torre') { if (!torreAbierta()) { suena('no'); return true; } clearTimeout(reloj); st.cine = null; st.pant = 'torre'; st.zona = null; st.modal = null; pinta(); return true; }
     if (a === 'tbanda') { st.torreF = el.getAttribute('data-f'); st.zona = null; suena('carta'); pinta(); return true; }
@@ -1579,7 +1576,7 @@
     if (a === 'cierra') { if (st.modal === 'reglas' && !el.classList.contains('gordo') && ev.target.closest('.hoja')) return; st.modal = st.modal === 'cronica' && S && S.fin !== null ? 'fin' : null; return pinta(); }
     if (a === 'cronica') { st.modal = 'cronica'; return pinta(); }
     if (a === 'mote') { st.modal = 'mote'; return pinta(); }
-    if (a === 'moteok') { var cj = document.getElementById('mote'); if (cj) guardalo('ratas-de-neon-mote', cj.value.replace(/\s+/g, ' ').trim().slice(0, 20)); ponNombre(); st.modal = null; return pinta(); }
+    if (a === 'moteok') { var cj = document.getElementById('mote'); if (cj) guardalo('ratas-de-neon-mote', cj.value.replace(/\s+/g, ' ').trim().slice(0, 20)); st.modal = null; return pinta(); }
     if (st.modal === 'mote') return;
     if (st.pant === 'inicio' || st.pant === 'suelta' || st.pant === 'barajas') {
       if (a === 'banda') { st.fac = el.getAttribute('data-f'); cuadra(); } else if (a === 'contra') { st.riv = el.getAttribute('data-f'); cuadra(); } else if (a === 'nivel') st.nivel = el.getAttribute('data-n');
