@@ -1,7 +1,7 @@
 /* Ratas de Neón: Bronca. Prototipo 0.1: la pantalla (pensada para el teléfono). */
 (function () {
   var D = window.BRONCA_DATOS, B = window.BRONCA, C = D.CARTAS, AJ = D.AJUSTE, FACS = D.FACS;
-  var VERSION = '0.67', LLAVE = 'ratas-bronca-partida';
+  var VERSION = '0.68', LLAVE = 'ratas-bronca-partida';
   var app = document.getElementById('app');
   var NIVELES = { facil: { nom: 'Fácil', que: 'La máquina juega a lo loco', ia: 'facil' }, normal: { nom: 'Normal', que: 'Piensa antes de colocar', ia: 'normal' }, cabron: { nom: 'Cabrón', que: 'Y además con ventaja', ia: 'normal', cartas: 1, vida: 4 } };
 
@@ -146,7 +146,7 @@
   }
   function musica() {
     var k, A;
-    if (!SON.mus || document.hidden) { clearInterval(SON.tf); for (k in SON.aud) SON.aud[k].pause(); return; }
+    if (!SON.mus || document.hidden || (st.modal && st.modal.t === 'cap1' && st.modal.pl)) { clearInterval(SON.tf); for (k in SON.aud) SON.aud[k].pause(); return; }
     var q = pistaAhora();
     if (!SON.aud[q]) { try { A = new Audio('musica/' + PISTAS[q] + '.mp3'); A.loop = true; A.volume = SON.cual && SON.funde ? 0 : VOLM; A.preload = 'auto'; SON.aud[q] = A; } catch (e) { return; } }
     A = SON.aud[q];
@@ -409,6 +409,8 @@
      El mote y el identificador al azar son los mismos del primer juego (comparten página). */
   var APUNTA = window.BRONCA_APUNTA || null;
   function mote() { return guardadito('ratas-de-neon-mote') || ''; }
+  /* tu carta única lleva tu mote */
+  function ponNombre() { var n = mote().replace(/[^0-9A-Za-zÁÉÍÓÚÜÑÇáéíóúüñçÀÈÒàèò .,'!¡?¿_-]/g, '').trim(); C.nuevo.nom = n || 'El Nuevo'; C.nuevo.full = n ? n + ', de los de Tony' : 'El Nuevo'; }
   function quien() { var q = guardadito('ratas-de-neon-quien'); if (!q) { q = 'j' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); guardalo('ratas-de-neon-quien', q); } return q; }
   function envia(d) {
     if (!APUNTA || guardadito('ratas-bronca-aviso') !== '1') return;
@@ -651,9 +653,9 @@
   function vMano() {
     var P = S.P[0], s = '';
     P.mano.forEach(function (id, i) {
-      var c = C[id], barato = false, rebaja = B.tiene(S, 0, 'accionista'); for (var k = 0; k < 6; k++) if (!B.porque(S, { t: 'baja', i: i, a: k })) { barato = true; break; }
+      var c = C[id], barato = false, rebaja = B.tiene(S, 0, 'accionista'), ct = id === 'nuevo' ? B.coste(S, 0, id) : rebaja ? Math.max(1, c.coste - 1) : c.coste; for (var k = 0; k < 6; k++) if (!B.porque(S, { t: 'baja', i: i, a: k })) { barato = true; break; }
       s += '<button class="naipe' + (st.hist && D.RAREZA.de[id] ? ' r' + D.RAREZA.de[id] : '') + (st.sel && st.sel.t === 'mano' && st.sel.i === i ? ' sel' : '') + (barato ? '' : ' caro') + '" data-a="naipe" data-i="' + i + '" data-id="' + id + '">' +
-        '<span class="foto" ' + fotoC(id) + '></span><span class="cst' + (rebaja && c.coste > 1 ? ' rebaja' : '') + '">' + (rebaja ? Math.max(1, c.coste - 1) : c.coste) + '</span><span class="nn">' + esc(c.nom.length > 12 ? corto(c.nom) : c.nom) + '</span>' +
+        '<span class="foto" ' + fotoC(id) + '></span><span class="cst' + (ct < c.coste ? ' rebaja' : '') + '">' + ct + '</span><span class="nn">' + esc(c.nom.length > 12 ? corto(c.nom) : c.nom) + '</span>' +
         '<span class="st"><span class="p">' + icono(c.modo) + (c.modo === 'N' ? '' : c.peg) + '</span><span class="v"><i>♥</i>' + c.vida + '</span></span><span class="lm">' + esc(lema(id)) + '</span></button>';
     });
     if (!s) s = '<span class="vaciam">No te quedan cartas en la mano. Mueve, métete un chute o tira de jefada.' + (S.P[0].mazo.length || S.P[0].muertos.length ? ' La ronda que viene robas más.' : '') + '</span>';
@@ -813,7 +815,7 @@
     if (!d || (d.v !== 1 && d.v !== 2) || !d.C || !d.C.col) d = {};
     d.v = 2;
     BANDAS.forEach(function (f) {
-      var K = D.COLEC[f], q = d[f] || (d[f] = {}), todas = K.inicial.concat(K.botin, K.torre);
+      var K = D.COLEC[f], q = d[f] || (d[f] = {}), todas = K.inicial.concat(K.botin, K.torre, K.unica || []);
       q.col = (q.col || []).filter(function (c) { return todas.indexOf(c) >= 0; });
       K.inicial.forEach(function (c) { if (q.col.indexOf(c) < 0) q.col.push(c); });
       q.pend = q.pend || 0; q.pts = q.pts || 0; q.ley = q.ley || 0; q.ops = q.ops || null;
@@ -824,13 +826,19 @@
       D.COLEC[f].torre.forEach(function (x, k) { if ((k + 1) * 5 <= c.torre && c.col.indexOf(x) < 0) { c.col.push(x); d.nuevas.push(x); } });
       c.col.forEach(function (x) { if (c.mazo.length < Math.min(Hd().tam, c.col.length) && c.mazo.indexOf(x) < 0) c.mazo.push(x); });
     });
-    PR = d; return PR;
+    daUnica(d); ponNombre(); PR = d; return PR;
+  }
+  /* la carta única: al ganar la última bronca de la historia (y a quien ya la hubiera ganado antes de la 0.68, al entrar) */
+  function daUnica(d) {
+    var H = D.HISTORIA.C, u = D.COLEC.C.unica, q = d.C, h = q.hechos[H.broncas[H.broncas.length - 1].id];
+    if (!u || !h || !h.e || !h.e[0] || q.col.indexOf(u) >= 0) return;
+    q.col.push(u); d.nuevas.push(u); if (q.mazo.length < Math.min(H.tam + 2 * Math.min(4, Math.floor((q.torre || 0) / 10)), q.col.length)) q.mazo.push(u);
   }
   function pF(f) { return prog()[f]; }
   function pH() { return prog().C; }
   function libresF(f) { var q = pF(f); return D.COLEC[f].botin.filter(function (c) { return q.col.indexOf(c) < 0; }); }
   function ganadas(f) { return pF(f).col.length - D.COLEC[f].inicial.length; }   /* las de botín y las de la torre */
-  function totalF(f) { return D.COLEC[f].inicial.length + D.COLEC[f].botin.length + D.COLEC[f].torre.length; }
+  function totalF(f) { return D.COLEC[f].inicial.length + D.COLEC[f].botin.length + D.COLEC[f].torre.length + (D.COLEC[f].unica ? 1 : 0); }
   function faltanF(f) { return totalF(f) - pF(f).col.length; }
   /* la carta que da cada piso de la torre (uno de cada 5) y la siguiente que te falta */
   function cartaPiso(f, n) { return n % 5 === 0 ? D.COLEC[f].torre[n / 5 - 1] || null : null; }
@@ -869,6 +877,7 @@
       if (!antes3 && h.e[0] && h.e[1] && h.e[2]) p.ley = (p.ley || 0) + 1;
       st.histFin = { e: r, nuevo: toca, abre: antes1 ? [] : BANDAS.filter(function (f) { return D.COLEC[f].abre === L.id; }) };
     }
+    daUnica(prog());
     st.histFin.rem = S.fin !== 2;
     guardaProg();
   }
@@ -1018,7 +1027,16 @@
     var v = prog().vis, mx = Math.max.apply(null, BANDAS.map(function (f) { return pF(f).torre; })), L = [['A', abreReal('A')], ['P', abreReal('P')], ['S', abreReal('S')], ['torre', torreReal()], ['z1', mx >= 10], ['z2', mx >= 20], ['z3', mx >= 30], ['z4', mx >= 40], ['cima', mx >= 50]];
     for (var i = 0; i < L.length; i++) if (L[i][1] && !v[L[i][0]]) return L[i][0]; return null;
   }
+  /* tu carta: la única de la historia, con tu mote. Si no hay mote, se pide aquí */
+  function vTuCarta(id) {
+    var c = C[id], n = mote(), dentro = pF(c.fac).mazo.indexOf(id) >= 0;
+    return '<div class="velo abre"><div class="abrec carta r2 unica"><p class="ceja">Carta única · ' + esc(Hd().nom) + '</p><h2>Tu carta</h2><div class="aimg" ' + fotoC(id) + '><span class="cst">' + c.coste + '</span><span class="rz">★★ Única</span></div>' +
+      (n ? '<h3>' + esc(c.nom) + '</h3>' : '<p>' + colores('**Tony:** ¿Tú cómo te llamabas?') + '</p><input id="mote" class="motec" type="text" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="Tu mote">') +
+      '<p class="anum">' + icono(c.modo) + ' <b>' + c.peg + '</b> de pegada · <i>♥</i> <b>' + c.vida + '</b> de vida</p><p>' + colores(hace(id, true)) + '</p><p class="amb">' + esc(c.amb) + '</p>' +
+      '<button class="gordo" data-a="abreok">' + (dentro ? 'Al mazo que voy' : 'Meterme en el mazo') + '</button></div></div>';
+  }
   function vAbre(m) {
+    if (m.k.indexOf('c:') === 0 && C[m.k.slice(2)].u) return vTuCarta(m.k.slice(2));
     if (m.k.indexOf('c:') === 0) {
       var id = m.k.slice(2), c = C[id], rz = D.RAREZA.de[id] || 0, dentro = pF(c.fac).mazo.indexOf(id) >= 0;
       return '<div class="velo abre"><div class="abrec carta r' + rz + '"><p class="ceja">' + esc(FACS[c.fac].nom) + ' · piso ' + c.t + ' de la torre</p><h2>¡Carta nueva!</h2><div class="aimg" ' + fotoC(id) + '><span class="cst">' + c.coste + '</span>' + (rz ? '<span class="rz">' + (rz === 2 ? '★★ Leyenda' : '★ Con nombre') + '</span>' : '') + '</div><h3>' + esc(c.full) + '</h3>' +
@@ -1028,9 +1046,27 @@
     var a = ABRE[m.k];
     return '<div class="velo abre"><div class="abrec"><p class="ceja">' + esc(a.ceja) + '</p><h2>¡Desbloqueado!</h2><div class="aimg" style="background-image:url(' + img(a.img) + ')"></div><h3>' + esc(a.tit) + '</h3><p>' + colores(a.que) + '</p><button class="gordo" data-a="abreok">' + (m.k === 'torre' ? 'Quiero verla' : 'Vamos') + '</button></div></div>';
   }
+  /* el capítulo 1 de la webserie, antes de la historia. Se ve dentro de la página pública; en la copia de Claude, con un enlace a YouTube */
+  function vCap1(m) {
+    var v = Hd().video, h;
+    if (m.seg) return '<div class="velo"><div class="hoja"><h3>¿Seguro?</h3><p>Son tres minutos y te cuento dónde te has metido. Luego no me vengas preguntando qué es un Voltio.</p><button class="gordo" data-a="capvolver">Vale, lo veo</button><button class="flaco" data-a="capsigue">Que sí, sáltalo</button></div></div>';
+    if (m.pl && APUNTA) h = '<div class="cvid"><iframe src="https://www.youtube-nocookie.com/embed/' + v + '?autoplay=1&playsinline=1&rel=0" title="Capítulo 1: Bienvenido a la Cuna" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
+    else { var dentro = '<span class="cplay">▶</span>', est = 'style="background-image:url(' + img('tony') + ')"'; h = APUNTA ? '<button class="cvid cartel" data-a="capver" aria-label="Ver el capítulo 1" ' + est + '>' + dentro + '</button>' : '<a class="cvid cartel" data-a="capfuera" href="https://www.youtube.com/watch?v=' + v + '" target="_blank" rel="noopener" aria-label="Ver el capítulo 1 en YouTube" ' + est + '>' + dentro + '</a>'; }
+    return '<div class="velo vcap"><div class="hoja cap"><p class="ceja">Capítulo 1 · 3 minutos</p><h3>Bienvenido a la Cuna</h3>' + h +
+      (m.pl ? '<button class="gordo" data-a="capsigue">' + (m.mapa ? 'Cerrar' : 'Ya lo he visto') + '</button>' : m.mapa ? '<button class="flaco" data-a="capsigue">Cerrar</button>' : '<button class="flaco" data-a="capsalta">Saltar</button>') + '</div></div>';
+  }
+  function vPro(m) {
+    var P = Hd().pro, v = P[m.k];
+    return '<div class="velo vin" data-a="prosig"><div class="vineta"><div class="vimg" style="background-image:url(' + img(v.img) + ');--ar:' + v.ar + ';background-position:center ' + v.pos + '%"></div><div class="vtxt"><p class="ceja">' + esc(v.tit) + ' · ' + (m.k + 1) + ' de ' + P.length + '</p><p class="vt">' + colores(v.t) + '</p></div>' +
+      '<div class="vpie"><span>Toca para seguir</span><button class="flaco" data-a="prosalta">Saltar</button></div></div></div>';
+  }
   /* la primera vez, antes de meterse en nada */
   function vPrimera() {
     return '<div class="velo"><div class="hoja"><h3>¿Primera vez por aquí?</h3><p>' + colores('**Tony** te enseña a jugar en 5 minutos: cómo se baja una carta, quién pega a quién y un par de trucos sucios.') + '</p><button class="gordo" data-a="tutorial">Vale, enséñame</button><button class="flaco" data-a="yase">Ya sé jugar</button></div></div>';
+  }
+  function vUnicaMapa() {
+    var u = D.COLEC.C.unica, si = pH().col.indexOf(u) >= 0;
+    return '<div class="nodo unica' + (si ? ' hecha' : '') + '"><span class="nj" style="background-image:url(' + imgC(u) + ')"></span><span class="nt"><b>' + (si ? 'Tu carta: ' + esc(C[u].nom) : 'Carta única') + '</b><small>' + (si ? 'La única que lleva tu nombre' : 'Solo se gana acabando esta historia') + '</small></span><span class="ne">' + (si ? '<i class="si">✓</i>' : '<em class="pc">única</em>') + '</span></div>';
   }
   function vHistoria() {
     var H = Hd(), p = pH(), tot = H.broncas.length, hechas = H.broncas.filter(function (L) { return estrellas(L.id)[0]; }).length;
@@ -1042,8 +1078,9 @@
       '<p class="entrada">' + colores(hechas === tot ? H.final : H.intro) + '</p>' +
       vAviso() +
       (p.pend > 0 ? '<button class="gordo" data-a="botin" data-f="C">Recoger el botín<small>' + (p.pend > 1 ? p.pend + ' cartas por elegir' : '1 carta por elegir') + '</small></button>' : '') +
-      '<div class="nodos"><button class="nodo' + (tutoHecho() ? ' hecha' : ' abierta') + '" data-a="tutorial"><span class="nj" style="background-image:url(' + img('tonycara') + ')"></span><span class="nt"><b>0. Aprende con Tony</b><small>El tutorial. 5 minutos y sales sabiendo</small></span><span class="ne"><i class="' + (tutoHecho() ? 'si' : '') + '">★</i></span></button>' + s + '</div>' +
-      '<button class="flaco' + (enCasa() ? ' encasa' : '') + '" data-a="hmazo">Tu mazo: ' + p.mazo.length + ' cartas · tienes ' + p.col.length + ' de ' + (H.inicial.length + H.botin.length) + (enCasa() ? '<small>' + (enCasa() === 1 ? 'Hay 1 buena que no llevas' : 'Hay ' + enCasa() + ' buenas que no llevas') + '</small>' : '') + '</button>' +
+      '<div class="fila repasa"><button class="flaco" data-a="capmapa">▶ Capítulo 1<small>El vídeo, 3 minutos</small></button><button class="flaco" data-a="promapa">El prólogo<small>Dónde estás y con quién</small></button></div>' +
+      '<div class="nodos"><button class="nodo' + (tutoHecho() ? ' hecha' : ' abierta') + '" data-a="tutorial"><span class="nj" style="background-image:url(' + img('tonycara') + ')"></span><span class="nt"><b>0. Aprende con Tony</b><small>El tutorial. 5 minutos y sales sabiendo</small></span><span class="ne"><i class="' + (tutoHecho() ? 'si' : '') + '">★</i></span></button>' + s + vUnicaMapa() + '</div>' +
+      '<button class="flaco' + (enCasa() ? ' encasa' : '') + '" data-a="hmazo">Tu mazo: ' + p.mazo.length + ' cartas · tienes ' + p.col.length + ' de ' + totalF('C') + (enCasa() ? '<small>' + (enCasa() === 1 ? 'Hay 1 buena que no llevas' : 'Hay ' + enCasa() + ' buenas que no llevas') + '</small>' : '') + '</button>' +
       (torreAbierta() ? '<button class="gordo" data-a="torre">Subir la torre<small>' + (faltanF('C') ? (faltanF('C') === 1 ? 'te falta 1 carta, y está ahí arriba' : 'te faltan ' + faltanF('C') + ' cartas, y están ahí arriba') : '50 pisos') + '</small></button>' : '') +
       '<p class="pie">Cada bronca que ganas te da a elegir carta. Si además cumples sus dos retos, otra, y ahí entran las Leyendas. Lo que ganes aquí vale también en la bronca suelta.</p></div>';
   }
@@ -1126,9 +1163,25 @@
   function toqueHist(ev, el, a) {
     var m = st.modal;
     /* la primera vez, antes de la historia, la torre o una bronca suelta, se ofrece el tutorial */
+    if (a === 'hist' && !m && !prog().vis.cap1) { st.modal = { t: 'cap1' }; suena('carta'); pinta(); return true; }
+    if (a === 'hist' && !m && !prog().vis.pro) { st.modal = { t: 'pro', k: 0 }; suena('carta'); pinta(); return true; }
+    if (a === 'capmapa') { st.modal = { t: 'cap1', mapa: 1 }; suena('carta'); pinta(); return true; }
+    if (a === 'promapa') { st.modal = { t: 'pro', k: 0, mapa: 1 }; suena('carta'); pinta(); return true; }
+    if (m && m.t === 'cap1') {
+      if (a === 'capver') { m.pl = 1; pinta(); return true; }
+      if (a === 'capfuera') { setTimeout(function () { m.pl = 1; if (st.modal === m) pinta(); }, 600); return 'enlace'; }
+      if (a === 'capsalta') { m.seg = 1; suena('carta'); pinta(); return true; }
+      if (a === 'capvolver') { m.seg = 0; if (APUNTA) m.pl = 1; pinta(); return true; }
+      if (a === 'capsigue') { prog().vis.cap1 = 1; guardaProg(); st.modal = m.mapa ? null : { t: 'pro', k: 0 }; suena('carta'); pinta(); return true; }
+    }
+    if (m && m.t === 'pro' && (a === 'prosig' || a === 'prosalta')) {
+      if (a === 'prosig' && m.k + 1 < Hd().pro.length) st.modal = { t: 'pro', k: m.k + 1, mapa: m.mapa };
+      else { prog().vis.pro = 1; guardaProg(); st.modal = null; if (!m.mapa) { if (guardadito('ratas-bronca-visto') !== '1') st.modal = { t: 'primera', sigue: 'hist' }; else st.pant = 'historia'; } }
+      suena('carta'); pinta(); return true;
+    }
     if ((st.pant === 'inicio' || st.pant === 'suelta') && !m && (a === 'hist' || a === 'empieza') && guardadito('ratas-bronca-visto') !== '1') { st.modal = { t: 'primera', sigue: a }; suena('carta'); pinta(); return true; }
     if (a === 'yase') { var sg = m && m.sigue; guardalo('ratas-bronca-visto', '1'); st.modal = null; if (sg === 'empieza') nueva(false); else { st.pant = 'historia'; pinta(); } return true; }
-    if (a === 'abreok' && m && m.t === 'abre' && m.k.indexOf('c:') === 0) { var nid = m.k.slice(2), nf = C[nid].fac, nq = prog().nuevas, nk = nq.indexOf(nid); if (nk >= 0) nq.splice(nk, 1); guardaProg(); st.modal = pF(nf).mazo.indexOf(nid) < 0 ? { t: 'cambio', f: nf, id: nid, sal: null, luego: null } : null; suena('voltio'); pinta(); return true; }
+    if (a === 'abreok' && m && m.t === 'abre' && m.k.indexOf('c:') === 0) { var nid = m.k.slice(2), mj = C[nid].u && document.getElementById('mote'); if (mj && mj.value.trim()) { guardalo('ratas-de-neon-mote', mj.value.replace(/\s+/g, ' ').trim().slice(0, 20)); ponNombre(); } var nf = C[nid].fac, nq = prog().nuevas, nk = nq.indexOf(nid); if (nk >= 0) nq.splice(nk, 1); guardaProg(); st.modal = pF(nf).mazo.indexOf(nid) < 0 ? { t: 'cambio', f: nf, id: nid, sal: null, luego: null } : null; suena('voltio'); pinta(); return true; }
     if (a === 'abreok') { if (m && m.t === 'abre') { prog().vis[m.k] = 1; guardaProg(); st.modal = null; if (m.k === 'torre' && !novedad()) { st.pant = 'torre'; st.zona = null; } } suena('carta'); pinta(); return true; }
     if (a === 'torre') { if (!torreAbierta()) { suena('no'); return true; } clearTimeout(reloj); st.cine = null; st.pant = 'torre'; st.zona = null; st.modal = null; pinta(); return true; }
     if (a === 'tbanda') { st.torreF = el.getAttribute('data-f'); st.zona = null; suena('carta'); pinta(); return true; }
@@ -1232,11 +1285,11 @@
   function bandaB() { var f = st.barF; return f && abre(f) ? f : (st.barF = abre(st.fac) ? st.fac : 'C'); }
   function ordenB(a, b) { return C[a].coste - C[b].coste || (C[a].nom < C[b].nom ? -1 : 1); }
   function partesB(f) {
-    var K = D.COLEC[f], q = pF(f), todas = K.inicial.concat(K.botin, K.torre);
+    var K = D.COLEC[f], q = pF(f), todas = K.inicial.concat(K.botin, K.torre, K.unica || []);
     return { mazo: q.mazo.slice().sort(ordenB), casa: q.col.filter(function (x) { return q.mazo.indexOf(x) < 0; }).sort(ordenB),
       faltan: todas.filter(function (x) { return q.col.indexOf(x) < 0; }).sort(function (a, b) { return (C[a].t || 0) - (C[b].t || 0) || ordenB(a, b); }) };
   }
-  function dondeSale(id, largo) { return C[id].t ? (largo ? 'Se gana en el piso ' + C[id].t + ' de la torre.' : 'Torre · piso ' + C[id].t) : (largo ? 'Sale en el botín: en la historia y en la bronca suelta.' : 'Botín'); }
+  function dondeSale(id, largo) { return C[id].u ? (largo ? 'Carta única: solo se gana acabando la historia «' + Hd().nom + '».' : 'Única · Historia') : C[id].t ? (largo ? 'Se gana en el piso ' + C[id].t + ' de la torre.' : 'Torre · piso ' + C[id].t) : (largo ? 'Sale en el botín: en la historia y en la bronca suelta.' : 'Botín'); }
   function vCromo(id, falta) {
     var c = C[id], r = D.RAREZA.de[id] || 0;
     return '<button class="cromo r' + r + (falta ? ' falta' : '') + '" data-a="bver" data-id="' + id + '"><span class="foto" ' + fotoC(id) + '></span><span class="cst">' + c.coste + '</span>' + (r ? '<span class="rz">' + (r === 2 ? '★★' : '★') + '</span>' : '') +
@@ -1469,7 +1522,7 @@
     if (!st.modal && !st.buscando && pideMote()) st.modal = 'mote';
     var h = st.pant === 'inicio' ? vInicio() : st.pant === 'suelta' ? vSuelta() : st.pant === 'barajas' ? vBarajas() : st.pant === 'historia' ? vHistoria() : st.pant === 'torre' ? vTorre() : vMesa(), m = st.modal;
     if (m === 'reglas') h += vReglas(); else if (m === 'menu') h += vMenu(); else if (m === 'reinicia') h += vReinicia(); else if (m === 'borra') h += vBorra(); else if (m === 'baja') h += vBaja(); else if (m === 'mote') h += vMote(); else if (m === 'norma') h += vNorma(); else if (m === 'cronica') h += vCronica(); else if (m === 'seguro') h += vSeguro(); else if (m === 'fin') h += vFin();
-    else if (m && m.t === 'carta') h += vGrande(m); else if (m && m.t === 'jefe') h += vJefeGrande(m.p); else if (m && m.t === 'confirma') h += vConfirma(); else if (m && m.t === 'previa') h += vPrevia(m); else if (m && m.t === 'hmazo') h += vMazoH(m); else if (m && m.t === 'reit') h += vReiT(m); else if (m && m.t === 'botin') h += vBotin(m); else if (m && m.t === 'pisot') h += vPisoT(m); else if (m && m.t === 'abre') h += vAbre(m); else if (m && m.t === 'primera') h += vPrimera(); else if (m && m.t === 'cambio') h += vCambio(m); else if (m && m.t === 'nuevac') h += vNuevaCarta(m); else if (m && m.t === 'vin') h += vVin(m); else if (m && m.t === 'colec') h += vColec(m); else if (m && m.t === 'cver') h += vCartaVer(m);
+    else if (m && m.t === 'carta') h += vGrande(m); else if (m && m.t === 'jefe') h += vJefeGrande(m.p); else if (m && m.t === 'confirma') h += vConfirma(); else if (m && m.t === 'previa') h += vPrevia(m); else if (m && m.t === 'hmazo') h += vMazoH(m); else if (m && m.t === 'reit') h += vReiT(m); else if (m && m.t === 'botin') h += vBotin(m); else if (m && m.t === 'pisot') h += vPisoT(m); else if (m && m.t === 'abre') h += vAbre(m); else if (m && m.t === 'primera') h += vPrimera(); else if (m && m.t === 'cap1') h += vCap1(m); else if (m && m.t === 'pro') h += vPro(m); else if (m && m.t === 'cambio') h += vCambio(m); else if (m && m.t === 'nuevac') h += vNuevaCarta(m); else if (m && m.t === 'vin') h += vVin(m); else if (m && m.t === 'colec') h += vColec(m); else if (m && m.t === 'cver') h += vCartaVer(m);
     var man = app.querySelector('.mano'), sx = man ? man.scrollLeft : 0, ini = app.querySelector('.inicio'), sy = ini && pinta.pant === st.pant ? ini.scrollTop : 0; pinta.pant = st.pant;
     if (st.lupa) h += vLupa(st.lupa);
     app.innerHTML = h;
@@ -1525,7 +1578,7 @@
     if (a === 'cierra') { if (st.modal === 'reglas' && !el.classList.contains('gordo') && ev.target.closest('.hoja')) return; st.modal = st.modal === 'cronica' && S && S.fin !== null ? 'fin' : null; return pinta(); }
     if (a === 'cronica') { st.modal = 'cronica'; return pinta(); }
     if (a === 'mote') { st.modal = 'mote'; return pinta(); }
-    if (a === 'moteok') { var cj = document.getElementById('mote'); if (cj) guardalo('ratas-de-neon-mote', cj.value.replace(/\s+/g, ' ').trim().slice(0, 20)); st.modal = null; return pinta(); }
+    if (a === 'moteok') { var cj = document.getElementById('mote'); if (cj) guardalo('ratas-de-neon-mote', cj.value.replace(/\s+/g, ' ').trim().slice(0, 20)); ponNombre(); st.modal = null; return pinta(); }
     if (st.modal === 'mote') return;
     if (st.pant === 'inicio' || st.pant === 'suelta' || st.pant === 'barajas') {
       if (a === 'banda') { st.fac = el.getAttribute('data-f'); cuadra(); } else if (a === 'contra') { st.riv = el.getAttribute('data-f'); cuadra(); } else if (a === 'nivel') st.nivel = el.getAttribute('data-n');

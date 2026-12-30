@@ -47,7 +47,7 @@
   function copia(S) {
     return { v: S.v, ronda: S.ronda, ini: S.ini, cur: S.cur, fin: S.fin, yo: S.yo, uid: S.uid, muertes: S.muertes, mudo: true, norma: S.norma || null, ev: [],
       P: S.P.map(function (P) { return { fac: P.fac, banda: P.banda || null, jefe: { vida: P.jefe.vida, max: P.jefe.max }, mano: P.mano.slice(), mazo: P.mazo.slice(), muertos: P.muertos.slice(), mesa: P.mesa.map(copiaC),
-        volt: P.volt, guarda: P.guarda, extra: P.extra, debe: P.debe, movs: P.movs, chute: P.chute, jefada: P.jefada, colleja: P.colleja, robR: P.robR || 0, llam: P.llam || 0, viu: P.viu || 0, baj: P.baj || 0, kin: !!P.kin, pz: P.pz || 0 }; }) };
+        volt: P.volt, guarda: P.guarda, extra: P.extra, debe: P.debe, movs: P.movs, chute: P.chute, jefada: P.jefada, colleja: P.colleja, robR: P.robR || 0, llam: P.llam || 0, viu: P.viu || 0, baj: P.baj || 0, kin: !!P.kin, pz: P.pz || 0, pal: P.pal || 0 }; }) };
   }
 
   /* ---------- consultas ---------- */
@@ -106,6 +106,7 @@
   function movsMax(S, p) { return 1 + (tiene(S, p, 'mudanzas') ? 1 : 0); }
   function coste(S, p, id, celda) {
     var n = C[id].coste, q = 1 - p, c = col(celda), m = S.P[q].mesa;
+    if (id === 'nuevo') n = Math.max(1, n - (S.P[p].pal || 0));
     if (tiene(S, p, 'accionista')) n = Math.max(1, n - 1);
     if (C[id].coste >= 4 && tiene(S, q, 'formulario')) n++;
     if (m[c] && (m[c].id === 'cobrador' || m[c].id === 'ventanilla')) n++; if (m[3 + c] && (m[3 + c].id === 'cobrador' || m[3 + c].id === 'ventanilla')) n++;
@@ -147,7 +148,7 @@
     /* el Medio Muerto: la primera vez cuenta como muerto y se levanta · el Sustituto vuelve a la mano · el Petardo revienta */
     var revive = X.id === 'medio' && !X.ya, vuelve = X.id === 'sustituto' && P.mano.length < AJ.manoMax;
     if (X.id === 'petardo') X.boom = true;
-    P.mesa[i] = null; if (vuelve) P.mano.push(X.id); else if (!revive && !X.ficha) P.muertos.push(X.id); S.muertes++;
+    P.mesa[i] = null; if (vuelve) P.mano.push(X.id); else if (!revive && !X.ficha) P.muertos.push(X.id); S.muertes++; P.pal = (P.pal || 0) + 1;
     if (X.vend) fr.push(jefe(S, p).corto + ' vende ' + al(n) + ': +' + volts(AJ.venta) + ' ya' + (soy(S, p) ? ' para ti.' : ' para ' + los(S, p) + '.'));
     else if (X.boom) fr.push(n + (varios(n) ? ' revientan.' : ' revienta.'));
     else if (revive) fr.push(n + ' palma. Y se levanta, con 1 de vida: no era para tanto.');

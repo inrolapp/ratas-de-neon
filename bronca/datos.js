@@ -264,6 +264,8 @@
       suya: 'Al entrar: **limpian la columna de enfrente: desaparecen tus cartas de esa columna.** Sin muertos: no cobras nada.',
       amb: 'Armadura blanca, casco cerrado y música de ascensor. Después huele a limón.' },
     /* ---------- cartas de la torre (0.44): una cada 5 pisos; t = el piso donde se gana ---------- */
+    /* la carta única de los Correcables: eres tú. El nombre lo pone pantalla.js con tu mote (ponNombre) */
+    nuevo: { fac: 'C', u: 1, nom: 'El Nuevo', full: 'El Nuevo', quien: 'De la banda de Tony', coste: 7, peg: 5, vida: 6, modo: 'F', lema: '−1 Voltio por muerto tuyo', mia: '**Cuesta 1 Voltio menos por cada carta tuya que haya muerto en esta bronca.** Como poco, 1.', suya: '**Le cuesta 1 Voltio menos por cada carta suya que haya muerto en esta bronca.** Como poco, 1.', amb: '«Apuntado. Ya eres de los nuestros. Te he hecho una carta y todo. Cuando palmes, se la doy a otro.»' },
     chungo: { fac: 'C', t: 5, nom: 'El Chungo', full: 'El Chungo, el de Al Lado', quien: 'Piltrafa de barrio', coste: 2, peg: 1, vida: 6, modo: 'F', lema: 'Las hostias, para él', mia: '**Bocazas: las cartas de {R} que irían a por su columna o las de al lado le pegan a él.** Las que pegan de lejos, cazan o van al más fuerte, no.', suya: '**Bocazas: tus cartas que irían a por su columna o las de al lado le pegan a él.** Las que pegan de lejos, cazan o van al más fuerte, no.', amb: 'Dos dientes y la boca más grande del barrio. No se calla ni debajo del agua.' },
     medio: { fac: 'C', t: 10, nom: 'El Medio Muerto', full: 'Genaro el Medio Muerto', quien: 'Correcable', coste: 2, peg: 2, vida: 2, modo: 'F', lema: 'Se muere dos veces', mia: '**La primera vez que muere, cuenta como muerto y se levanta con 1 de vida.** Lo que cobres por un muerto, lo cobras dos veces.', suya: '**La primera vez que muere, cuenta como muerto y se levanta con 1 de vida.** Lo que cobren por un muerto, lo cobran dos veces.', amb: 'La Cepa ya lo ha pagado una vez. Él dice que fue un malentendido.' },
     chupa: { fac: 'C', t: 15, nom: 'El Chupacables', full: 'Fede el Chupacables', quien: 'Correcable', coste: 3, peg: 2, vida: 5, modo: 'F', lema: '+1 por Voltio sin gastar', mia: '**+1 de pegada por cada Voltio que te quede sin gastar.** Hasta +4.', suya: '**+1 de pegada por cada Voltio que les quede sin gastar a {R}.** Hasta +4.', amb: 'Va enchufado a lo que sobra. Si no sobra nada, se pone de muy mal humor.' },
@@ -431,7 +433,7 @@
   };
 
   /* el mazo clásico de una banda: sus 17 cartas de siempre, sin las de la torre */
-  function mazo(fac) { var out = []; for (var k in CARTAS) if (CARTAS[k].fac === fac && !CARTAS[k].t) out.push(k); return out; }
+  function mazo(fac) { var out = []; for (var k in CARTAS) if (CARTAS[k].fac === fac && !CARTAS[k].t && !CARTAS[k].u) out.push(k); return out; }
   var BANDAS = ['C', 'O', 'A', 'P', 'S'];
 
   /* ---------- modo historia ----------
@@ -440,7 +442,7 @@
     puri: 1, chato: 1, sobrevoltado: 1, subastador: 1, veterana: 2, kilo: 2, nido: 2,
     saltadientes: 1, velatorio: 1, sacudidas: 1, cazador: 1, muro: 2, vigas: 2, familia: 2,
     orconuevo: 1, escudo: 1, rifle: 1, holo: 1, trato: 2, noche: 2, fregonas: 2,
-    chungo: 1, medio: 1, chupa: 1, l713: 2, dedos: 1, sinfrenos: 1, jax: 2, chivato: 1, kinetik: 2,
+    nuevo: 2, chungo: 1, medio: 1, chupa: 1, l713: 2, dedos: 1, sinfrenos: 1, jax: 2, chivato: 1, kinetik: 2,
     canastas: 1, chapas: 1, abuela: 2, hijo: 1, apuestas: 1, machaca: 1, portero: 2, armario: 1, campeon: 2,
     sustituto: 1, retoque: 1, guardia: 2, corte: 1, rrhh: 1, directo: 1, accionista: 2, seguridad: 1, desinf: 2,
     seis: 1, venenos: 1, frascos: 1, coro: 1, megapocho: 2, cuatro: 2, brotada: 2, tresmanos: 1, cambista: 1, cultivo: 2, nube: 1, cena: 1, jardinera: 1, encargo: 2, tolva: 1, jaula: 2,
@@ -448,9 +450,10 @@
   /* La colección de cada banda: con qué se empieza (morralla y una sola buena, la última de la lista) y lo que se gana jugando.
      Los mazos de salida están elegidos midiendo: los tres cruces salen entre el 47 % y el 55 % (colec.js).
      Vale para la historia y para la bronca suelta. abre: la bronca de la historia que hay que ganar para que la banda aparezca. */
+  /* unica: la carta que solo se gana acabando la historia de esa banda */
   var COLEC = {
     C: { inicial: ['novato', 'malnegocio', 'buitres', 'perro', 'libreta', 'jeta', 'mudanzas', 'sole', 'blas', 'fiador', 'puri'],
-      botin: ['chato', 'subastador', 'sobrevoltado', 'veterana', 'kilo', 'nido'] },
+      botin: ['chato', 'subastador', 'sobrevoltado', 'veterana', 'kilo', 'nido'], unica: 'nuevo' },
     O: { inicial: ['orquillo', 'cobrador', 'estiron', 'zapas', 'rapero', 'carne', 'jessi', 'pintada', 'bidon', 'termostato', 'cazador'],
       botin: ['saltadientes', 'velatorio', 'sacudidas', 'muro', 'vigas', 'familia'] },
     A: { inicial: ['paseo', 'mudado', 'catador', 'miron', 'piropo', 'caldera', 'prueba', 'manten', 'ascenso', 'agua', 'orconuevo'],
@@ -469,42 +472,47 @@
     C: {
       fac: 'C', banda: 'Los Correcables de Tony', cap: 'Capítulo 1', nom: 'El bidón', tam: 12,
       intro: 'A la banda de Tony le han mangado **el bidón de Voltio de la semana.** Sin bidón no hay motos, y sin motos esto es un club de punto.',
+      /* el prólogo: sale siempre la primera vez, después del vídeo del capítulo 1 (0.68) */
+      video: 'A3VK2AqeliA', unica: 'nuevo',
+      pro: [{ tit: 'La torre', img: 'h_p1', ar: 1, pos: 30, t: 'Esto es **la Cuna de Hierro:** una torre de tres kilómetros, cerrada a cal y canto. Fuera, la radiación te cuece en cinco minutos. Aquí dentro tardan más, pero también.' },
+        { tit: 'La calle', img: 'h_p2', ar: 1, pos: 60, t: 'Tú vives por la mitad, en **la Colmena,** en un barrio que se llama el Nido. Aquí todo va con **Voltio:** la luz, las motos y el dinero. Sin Voltio no eres pobre, eres un mueble.' },
+        { tit: 'La banda', img: 'h_c1_1', ar: 1, pos: 55, t: 'Yo soy **Tony el Rata** y estos son **los Correcables:** los de las motos. Tú eres el nuevo. Te llamo chaval, como a todos. No me aprendo los nombres hasta ver quién dura.' }],
       inicial: COLEC.C.inicial, botin: COLEC.C.botin,
       final: 'El Voltio ha vuelto al Nido. El papel del empeño, a la estufa. Tony dice que ha sido una operación redonda: **ha recuperado lo que él mismo empeñó.**',
       broncas: [
         { id: 'c1', fac: 'C', nom: 'Los de Al Lado', los: 'los de Al Lado', Los: 'Los de Al Lado', que: 'Piltrafillas del barrio de al lado',
           jefe: { id: 'chungo', nom: 'El Chungo de Al Lado', corto: 'El Chungo', img: 'j_chungo3', a: 'al Chungo', el: 'El Chungo', vida: 16 },
           mazo: ['novato', 'malnegocio', 'buitres', 'perro', 'jeta', 'sole', 'mudanzas', 'fiador'], ia: 'facil',
-          vin: [{ img: 'h_c1_1', ar: 1, pos: 55, t: 'Esta mañana faltaba **el bidón.** Un bidón entero de Voltio: el de toda la banda, el de toda la semana. Yo estaba durmiendo la mona, así que he sido el primero en indignarme.' }, { img: 'h_c1_2', ar: 0.914, pos: 60, t: 'Han sido los de Al Lado. ¿Pruebas? Son los de Al Lado.' }, { img: 'h_c1_3', ar: 1, pos: 20, t: 'Cuatro piltrafas con más boca que manos. Tú entra, reparte y, ya si eso, preguntas.' }],
-          gana: 'No lo tenían. El Chungo lo ha jurado por su madre y por los dos dientes que le quedaban. Dice que lo vio pasar **camino del Perista.** Bueno: se la debíamos de otra cosa.', gimg: 'h_c1_g', gpos: 50,
+          vin: [{ img: 'h_c1_1', ar: 1, pos: 55, t: '**Nos han robado.** Ahí había un bidón de Voltio: la semana entera de toda la banda. Sin él no hay luz, ni motos, ni cena. Yo anoche no vi nada, que llevaba un pedo de campeonato. Por eso soy el más indignado.' }, { img: 'h_c1_2', ar: 0.914, pos: 60, t: 'Han sido **los de Al Lado.** ¿Pruebas? Que son los de al lado. ¿Qué más quieres, una foto?' }, { img: 'h_c1_3', ar: 1, pos: 20, t: 'Ese es **El Chungo.** Cuatro piltrafas detrás y más boca que dientes. Tú dices a quién sacamos y dónde se pone, y ellos reparten. Cuando no quede nadie de pie, preguntamos. Con educación.' }],
+          gana: 'No lo tenía. Lo ha jurado por su madre y por los dos dientes que le quedan. Pero anoche vio pasar un bidón **en una moto, con un viejo encima cantando,** camino de la tienda del Perista. Un viejo con moto. Así, a bote pronto, no me suena nadie.', gimg: 'h_c1_g', gpos: 50,
           pierde: 'Te han corrido a gorrazos los de Al Lado. Los de Al Lado, chaval. Yo no he visto nada: estaba vigilando la moto.', pimg: 'h_c1_p', ppos: 50,
           retos: [{ t: 'vida', n: 22 }, { t: 'ronda', n: 7 }] },
         { id: 'c2', fac: 'C', nom: 'Los del Perista', los: 'los del Perista', Los: 'Los del Perista', que: 'El que compra lo que no es suyo, y sus matones',
           jefe: { id: 'perista', nom: 'El Perista', corto: 'El Perista', img: 'j_perista', a: 'al Perista', el: 'El Perista', vida: 12 },
           mazo: ['novato', 'buitres', 'perro', 'libreta', 'blas', 'fiador', 'jeta', 'mudanzas', 'sole', 'malnegocio'], ia: 'normal',
-          vin: [{ img: 'h_c2_1', ar: 1, pos: 50, t: '**El Perista** vende todo lo que se roba en el Nido. Lo tuyo también. Y te lo vende a ti, con recibo.' }, { img: 'h_c2_2', ar: 1, pos: 50, t: 'Dice que el bidón nos lo deja al doble, por ser nosotros. Le he dicho que traíamos otra oferta. La oferta eres tú. Ojo, que paga matones. Y los matones, al contrario que tú, cobran.' }],
-          gana: 'Ya lo había colocado. Con nuestro bidón ha pagado **el Peaje de los Orcos,** el muy rata. Y que conste que de ratas entiendo. De paso nos llevamos un par de cosas que tampoco eran suyas.', gimg: 'h_c2_g2', gpos: 50,
-          pierde: 'El Perista te ha tasado. Dice que no llegas ni a chatarra, y que si vuelves te pone precio.', pimg: 'h_c2_p', ppos: 40,
+          vin: [{ img: 'h_c2_1', ar: 1, pos: 50, t: '**El Perista** compra lo que se roba en el Nido y se lo vende al que se lo robaron. Con recibo, que es un señor. Esa taza de ahí es mía. Dice que me la dejé anoche en el mostrador. Mentira. Creo.' }, { img: 'h_c2_2', ar: 1, pos: 50, t: 'Del viejo del bidón se acuerda, pero dice que acordarse cuesta dinero. Le he ofrecido a La Desguaces. Ella dice que me va a ofrecer una hostia. Ojo con esos dos, que son matones, y al contrario que tú, **cobran.**' }],
+          gana: 'Ha cantado. El viejo le quiso vender el bidón, pero iba tan borracho que **le pedía el cambio antes de cobrar.** No hubo trato y tiró para abajo, al barrio de los Orcos. Moto, borracho y barba con trenza. Mira, hay mil.', gimg: 'h_c2_g2', gpos: 50,
+          pierde: 'El Perista ha pesado a La Desguaces, le ha puesto etiqueta y la ha dejado en el escaparate. Lleva toda la tarde rebajada. Cuando baje de ahí, yo que tú no estaría.', pimg: 'h_c2_p', ppos: 40,
           retos: [{ t: 'vida', n: 15 }, { t: 'jefada' }] },
         { id: 'c3', fac: 'O', nom: 'El Peaje', los: 'los del Peaje', Los: 'Los del Peaje', que: 'Orcos que cobran por pasar',
           jefe: { id: 'barreras', nom: 'Paco el Barreras', corto: 'El Barreras', img: 'j_barreras2', a: 'al Barreras', el: 'El Barreras', vida: 16 },
           mazo: ['cobrador', 'zapas', 'orquillo', 'estiron', 'carne', 'rapero', 'pintada', 'bidon'], ia: 'normal',
-          vin: [{ img: 'h_c3_1b', ar: 1, pos: 40, t: 'Para bajar al Bloque hay que pasar por **Paco el Barreras.** Cobra por pasar, por mirar y por protestar. No hay cartel ni tarifa. Hay Paco.' }, { img: 'h_c3_2', ar: 1, pos: 40, t: 'Yo no pago peajes. Por principios. No tengo, pero es por principios. Mira bien dónde bajas cada carta, que este te cobra hasta por colocarte.' }],
-          gana: 'Hoy ha pagado Paco, por primera vez en su vida. Le ha sentado regular. Entre diente y diente ha dicho que el bidón bajó ayer **a la Cancha.**', gimg: 'h_c3_g', gpos: 50,
-          pierde: 'Has pagado el peaje. En dientes. Y encima te ha dado mal el cambio.', pimg: 'h_c3_p', ppos: 50,
+          vin: [{ img: 'h_c3_1b', ar: 1, pos: 40, t: 'Abajo del todo viven **los Orcos.** Los fabricaron para cargar las vigas de esta torre, hasta que mandaron al jefe a tomar por culo. Ahora llevan ellos la caldera: si se enfadan, nos helamos todos. A su barrio se entra por **Paco el Barreras,** que cobra por pasar, por mirar y por quejarte.' }, { img: 'h_c3_2', ar: 1, pos: 40, t: 'Yo no pago peajes. Por principios. Así que le voy a explicar a este animal, alto y clarito, lo que pienso de su madre. ¿Qué me haces con las manos, Desguaces? **¿Cómo que detrás?**' }],
+          gana: 'Hoy ha pagado Paco, por primera vez en su vida. Y del viejo se acuerda: es el único que ha cruzado por aquí **pagando y dando un abrazo.** Iba a la Cancha, con el bidón, a invitar a todo el mundo. Qué vergüenza de hombre, sea quien sea.', gimg: 'h_c3_g', gpos: 50,
+          pierde: 'Has pagado el peaje. En dientes. Y te ha devuelto el cambio, que Paco es un animal, pero es honrado. Los que te ha devuelto no son tuyos.', pimg: 'h_c3_p', ppos: 50,
           retos: [{ t: 'vida', n: 15 }, { t: 'ronda', n: 9 }] },
         { id: 'c4', fac: 'O', nom: 'La Familia de la Cancha', los: 'los de la Cancha', Los: 'Los de la Cancha', que: 'Orcos de barrio, ya en serio',
           jefe: { id: 'prima', nom: 'La Prima', corto: 'La Prima', img: 'j_prima', a: 'a La Prima', el: 'La Prima', vida: 18 },
           mazo: ['orquillo', 'rapero', 'carne', 'saltadientes', 'velatorio', 'jessi', 'muro', 'estiron', 'pintada', 'zapas', 'cobrador'], ia: 'normal',
-          vin: [{ img: 'h_c4_1', ar: 1, pos: 50, t: 'Buena noticia: el bidón está en la Cancha. Mala noticia: **hay velatorio** y lo tienen de asiento. Los Orcos a sus muertos no los venden: los lloran. Mucho rato, y todos juntos.' }, { img: 'h_c4_2b', ar: 1, pos: 50, t: 'Entrar a un velatorio orco a llevarse una silla es la peor idea de la semana. Así que entra tú, que yo te cubro desde aquí. Aguanta las primeras rondas: pegan mucho y cuestan caro.' }],
-          gana: 'Lo tenemos. Pesa poco. Pesa muy poco. **Está vacío.** La Prima se ríe y señala el portal del fondo: el Voltio se lo ha quedado La Madre. Y que entres, si tienes lo que hay que tener.', gimg: 'h_c4_g', gpos: 50,
-          pierde: 'La Familia de la Cancha te ha enseñado la cancha. Desde el suelo. Al muerto lo siguen llorando. A ti, no.', pimg: 'h_c4_p', ppos: 50,
+          vin: [{ img: 'h_c4_1', ar: 1, pos: 50, t: 'Anoche aquí hubo fiestón. Hoy hay **velatorio,** porque uno palmó en lo mejor. En mi barrio, a tu muerto lo cambias por un mes de comida. Los Orcos, no: **a los suyos los lloran.** Todos juntos y a gritos. Y ahora mira en qué está sentada **La Prima.**' }, { img: 'h_c4_2b', ar: 1, pos: 50, t: 'Es nuestro bidón. Hay que quitarle la silla a la familia del muerto, en el velatorio. Tú tranquilo, que están llorando y no se van a dar… Se han dado cuenta. **Estos pegan mucho y salen caros:** aguanta las primeras rondas.' }],
+          gana: '¡Ya es nuestro! Pesa poco. **Está vacío.** El Voltio se lo quedó La Madre, dice La Prima, muerta de risa: ella puso la fiesta y el viejo pagó con el bidón. Y que qué trenza más bonita llevo. Vámonos de aquí, chaval.', gimg: 'h_c4_g', gpos: 50,
+          pierde: 'A La Desguaces la tienen de reposapiés. Al muerto lo siguen llorando. A ti, ni una lágrima. Yo casi, pero me he aguantado.', pimg: 'h_c4_p', ppos: 50,
           retos: [{ t: 'vida', n: 12 }, { t: 'jefada' }] },
         { id: 'c5', fac: 'O', nom: 'La Madre', los: 'los Orcos', Los: 'Los Orcos', que: 'La jefa. Con todos los suyos',
           jefe: { vida: 20 }, mazo: null, ia: 'normal',   /* la misma Madre, con todas sus cartas; 20 de vida en vez de 30 para que un jugador de carne y hueso le gane 1 de cada 3 */
-          vin: [{ img: 'h_c5_1', ar: 1, pos: 40, t: '**La Madre** nos recibe sentada, con nuestro Voltio debajo de la mesa y un papel en la mano. El papel dice que el bidón lo empeñó anoche un tal Tony el Rata.' }, { img: 'h_c5_2b', ar: 1, pos: 50, t: 'Firmado con una rata. Podría ser de cualquiera. Vale: fue una noche de las mías. Pero aquí las deudas se arreglan como se arregla todo. Lleva tu mejor mazo y no le regales ni un hueco.' }],
-          gana: 'La Madre nos tira el Voltio a los pies y dice que no volvamos. Hemos recuperado lo que era nuestro, que ya es más de lo que solemos. Lo importante es que no se ha perdido nada. Bueno: los dientes del Chungo.', gimg: 'h_c5_g', gpos: 50,
-          pierde: 'La Madre ni se ha levantado de la silla. Dice que la deuda sube, y que mañana manda a los primos a cobrar.', pimg: 'h_c5_p', ppos: 50,
+          vin: [{ img: 'h_c5_1', ar: 1, pos: 40, t: '**La Madre.** En el Bloque no se mueve ni el calor sin que ella lo diga. Tiene nuestro Voltio debajo de la mesa y dice que de robado, nada: que se lo empeñaron anoche y que **el papel está firmado.** ¿Firmado por quién? Eso. Por quién.' }, { img: 'h_c5_2b', ar: 1, pos: 50, t: 'Firmado con una rata. Podría ser de cualquiera. Vale. **He sido yo.** Lo empeñé para invitar a la Cancha entera y fue la mejor noche de mi vida, lo poco que recuerdo. ¿Me vas a juzgar o me vas a sacar de aquí? Saca lo mejor que tengas.' }],
+          gana: 'Voltio recuperado, papel quemado y La Madre señalando la puerta. Le has partido la cara a media torre por una cosa que hice yo. A la banda, ni mu. Oye, chaval. Que has durado. **¿Tú cómo te llamabas?**', gimg: 'h_c5_g', gpos: 50,
+          pierde: 'La Madre ni se ha levantado de la silla. Nos han sacado en volandas y la deuda ha subido. Tranquilo, que no la pago yo solo: **te he puesto de avalista.**', pimg: 'h_c5_p', ppos: 50,
           retos: [{ t: 'vida', n: 13 }, { t: 'ronda', n: 10 }] }
       ]
     }
@@ -571,7 +579,7 @@
 
   /* dónde está la cara de cada dibujo (o lo que lo identifica), en % : centro a lo ancho, principio y final a lo alto. Lo usa encuadra() en pantalla.js. Si se cambia un dibujo, repasar su línea */
   var FOCO = {
-    novato: [51, 0, 28], malnegocio: [36, 10, 28], buitres: [33, 4, 29], perro: [30, 8, 38], libreta: [37, 4, 31], jeta: [64, 10, 29], mudanzas: [42, 9, 32], sole: [52, 5, 36], blas: [60, 5, 34],
+    nuevo: [70, 20, 62], novato: [51, 0, 28], malnegocio: [36, 10, 28], buitres: [33, 4, 29], perro: [30, 8, 38], libreta: [37, 4, 31], jeta: [64, 10, 29], mudanzas: [42, 9, 32], sole: [52, 5, 36], blas: [60, 5, 34],
     fiador: [28, 1, 26], puri: [37, 4, 28], chato: [48, 1, 36], subastador: [60, 9, 42], sobrevoltado: [70, 6, 43], veterana: [45, 5, 36], kilo: [45, 2, 34], nido: [50, 15, 60], chungo: [53, 1, 29],
     medio: [70, 17, 48], chupa: [52, 23, 58], l713: [47, 10, 68], dedos: [62, 3, 34], sinfrenos: [52, 49, 74], petardo: [45, 24, 66], jax: [27, 23, 47], chivato: [47, 25, 62], kinetik: [38, 4, 40],
     orquillo: [51, 3, 37], cobrador: [37, 3, 28], estiron: [58, 2, 31], zapas: [56, 28, 75], rapero: [58, 8, 58], carne: [21, 8, 35], jessi: [62, 22, 55], pintada: [53, 5, 74], bidon: [58, 6, 55],
