@@ -56,7 +56,7 @@ button { font: 600 16px 'Barlow Condensed', sans-serif; color: var(--texto); bac
     caja.appendChild(t); return caja;
   }
   var NB = { tutorial: "Tutorial", c1: "Historia 1 · El Chungo", c2: "Historia 2 · El Perista", c3: "Historia 3 · El Barreras", c4: "Historia 4 · La Prima", c5: "Historia 5 · La Madre", facil: "Suelta, fácil", normal: "Suelta, normal", cabron: "Suelta, cabrón" };
-  for (var piso = 1; piso <= 50; piso++) NB["t" + piso] = "Torre, piso " + piso;
+  for (var piso = 1; piso <= 50; piso++) { NB["t" + piso] = "Torre, piso " + piso; NB["t" + piso + " cabron"] = "Torre, piso " + piso + ", cabrón"; }
   function pintaBronca(r) {
     var b = document.getElementById("bronca"); b.textContent = ""; b.appendChild(el("h2", "Bronca"));
     if (!r.broncas) { b.appendChild(el("p", "Todavía no se ha apuntado ninguna bronca. En cuanto alguien acabe una, sale aquí.")); return; }

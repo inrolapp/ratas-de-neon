@@ -543,24 +543,30 @@
     /* medidas con partidas simuladas (0.44: con las cartas de la torre en los dos mazos); en negativo, los pisos con el rival torpe */
     /* 0.45, pedido por Cruz: los pisos con carta (cada 5) son más duros, para que cueste unas pocas partidas: rival que piensa siempre y la vida medida para que el jugador «persona» gane el 40 % (el 33 % en los de fin de zona, menos cuanto más arriba) */
     /* 0.65, pedido por Cruz: piso 5, +4 de vida; piso 10, +6, en las cinco bandas */
+    /* el nivel Cabrón de la torre (0.67): el rival piensa siempre; vidas medidas con bronca_herr/t67/cab.js */
+    cabron: {C: [21, 17, 26, 22, 24, 20, 23, 23, 38, 32, 22, 17, 28, 23, 21, 32, 29, 36, 26, 28, 22, 23, 22, 24, 31, 24, 28, 27, 26, 37, 32, 49, 40, 46, 52, 37, 47, 42, 49, 47, 40, 37, 32, 40, 52, 29, 41, 49, 39, 44],
+      O: [15, 13, 11, 16, 20, 17, 17, 18, 24, 29, 19, 11, 29, 19, 18, 35, 33, 38, 25, 29, 14, 25, 16, 25, 31, 17, 26, 26, 16, 32, 27, 41, 39, 32, 43, 38, 42, 38, 33, 48, 38, 33, 31, 38, 47, 27, 37, 34, 37, 43],
+      A: [18, 17, 19, 20, 20, 18, 22, 18, 27, 26, 19, 14, 19, 20, 19, 19, 27, 21, 23, 25, 15, 21, 17, 20, 22, 17, 23, 24, 17, 26, 24, 15, 28, 23, 25, 25, 28, 31, 24, 26, 28, 29, 29, 32, 31, 30, 32, 29, 31, 31],
+      P: [14, 11, 15, 14, 17, 18, 16, 17, 34, 28, 22, 16, 25, 23, 25, 30, 42, 31, 37, 41, 20, 28, 19, 31, 40, 21, 35, 31, 20, 41, 28, 46, 41, 36, 43, 37, 34, 38, 39, 42, 32, 34, 36, 32, 46, 30, 36, 44, 37, 37],
+      S: [18, 17, 19, 18, 22, 17, 17, 18, 29, 28, 17, 11, 23, 15, 17, 22, 27, 22, 19, 19, 18, 19, 20, 20, 21, 21, 22, 22, 20, 26, 26, 27, 27, 24, 37, 27, 25, 33, 31, 26, 25, 27, 27, 25, 38, 24, 25, 31, 27, 27]},
     vidas: {C: [21, 17, 19, 25, 22, 17, 18, 18, 28, 30,-22,-17,-25,-23,19,-32,17,20,-25,26,-19,-23,-20,-24,24,-20,14,-27,-22,35,19,39,26,27,50,27,27,32,42,44,26,28,22,28,50,21,29,34,26,36],O: [19, 16, 11, 21, 18, 13, 14, 14, 19, 27,-17,-8,-29,-15,15,-35,20,-38,-22,27,-13,-25,-12,-25,25,-15,-26,-30,-15,30,-27,-41,26,20,35,23,28,25,20,38,22,22,22,26,39,18,25,21,23,33],A: [18, 17, 15, 20, 18, 15, 18, 16, 21, 24,-18,-11,-19,-19,17,-19,19,-21,-21,23,-15,-20,-17,-20,19,-17,-23,-26,-17,24,-26,-15,21,-23,20,19,19,23,-28,21,20,21,20,20,23,23,24,19,21,27],
       P: [14, 11, 9, 17, 15, 15, 14, 14, 26, 26,-21,-16,-25,-23,20,-30,27,17,20,38,-19,-28,-19,16,35,-17,18,-31,-20,37,16,23,32,22,34,25,24,30,29,33,23,26,27,23,38,23,25,31,28,30],
       S: [18, 17, 16, 20, 20, 15, 14, 15, 24, 26,-13,-9,-23,-14,15,-22,19,-24,-18,17,-14,-19,-17,-20,18,-20,-22,-22,-19,22,-26,-27,21,17,32,21,16,25,23,22,18,19,21,19,34,18,21,18,21,24]}
   };
   var CONTR = { al: function (n) { return /^El /.test(n) ? 'al ' + n.slice(3) : /^La /.test(n) ? 'a la ' + n.slice(3) : 'a ' + n; }, del: function (n) { return /^El /.test(n) ? 'del ' + n.slice(3) : /^La /.test(n) ? 'de la ' + n.slice(3) : 'de ' + n; } };
   /* el piso n (1 a 50) para la banda f: rival, mazo, norma y vida */
-  function piso(n, f, vida) {
+  function piso(n, f, vida, cab) {
     var z = Math.floor((n - 1) / 10), Z = TORRE.zonas[z], d = Z.pisos[(n - 1) % 10], quien = d[0], fac, jefe = {}, k, F, H = HISTORIA.C.broncas, fuera = [], base;
     if (quien.charAt(0) === '@') {
       quien = quien.slice(1); base = { prima: H[3].jefe, perista: H[1].jefe, chungo: H[0].jefe, barreras: H[2].jefe, madre: FACS.O.jefe, primero: FACS.A.jefe }[quien];
       fac = { prima: 'O', barreras: 'O', madre: 'O', perista: 'C', chungo: 'C', primero: 'A' }[quien]; fuera = { prima: ['velatorio'], perista: ['subastador'], barreras: ['cobrador'] }[quien] || [];
     } else { fac = CARTAS[quien].fac; var nm = CARTAS[quien].nom; base = { id: 't_' + quien, nom: nm, corto: nm, img: 'c_' + quien, a: CONTR.al(nm), el: nm }; fuera = [quien]; }
     F = FACS[fac]; for (k in F.jefe) jefe[k] = F.jefe[k]; for (k in base) jefe[k] = base[k];
-    jefe.cargo = Z.nom + ', piso ' + n + '.'; var tv = TORRE.vidas[f][n - 1]; jefe.vida = vida || Math.abs(tv);
+    jefe.cargo = Z.nom + ', piso ' + n + '.'; var tv = TORRE.vidas[f][n - 1]; jefe.vida = vida || (cab ? TORRE.cabron[f][n - 1] : Math.abs(tv));
     var banda = {}; for (k in F) banda[k] = F[k]; banda.nom = jefe.nom; banda.los = 'los ' + CONTR.del(jefe.nom); banda.Los = 'Los ' + CONTR.del(jefe.nom); if (quien === 'madre' || quien === 'primero') { banda.los = F.los; banda.Los = F.Los; } banda.jefe = jefe;
     /* el mazo de enfrente crece con la zona: más cartas de botín y, desde la segunda, también de las de la torre */
     var bot = COLEC[fac].botin, nb = [1, 2, 3, 5, 6][z], mz = COLEC[fac].inicial.concat(bot.slice(0, nb), COLEC[fac].torre.slice(0, [0, 1, 3, 5, 7][z])).filter(function (x) { return fuera.indexOf(x) < 0; });
-    return { n: n, zona: z, fac: fac, jefe: jefe, banda: banda, mazo: mz, norma: d[1], ia: n <= 4 || tv < 0 ? 'facil' : 'normal', gordo: n % 10 === 0, premio: n % 5 === 0, carta: n % 5 === 0 ? COLEC[f].torre[n / 5 - 1] : null };
+    return { n: n, zona: z, fac: fac, jefe: jefe, banda: banda, mazo: mz, norma: d[1], ia: !cab && (n <= 4 || tv < 0) ? 'facil' : 'normal', gordo: n % 10 === 0, premio: n % 5 === 0, carta: n % 5 === 0 ? COLEC[f].torre[n / 5 - 1] : null };
   }
 
   /* dónde está la cara de cada dibujo (o lo que lo identifica), en % : centro a lo ancho, principio y final a lo alto. Lo usa encuadra() en pantalla.js. Si se cambia un dibujo, repasar su línea */

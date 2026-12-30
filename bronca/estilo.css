@@ -598,3 +598,4 @@ svg.lineas .crece .cama { stroke-width: 5; opacity: .25; } svg.lineas .crece .cu
 @keyframes plussube { 0% { transform: translate(-50%,0) scale(.5); opacity: 0; } 18% { transform: translate(-50%,-50%) scale(1.2); opacity: 1; } 75% { transform: translate(-50%,-60%) scale(1); opacity: 1; } 100% { transform: translate(-50%,-120%); opacity: 0; } }
 .raya b.rn { color: var(--tinta) !important; }
 .huecos{margin:0 0 8px;font-size:13px;line-height:1.35;color:var(--tenue)}
+.cabt{margin-top:8px}.cabt .nivel:last-child[aria-pressed="true"]{border-color:#ff5a5a;color:#ff8a8a}.ne .si.cab{font-size:12px;color:#ff8a8a;font-style:normal}

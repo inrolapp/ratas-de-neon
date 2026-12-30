@@ -1,7 +1,7 @@
 /* Ratas de Neón: Bronca. Prototipo 0.1: la pantalla (pensada para el teléfono). */
 (function () {
   var D = window.BRONCA_DATOS, B = window.BRONCA, C = D.CARTAS, AJ = D.AJUSTE, FACS = D.FACS;
-  var VERSION = '0.66', LLAVE = 'ratas-bronca-partida';
+  var VERSION = '0.67', LLAVE = 'ratas-bronca-partida';
   var app = document.getElementById('app');
   var NIVELES = { facil: { nom: 'Fácil', que: 'La máquina juega a lo loco', ia: 'facil' }, normal: { nom: 'Normal', que: 'Piensa antes de colocar', ia: 'normal' }, cabron: { nom: 'Cabrón', que: 'Y además con ventaja', ia: 'normal', cartas: 1, vida: 4 } };
 
@@ -351,10 +351,10 @@
     return '<div class="velo vnorma"><div class="hoja hnorma"><p class="ceja">En este piso</p><h3>' + esc(N.nom) + '</h3><div class="ya">' + NORMA_YA[S.norma] + '</div><p class="qn2">' + colores(N.que) + '</p><button class="gordo" data-a="normaok">Entendido</button></div></div>';
   }
   function sacaNorma() { clearTimeout(reloj); if (!st.normaVe || !st.cine) return; if (st.modal) { reloj = setTimeout(sacaNorma, 400); return; } st.modal = 'norma'; suena('sello'); pinta(); }
-  function PT() { return st.torre ? D.piso(st.torre.n, st.torre.f) : null; }
+  function PT() { return st.torre ? D.piso(st.torre.n, st.torre.f, 0, st.torre.c) : null; }
   function nueva(tuto, hi, tn) {
     var n = NIVELES[st.nivel], esH = !tuto && hi !== undefined && hi !== null;
-    st.hist = esH ? { b: 'C', i: hi } : null; st.torre = tn ? { f: tn.f, n: tn.n } : null; st.torreFin = null; st.histFin = null; st.sueltaFin = null;
+    st.hist = esH ? { b: 'C', i: hi } : null; st.torre = tn ? { f: tn.f, n: tn.n, c: pF(tn.f).cab ? 1 : 0 } : null; st.torreFin = null; st.histFin = null; st.sueltaFin = null;
     st.gv = null; st.esTuto = !!tuto; st.tuto = tuto ? { r: 1, fase: 'antes', i: 0, espera: false } : null;
     if (tn) { var X = PT(); st.fac = tn.f; S = B.nueva({ facs: [tn.f, X.fac], yo: 0, solo: true, mazos: [pF(tn.f).mazo.slice(), X.mazo.slice()], bandas: [null, X.banda], norma: X.norma }); }
     else cuadra();
@@ -414,7 +414,7 @@
     if (!APUNTA || guardadito('ratas-bronca-aviso') !== '1') return;
     try {
       var col = st.torre ? pF(st.torre.f).mazo : st.hist ? pH().mazo : st.esTuto ? [] : mazoSuelto(st.fac);
-      var m = { juego: 'bronca', jugador: quien(), mote: mote(), version: VERSION, nivel: st.esTuto ? 'tutorial' : st.torre ? 't' + st.torre.n : st.hist ? HL().id : st.nivel, yo: d.yo, rival: S.P[1].fac, gana: d.gana, rondas: d.rondas, vidaYo: d.vidaYo, vidaRival: d.vidaRival, muertes: d.muertes, rapida: !!st.rapida, mazo: col.join(' '), cronica: d.cronica.slice(-8500) };
+      var m = { juego: 'bronca', jugador: quien(), mote: mote(), version: VERSION, nivel: st.esTuto ? 'tutorial' : st.torre ? 't' + st.torre.n + (st.torre.c ? ' cabron' : '') : st.hist ? HL().id : st.nivel, yo: d.yo, rival: S.P[1].fac, gana: d.gana, rondas: d.rondas, vidaYo: d.vidaYo, vidaRival: d.vidaRival, muertes: d.muertes, rapida: !!st.rapida, mazo: col.join(' '), cronica: d.cronica.slice(-8500) };
       window.fetch(APUNTA, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m), keepalive: true }).catch(function () {});
     } catch (e) {}
   }
@@ -429,7 +429,7 @@
     return '<div class="velo"><div class="hoja"><h3>¿Cómo te llaman?</h3><p>' + (solo ? 'Ponte el mote que quieras.' : 'Pon un mote para saber de quién es cada partida. Si no quieres, déjalo en blanco.') + '</p><input id="mote" class="motec" type="text" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="Tu mote" value="' + esc(mote()) + '"><div class="fila"><button class="flaco" data-a="cierra">' + (solo ? 'Sin mote' : 'Cancelar') + '</button><button class="gordo" data-a="moteok">Guardar</button></div></div></div>';
   }
   function apuntaPartida(como) {
-    var d = { id: st.id, cuando: new Date().toISOString(), version: VERSION, juego: 'bronca', nivel: st.esTuto ? 'tutorial' : st.torre ? 'torre ' + st.torre.n : st.hist ? 'historia ' + HL().id : st.nivel, yo: st.fac, rival: rival(), gana: como || (S.fin === 0 ? 'yo' : S.fin === 1 ? 'rival' : 'empate'), rondas: S.ronda, vidaYo: S.P[0].jefe.vida, vidaRival: S.P[1].jefe.vida, muertes: S.muertes,
+    var d = { id: st.id, cuando: new Date().toISOString(), version: VERSION, juego: 'bronca', nivel: st.esTuto ? 'tutorial' : st.torre ? 'torre ' + st.torre.n + (st.torre.c ? ' cabrón' : '') : st.hist ? 'historia ' + HL().id : st.nivel, yo: st.fac, rival: rival(), gana: como || (S.fin === 0 ? 'yo' : S.fin === 1 ? 'rival' : 'empate'), rondas: S.ronda, vidaYo: S.P[0].jefe.vida, vidaRival: S.P[1].jefe.vida, muertes: S.muertes,
       cronica: st.cron.map(function (c) { return 'R' + c.r + ' ' + c.t; }).join('\n').slice(0, 14000) };
     envia(d);
     base().then(function (db) { if (!db) throw new Error('sin base de datos'); return db.doc('partidas/' + d.id).set(d).catch(function () { d.cronica = d.cronica.slice(0, 3000); return db.doc('partidas/' + d.id).set(d); }); })
@@ -936,12 +936,13 @@
   function vTorre() {
     var f = bandaT(), q = pF(f), hecho = q.torre, sig = Math.min(50, hecho + 1), zmax = Math.floor((sig - 1) / 10), z = st.zona === null || st.zona === undefined || st.zona > 4 ? zmax : st.zona, Z = D.TORRE.zonas[z], s = '', n;
     for (n = (z + 1) * 10; n > z * 10; n--) {
-      var X = D.piso(n, f), h = n <= hecho, ab = n === hecho + 1;
-      s += '<button class="nodo' + (h ? ' hecha' : ab ? ' abierta' : ' cerrada') + (X.gordo ? ' gordop' : '') + '" data-a="tpiso" data-n="' + n + '"' + (h || ab ? '' : ' disabled') + '><span class="pn">' + n + '</span><span class="nj" style="background-image:url(' + img(X.jefe.img) + ')"></span><span class="nt"><b>' + esc(X.jefe.nom) + '</b><small>' + esc(X.norma ? D.TORRE.normas[X.norma].nom : FACS[X.fac].nom) + '</small></span><span class="ne">' + (h ? '<i class="si">✓</i>' : cartaPiso(f, n) && q.col.indexOf(cartaPiso(f, n)) < 0 ? '<em class="pc"><u style="background-image:url(' + imgC(cartaPiso(f, n)) + ')"></u>carta</em>' : '') + '</span></button>';
+      var X = D.piso(n, f, 0, q.cab), h = n <= hecho, ab = n === hecho + 1;
+      s += '<button class="nodo' + (h ? ' hecha' : ab ? ' abierta' : ' cerrada') + (X.gordo ? ' gordop' : '') + '" data-a="tpiso" data-n="' + n + '"' + (h || ab ? '' : ' disabled') + '><span class="pn">' + n + '</span><span class="nj" style="background-image:url(' + img(X.jefe.img) + ')"></span><span class="nt"><b>' + esc(X.jefe.nom) + '</b><small>' + esc(X.norma ? D.TORRE.normas[X.norma].nom : FACS[X.fac].nom) + '</small></span><span class="ne">' + (h ? (q.cabH && q.cabH[n] ? '<i class="si cab">Cabrón</i>' : '<i class="si">✓</i>') : cartaPiso(f, n) && q.col.indexOf(cartaPiso(f, n)) < 0 ? '<em class="pc"><u style="background-image:url(' + imgC(cartaPiso(f, n)) + ')"></u>carta</em>' : '') + '</span></button>';
     }
     return '<div class="inicio historia torrep"><button class="volver" data-a="hsalir">‹ Inicio</button><p class="ceja">Piso ' + hecho + ' de 50</p><h2 class="bronca">La torre</h2>' +
       '<div class="niveles' + (BANDAS.filter(abre).length === 4 ? ' dos' : '') + '">' + BANDAS.filter(abre).map(function (x) { return '<button class="nivel" data-a="tbanda" data-f="' + x + '" aria-pressed="' + (x === f) + '">' + esc(FACS[x].nom) + '<small>piso ' + pF(x).torre + '</small></button>'; }).join('') + '</div>' +
       (q.pend > 0 && libresF(f).length ? '<button class="gordo" data-a="botin" data-f="' + f + '">Recoger el botín<small>' + (q.pend > 1 ? q.pend + ' cartas por elegir' : '1 carta por elegir') + '</small></button>' : '') +
+      '<div class="niveles dos cabt"><button class="nivel" data-a="tcab" data-c="0" aria-pressed="' + !q.cab + '">Normal<small>Para ir cogiendo el truco</small></button><button class="nivel" data-a="tcab" data-c="1" aria-pressed="' + !!q.cab + '">Cabrón<small>Piensan desde el piso 1</small></button></div>' +
       '<div class="zonac" style="background-image:linear-gradient(180deg,rgba(17,15,28,.15),rgba(17,15,28,.92)),url(' + img(Z.img) + ')"><button data-a="tzona" data-z="' + (z - 1) + '"' + (z > 0 ? '' : ' disabled') + ' aria-label="Zona de abajo">‹</button><span><b>' + esc(Z.nom) + '</b><small>' + esc(Z.que) + '</small></span><button data-a="tzona" data-z="' + (z + 1) + '"' + (z < zmax ? '' : ' disabled') + ' aria-label="Zona de arriba">›</button></div>' +
       (hecho < 50 ? '<button class="gordo azul" data-a="tpiso" data-n="' + sig + '">Piso ' + sig + '<small>' + esc(D.piso(sig, f).jefe.nom) + '</small></button>' : '') +
       '<div class="nodos">' + s + '</div>' +
@@ -958,7 +959,7 @@
   }
   function reiniciaTorre(f) {
     var d = prog(), q = d[f], T = D.COLEC[f].torre, g = null, mx, i;
-    q.torre = 0;
+    q.torre = 0; delete q.cabH; delete q.falla; delete q.dicho;
     q.col = q.col.filter(function (c) { return T.indexOf(c) < 0; }); q.mazo = q.mazo.filter(function (c) { return T.indexOf(c) < 0; });
     for (i = q.mazo.length - 1; i >= 0 && q.mazo.length > Hd().tam; i--) if (!D.RAREZA.de[q.mazo[i]]) q.mazo.splice(i, 1);
     q.mazo = q.mazo.slice(0, Hd().tam);
@@ -971,8 +972,8 @@
     st.zona = null; st.modal = null; guardaProg(); recuerda(true); suena('sello'); pinta();
   }
   function vPisoT(m) {
-    var X = D.piso(m.n, m.f), q = pF(m.f), falta = faltaMazo(m.f), N = X.norma ? D.TORRE.normas[X.norma] : null, pc = cartaPiso(m.f, m.n);
-    return '<div class="velo" data-a="hcierra"><div class="hoja previa"><p class="ceja">' + esc(D.TORRE.zonas[X.zona].nom) + ' · piso ' + m.n + '</p><div class="pcab"><span class="nj" style="background-image:url(' + img(X.jefe.img) + ')"></span><span><b>' + esc(X.jefe.nom) + '</b><small>' + esc(FACS[X.fac].nom) + ' · ' + X.jefe.vida + ' de vida</small></span></div>' +
+    var q = pF(m.f), X = D.piso(m.n, m.f, 0, q.cab), falta = faltaMazo(m.f), N = X.norma ? D.TORRE.normas[X.norma] : null, pc = cartaPiso(m.f, m.n);
+    return '<div class="velo" data-a="hcierra"><div class="hoja previa"><p class="ceja">' + esc(D.TORRE.zonas[X.zona].nom) + ' · piso ' + m.n + (q.cab ? ' · Cabrón' : '') + '</p><div class="pcab"><span class="nj" style="background-image:url(' + img(X.jefe.img) + ')"></span><span><b>' + esc(X.jefe.nom) + '</b><small>' + esc(FACS[X.fac].nom) + ' · ' + X.jefe.vida + ' de vida</small></span></div>' +
       '<div class="norma">' + (N ? '<b>' + esc(N.nom) + '</b><span>' + colores(N.que) + '</span>' : '<b>Sin normas</b><span>Una bronca de las de siempre.</span>') + '</div>' +
       (pc && q.col.indexOf(pc) < 0 ? '<div class="premio r' + (D.RAREZA.de[pc] || 0) + '"><span class="foto" ' + fotoC(pc) + '></span><span><i>Si ganas, carta nueva' + (D.RAREZA.de[pc] === 2 ? ' · Leyenda' : '') + '</i><b>' + esc(C[pc].nom) + '</b><small>' + esc(lema(pc)) + '</small></span></div>' : '') +
       (falta !== 0 ? '<p class="aviso">' + (falta > 0 ? 'A tu mazo le faltan ' + falta + ' cartas.' : 'A tu mazo le sobran ' + (-falta) + ' cartas.') + '</p><button class="gordo" data-a="hmazo" data-f="' + m.f + '">Arreglar el mazo</button>' : '<button class="gordo" data-a="tva">A la bronca</button>') +
@@ -982,7 +983,14 @@
     if (!st.torre) return; var t = st.torre, q = pF(t.f), X = PT(), sube = S.fin === 0 && t.n === q.torre + 1, carta = 0;
     var pc = cartaPiso(t.f, t.n);
     if (sube) { q.torre = t.n; if (pc && q.col.indexOf(pc) < 0) { q.col.push(pc); if (q.mazo.length < tamMazo(t.f)) q.mazo.push(pc); prog().nuevas.push(pc); carta = pc; } }
-    st.torreFin = { sube: sube, carta: carta }; guardaProg();
+    /* Cabrón: los pisos ganados así quedan marcados; a la cuarta derrota en el mismo piso se pregunta, una sola vez por piso, si se baja a Normal */
+    var baja = false;
+    if (t.c && S.fin === 0) { q.cabH = q.cabH || {}; q.cabH[t.n] = 1; }
+    if (t.c && S.fin === 1 && t.n > q.torre) { q.falla = q.falla || {}; q.dicho = q.dicho || {}; q.falla[t.n] = (q.falla[t.n] || 0) + 1; if (q.falla[t.n] >= 4 && !q.dicho[t.n]) { q.dicho[t.n] = 1; baja = true; } }
+    st.torreFin = { sube: sube, carta: carta, baja: baja }; guardaProg();
+  }
+  function vBaja() {
+    return '<div class="velo"><div class="hoja"><h3>¿Lo bajamos?</h3><p>' + colores('**Tony:** Cuatro veces, chaval. Cuatro. Al del piso ' + st.torre.n + ' ya le caes hasta bien. **¿Te lo pongo en Normal?** Yo no se lo cuento a nadie. Bueno, a casi nadie.') + '</p><p class="huecos">Puedes volver a Cabrón cuando quieras, en la pantalla de la torre. No pierdes nada.</p><button class="gordo" data-a="cabsigue">Ni de coña, otra vez</button><button class="flaco" data-a="cabbaja">Bájalo a Normal</button></div></div>';
   }
   function vFinTorre() {
     var g = S.fin, X = PT(), t = st.torre, q = pF(t.f), F = st.torreFin || {}, yo = FACS[st.fac].jefe, tit = g === 0 ? 'Piso ' + t.n + ', ganado' : g === 1 ? 'Te han echado' : 'Empate', cls = g === 0 ? 'gana' : g === 1 ? 'pierde' : '';
@@ -1127,6 +1135,9 @@
     if (a === 'tzona') { st.zona = +el.getAttribute('data-z'); suena('carta'); pinta(); return true; }
     if (a === 'tpiso') { st.modal = { t: 'pisot', f: bandaT(), n: +el.getAttribute('data-n') }; suena('carta'); pinta(); return true; }
     if (a === 'tva') { if (m && m.t === 'pisot') nueva(false, null, { f: m.f, n: m.n }); return true; }
+    if (a === 'tcab') { pF(bandaT()).cab = +el.getAttribute('data-c'); guardaProg(); suena('carta'); pinta(); return true; }
+    if (a === 'trepite' && st.torreFin && st.torreFin.baja) { st.torreFin.baja = false; st.modal = 'baja'; suena('carta'); pinta(); return true; }
+    if (a === 'cabbaja' || a === 'cabsigue') { if (!st.torre) return true; if (a === 'cabbaja') { pF(st.torre.f).cab = 0; guardaProg(); } nueva(false, null, st.torre); return true; }
     if (a === 'trepite') { if (st.torre) nueva(false, null, st.torre); return true; }
     if (a === 'tmapa' || a === 'tsube') { var ot = st.torre; clearTimeout(reloj); st.cine = null; if (ot) st.torreF = ot.f; st.zona = null; st.pant = 'torre'; st.modal = a === 'tsube' && ot && ot.n < 50 && ot.n % 10 ? { t: 'pisot', f: ot.f, n: ot.n + 1 } : null; recuerda(true); pinta(); return true; }
     if (a === 'hist') { st.pant = 'historia'; st.modal = null; pinta(); return true; }
@@ -1457,7 +1468,7 @@
     if (st.pant !== 'mesa' && !st.modal && !st.buscando) { var nv = novedad(); if (nv) { st.modal = { t: 'abre', k: nv }; suena('gana'); } }
     if (!st.modal && !st.buscando && pideMote()) st.modal = 'mote';
     var h = st.pant === 'inicio' ? vInicio() : st.pant === 'suelta' ? vSuelta() : st.pant === 'barajas' ? vBarajas() : st.pant === 'historia' ? vHistoria() : st.pant === 'torre' ? vTorre() : vMesa(), m = st.modal;
-    if (m === 'reglas') h += vReglas(); else if (m === 'menu') h += vMenu(); else if (m === 'reinicia') h += vReinicia(); else if (m === 'borra') h += vBorra(); else if (m === 'mote') h += vMote(); else if (m === 'norma') h += vNorma(); else if (m === 'cronica') h += vCronica(); else if (m === 'seguro') h += vSeguro(); else if (m === 'fin') h += vFin();
+    if (m === 'reglas') h += vReglas(); else if (m === 'menu') h += vMenu(); else if (m === 'reinicia') h += vReinicia(); else if (m === 'borra') h += vBorra(); else if (m === 'baja') h += vBaja(); else if (m === 'mote') h += vMote(); else if (m === 'norma') h += vNorma(); else if (m === 'cronica') h += vCronica(); else if (m === 'seguro') h += vSeguro(); else if (m === 'fin') h += vFin();
     else if (m && m.t === 'carta') h += vGrande(m); else if (m && m.t === 'jefe') h += vJefeGrande(m.p); else if (m && m.t === 'confirma') h += vConfirma(); else if (m && m.t === 'previa') h += vPrevia(m); else if (m && m.t === 'hmazo') h += vMazoH(m); else if (m && m.t === 'reit') h += vReiT(m); else if (m && m.t === 'botin') h += vBotin(m); else if (m && m.t === 'pisot') h += vPisoT(m); else if (m && m.t === 'abre') h += vAbre(m); else if (m && m.t === 'primera') h += vPrimera(); else if (m && m.t === 'cambio') h += vCambio(m); else if (m && m.t === 'nuevac') h += vNuevaCarta(m); else if (m && m.t === 'vin') h += vVin(m); else if (m && m.t === 'colec') h += vColec(m); else if (m && m.t === 'cver') h += vCartaVer(m);
     var man = app.querySelector('.mano'), sx = man ? man.scrollLeft : 0, ini = app.querySelector('.inicio'), sy = ini && pinta.pant === st.pant ? ini.scrollTop : 0; pinta.pant = st.pant;
     if (st.lupa) h += vLupa(st.lupa);
