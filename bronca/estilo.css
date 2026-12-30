@@ -607,3 +607,4 @@ svg.lineas .crece .cama { stroke-width: 5; opacity: .25; } svg.lineas .crece .cu
 .fila.repasa .flaco{flex:1 1 0;min-width:0}.fila.repasa small{display:block;font-weight:400;font-size:12.5px;color:var(--tenue)}
 .nodo.unica{border-style:dashed;border-color:var(--ambar);cursor:default}.nodo.unica:not(.hecha) .nj{filter:brightness(.16)}
 .abrec.unica .motec{margin:2px 0 6px}
+.huecos a{color:var(--azul,#46d3ff)}.cap .huecos{margin:0;text-align:center}

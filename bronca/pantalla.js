@@ -1,7 +1,7 @@
 /* Ratas de Neón: Bronca. Prototipo 0.1: la pantalla (pensada para el teléfono). */
 (function () {
   var D = window.BRONCA_DATOS, B = window.BRONCA, C = D.CARTAS, AJ = D.AJUSTE, FACS = D.FACS;
-  var VERSION = '0.68', LLAVE = 'ratas-bronca-partida';
+  var VERSION = '0.68.1', LLAVE = 'ratas-bronca-partida';
   var app = document.getElementById('app');
   var NIVELES = { facil: { nom: 'Fácil', que: 'La máquina juega a lo loco', ia: 'facil' }, normal: { nom: 'Normal', que: 'Piensa antes de colocar', ia: 'normal' }, cabron: { nom: 'Cabrón', que: 'Y además con ventaja', ia: 'normal', cartas: 1, vida: 4 } };
 
@@ -1053,6 +1053,7 @@
     if (m.pl && APUNTA) h = '<div class="cvid"><iframe src="https://www.youtube-nocookie.com/embed/' + v + '?autoplay=1&playsinline=1&rel=0" title="Capítulo 1: Bienvenido a la Cuna" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
     else { var dentro = '<span class="cplay">▶</span>', est = 'style="background-image:url(' + img('tony') + ')"'; h = APUNTA ? '<button class="cvid cartel" data-a="capver" aria-label="Ver el capítulo 1" ' + est + '>' + dentro + '</button>' : '<a class="cvid cartel" data-a="capfuera" href="https://www.youtube.com/watch?v=' + v + '" target="_blank" rel="noopener" aria-label="Ver el capítulo 1 en YouTube" ' + est + '>' + dentro + '</a>'; }
     return '<div class="velo vcap"><div class="hoja cap"><p class="ceja">Capítulo 1 · 3 minutos</p><h3>Bienvenido a la Cuna</h3>' + h +
+      (m.pl && APUNTA ? '<p class="huecos">¿No se ve? <a href="https://www.youtube.com/watch?v=' + v + '" target="_blank" rel="noopener">Ábrelo en YouTube</a></p>' : '') +
       (m.pl ? '<button class="gordo" data-a="capsigue">' + (m.mapa ? 'Cerrar' : 'Ya lo he visto') + '</button>' : m.mapa ? '<button class="flaco" data-a="capsigue">Cerrar</button>' : '<button class="flaco" data-a="capsalta">Saltar</button>') + '</div></div>';
   }
   function vPro(m) {
