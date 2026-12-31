@@ -648,8 +648,8 @@
     var S = { v: 2, ronda: 0, ini: 0, cur: 0, fin: null, yo: o.yo === undefined ? 0 : o.yo, uid: 0, muertes: 0, mudo: !!o.mudo, guion: !!o.guion, norma: o.norma || null, ev: [], P: [] };
     for (var p = 0; p < 2; p++) {
       var bnd = (o.bandas && o.bandas[p]) || null, J = (bnd || FACS[facs[p]]).jefe, fijo = o.mazos && o.mazos[p], k;
-      /* o.solo: el mazo es exactamente el que se pasa, barajado (modo historia); sin él, el orden fijo del tutorial y detrás el resto de la facción */
-      var mz = fijo ? (o.solo ? baraja(fijo.slice(), rnd) : fijo.concat(baraja(D.mazo(facs[p]).filter(function (c) { return fijo.indexOf(c) < 0; }), rnd))) : baraja(D.mazo(facs[p]), rnd);
+      /* o.solo: el mazo es exactamente el que se pasa, barajado (modo historia); sin él, el orden fijo del tutorial y detrás el resto de la facción, menos la carta única */
+      var mz = fijo ? (o.solo ? baraja(fijo.slice(), rnd) : fijo.concat(baraja(D.mazo(facs[p]).filter(function (c) { return fijo.indexOf(c) < 0 && !C[c].u; }), rnd))) : baraja(D.mazo(facs[p]), rnd);
       if (o.solo) fijo = null;
       /* que la mano de salida no sea un atasco: una carta de coste 1 entre las 4 primeras y otra de coste 2 o menos entre las 5 */
       function sube(tope, hasta) { hasta = Math.min(hasta, mz.length); for (k = 0; k < hasta; k++) if (C[mz[k]].coste <= tope && !mz[k + '_']) { } var ok = 0, j; for (k = 0; k < hasta; k++) if (C[mz[k]].coste <= tope) ok++; return ok; }
